@@ -16,12 +16,10 @@
 <meta property="og:title" content="Xgo Bushfire Ready Planner v1000.0">
 <meta property="og:description" content="Leave-early plan, go-bag checklist and family meeting plan — built to help Australian families prepare calmly.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://xgo-australia.github.io/bushfire-ready-planner/">
-<meta property="og:url" content="https://xgo-australia.github.io/bushfire-ready-planner/">
-<link rel="canonical" href="https://xgo-australia.github.io/bushfire-ready-planner/">
-
+<meta property="og:image" content="hero.webp">
+<meta name="twitter:image" content="hero.webp">
 <meta name="twitter:card" content="summary_large_image">
-
+<link rel="icon" href="hero.webp">
 <title>Xgo Bushfire Ready Planner v1000.0</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -151,6 +149,9 @@ nav.wheel a:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px so
 </div>
 <button type="button" id="gpsBtn">Use my GPS location</button>
 <button type="button" class="secondary" id="copyGps">Copy coordinates</button>
+<button type="button" id="mapGps">📍 Post coordinates to live GPS map</button>
+<button type="button" class="secondary" id="shareGps">Share my coordinates</button>
+<p><strong>Post/share:</strong> after GPS is found, tap <strong>Post coordinates to live GPS map</strong> to open your exact spot pinned on a live map, or <strong>Share my coordinates</strong> to send the map link to family or a trusted contact. Your coordinates only leave this page when you tap one of those buttons — Xgo does not store or track them. Only share with people you trust; this is not an emergency beacon and does not alert emergency services — call 000 in an emergency.</p>
 <p id="gpsOut" role="status" aria-live="polite">Location not requested. Nothing is tracked.</p>
 <label for="statePick">Your state or territory</label>
 <select id="statePick">
@@ -281,7 +282,7 @@ nav.wheel a:focus-visible,button:focus-visible,.btn:focus-visible{outline:3px so
 <a href="#top">🏠 Home</a><a href="#bom">🌡️ BOM</a><a href="#alerts">📣 Alerts</a><a href="#gps">📍 GPS</a><a href="#radio">📻 Radio</a><a href="#plan">📋 Plan</a><a href="#checklist">🎒 Checklist</a><a href="#subscribe">🇦🇺 A$3</a><a href="https://xgo-australia.github.io/">🌐 Webpage</a>
 </nav>
 <script>
-var gpsText='';
+var gpsText='';var gpsLat=null,gpsLon=null;
 var ITEMS=[
 ["Important documents","Copies of ID, insurance and prescriptions in a waterproof folder."],
 ["Medicine and first aid","Regular medication, glasses, hearing aids and a basic first aid kit."],
@@ -383,7 +384,7 @@ document.getElementById('copyPlan').addEventListener('click',function(){
 document.getElementById('clearPlan').addEventListener('click',function(){
  ['destination','meeting','contact','route','backup','household','pets','radioStation'].forEach(function(id){document.getElementById(id).value=''});
  box.querySelectorAll('input:checked').forEach(function(c){c.checked=false});update();
- gpsText='';document.getElementById('gpsOut').textContent='Location not requested. Nothing is tracked.';
+ gpsText='';gpsLat=null;gpsLon=null;document.getElementById('gpsOut').textContent='Location not requested. Nothing is tracked.';
  document.getElementById('planOut').textContent='Your plan will appear here. Nothing you type is sent or stored — it stays on this page.';
 });
 document.getElementById('gpsBtn').addEventListener('click',function(){
@@ -392,10 +393,11 @@ document.getElementById('gpsBtn').addEventListener('click',function(){
  out.textContent='Asking your browser for location…';
  navigator.geolocation.getCurrentPosition(function(pos){
   var c=pos.coords;
+  gpsLat=c.latitude;gpsLon=c.longitude;
   gpsText=c.latitude.toFixed(5)+', '+c.longitude.toFixed(5)+' (accuracy about '+Math.round(c.accuracy)+' m)';
   out.textContent='Your location: '+gpsText+'. Shown only on this page — not sent, stored or tracked. Create your plan to include it, and only share it with people you trust.';
  },function(err){
-  gpsText='';
+  gpsText='';gpsLat=null;gpsLon=null;
   out.textContent='Location not available ('+(err&&err.message?err.message:'permission denied or no signal')+'). Check location is on and you are on a live HTTPS page, or just use the planner without GPS.';
  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 });
@@ -403,6 +405,21 @@ document.getElementById('statePick').addEventListener('change',renderOfficial);r
 document.getElementById('copyGps').addEventListener('click',function(){
  if(gpsText&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(gpsText)}
  document.getElementById('gpsOut').textContent=gpsText?('Coordinates copied: '+gpsText+'. Paste them only to people you trust, then check your official state source above.'):'Tap "Use my GPS location" first — nothing to copy yet.';
+});
+function gpsMapUrl(){return (gpsLat===null||gpsLon===null)?'':'https://www.google.com/maps/search/?api=1&query='+gpsLat.toFixed(5)+'%2C'+gpsLon.toFixed(5)}
+document.getElementById('mapGps').addEventListener('click',function(){
+ var url=gpsMapUrl();
+ if(!url){document.getElementById('gpsOut').textContent='Tap "Use my GPS location" first, allow location, then post your coordinates to the live GPS map.';return}
+ window.open(url,'_blank','noopener');
+ document.getElementById('gpsOut').textContent='Live GPS map opened with your coordinates pinned: '+gpsText+'. Only share that pin with people you trust.';
+});
+document.getElementById('shareGps').addEventListener('click',function(){
+ var url=gpsMapUrl();
+ if(!url){document.getElementById('gpsOut').textContent='Tap "Use my GPS location" first, allow location, then share your coordinates.';return}
+ var msg='My GPS location: '+gpsText+'\nLive map pin: '+url+'\nShared by me from Xgo Bushfire Ready Planner. In an emergency call 000.';
+ if(navigator.share){navigator.share({title:'My GPS location',text:msg,url:url}).catch(function(){})}
+ else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg);document.getElementById('gpsOut').textContent='Coordinates and live map link copied — paste them only to people you trust.'}
+ else{document.getElementById('gpsOut').textContent=msg}
 });
 document.getElementById('relayBtn').addEventListener('click',function(){document.getElementById('relayOut').textContent=relayText(document.getElementById('relayPick').value)});
 document.getElementById('printPlan').addEventListener('click',function(){window.print()});
