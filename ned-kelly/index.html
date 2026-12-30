@@ -2597,7 +2597,11 @@
       ctx.fillStyle = "rgba(255,140,60,0.05)"; ctx.fillRect(0, 0, W, H);
     } catch (e) {}
     drawMini();
-    if (!state.inVehicle) drawNedThirdPerson(ctx, W, H); /* third-person only — Ned is always visible from behind */
+    if (!state.inVehicle) drawNedThirdPerson(ctx, W, H);
+    // Realistic film grade: warm dusk wash + vignette (original Xgo art).
+    var vg = ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,W*0.72);
+    vg.addColorStop(0,"rgba(255,180,90,0.06)"); vg.addColorStop(1,"rgba(5,0,15,0.42)");
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); /* third-person only — Ned is always visible from behind */
     if (shook) { try { ctx.restore(); } catch (e) {} }
   }
   // Toggle wheel: one big Menu button opens a wheel with the extra
