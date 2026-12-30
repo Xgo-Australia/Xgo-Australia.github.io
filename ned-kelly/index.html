@@ -261,8 +261,8 @@
   .cod-pass-card .cod-new{background:#00c853;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:bold}
   .cod-pass-card h3{margin:8px 0 4px;font-size:17px}
   @media (max-width:640px){ .cod-grid{grid-template-columns:1fr} .cod-left,.cod-right{flex-direction:row;overflow-x:auto} .cod-menu-btn{flex:0 0 auto;min-width:150px} .cod-rewards{grid-template-columns:repeat(2,1fr)} }
-  #rotateHint{display:none}
-  @media (orientation:portrait) and (max-width:640px){#page-play.active #rotateHint{display:flex;position:absolute;inset:0;z-index:30;background:rgba(10,0,20,.92);color:#ffcd00;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:bold;padding:24px}}
+  /* No rotate requirement: full-screen play in portrait and landscape (moelzy, 31 Dec) */
+  #rotateHint{display:none!important}
   @media (orientation:landscape){#page-play.active #hud{min-height:20px}#page-play.active #playBar .btn{min-height:36px}}
 </style>
 </head>
@@ -560,7 +560,7 @@
       <button class="btn gold" id="wheelBtn" type="button" aria-expanded="false" aria-controls="wheelMenu">&#8943; Menu</button>
     </div>
 
-    <div id="rotateHint">&#8635;</div><div id="pauseOverlay"><h2>PAUSED</h2><p>Take a break, Ned. Your game is waiting.</p><p>Press Pause / P again to keep playing.</p></div>
+    <div id="pauseOverlay"><h2>PAUSED</h2><p>Take a break, Ned. Your game is waiting.</p><p>Press Pause / P again to keep playing.</p></div>
     <div id="touchActions" aria-label="Console face buttons: Jump, Kneel, Shoot, Aim">
       <button class="face" id="aimTouch" aria-label="Aim"><span class="face-letter">Y</span><span class="face-action">AIM</span></button>
       <button class="face" id="fireTouch" aria-label="Shoot"><span class="face-letter">X</span><span class="face-action">SHOOT</span></button>
@@ -765,6 +765,15 @@
       var d = noiseBuf.getChannelData(0);
       for (var i=0;i<d.length;i++) d[i] = Math.random()*2-1;
     }
+    if (!audioCtx._master) { // original master chain: gentle compression + outback echo
+      var comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6; comp.connect(audioCtx.destination);
+      var echo = audioCtx.createDelay(0.6); echo.delayTime.value = 0.16;
+      var fb = audioCtx.createGain(); fb.gain.value = 0.22;
+      var wet = audioCtx.createGain(); wet.gain.value = 0.18;
+      echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(comp);
+      audioCtx._master = comp; audioCtx._echo = echo;
+    }
     if (audioCtx.state === "suspended") audioCtx.resume();
     return audioCtx;
   }
@@ -777,7 +786,7 @@
       if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), ctx.currentTime + (dur || 0.08));
       g.gain.setValueAtTime((vol || 0.05) * (state.volume == null ? 0.8 : state.volume), ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (dur || 0.08));
-      o.connect(g); g.connect(ctx.destination);
+      o.connect(g); g.connect(ctx._master||ctx.destination); if(ctx._echo) g.connect(ctx._echo);
       o.start(); o.stop(ctx.currentTime + (dur || 0.08) + 0.02);
     } catch (e) { /* sound is optional */ }
   }
@@ -790,7 +799,7 @@
       var g = ctx.createGain();
       g.gain.setValueAtTime((vol || 0.15) * (state.volume == null ? 0.8 : state.volume), ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (dur || 0.15));
-      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      src.connect(f); f.connect(g); g.connect(ctx._master||ctx.destination); if(ctx._echo) g.connect(ctx._echo);
       src.start(); src.stop(ctx.currentTime + (dur || 0.15) + 0.02);
     } catch (e) { /* sound is optional */ }
   }
@@ -799,7 +808,7 @@
   function sfx(name){
     if (!state.sound) return;
     try {
-      if (name === "fire") { var wf = curWeapon(); if (wf.id === "shotgun") { noise(0.25, 0.3, 900, "lowpass"); tone(90, 0.25, "sine", 0.22, 40); } else if (wf.id === "pistol") { noise(0.08, 0.2, 3200, "bandpass"); tone(220, 0.08, "sine", 0.16, 60); } else if (wf.id === "semi") { noise(0.12, 0.22, 2400, "bandpass"); tone(140, 0.12, "sine", 0.18, 45); tone(1000, 0.05, "square", 0.04, 300); } else if (wf.id === "lmg") { noise(0.14, 0.24, 1800, "bandpass"); tone(110, 0.14, "sine", 0.2, 40); } else if (wf.id === "rocket") { noise(0.3, 0.4, 500, "lowpass"); tone(60, 0.35, "sine", 0.25, 30); } else { noise(0.1, 0.2, 2800, "bandpass"); tone(150, 0.1, "sine", 0.18, 45); } }
+      if (name === "fire") { var wf = curWeapon(); if (wf.id === "shotgun") { noise(0.04, 0.36, 5000, "highpass"); noise(0.35, 0.34, 800, "lowpass"); tone(75, 0.35, "sine", 0.26, 32); setTimeout(function(){ noise(0.3, 0.08, 500, "lowpass"); }, 120); } else if (wf.id === "pistol") { noise(0.03, 0.32, 6000, "highpass"); noise(0.12, 0.26, 1800, "bandpass"); tone(180, 0.14, "sine", 0.2, 45); setTimeout(function(){ noise(0.18, 0.06, 700, "lowpass"); }, 90); } else if (wf.id === "semi") { noise(0.12, 0.22, 2400, "bandpass"); tone(140, 0.12, "sine", 0.18, 45); tone(1000, 0.05, "square", 0.04, 300); } else if (wf.id === "lmg") { noise(0.14, 0.24, 1800, "bandpass"); tone(110, 0.14, "sine", 0.2, 40); } else if (wf.id === "rocket") { noise(0.3, 0.4, 500, "lowpass"); tone(60, 0.35, "sine", 0.25, 30); } else { noise(0.1, 0.2, 2800, "bandpass"); tone(150, 0.1, "sine", 0.18, 45); } }
       else if (name === "hit") { tone(1046, 0.1, "triangle", 0.07); setTimeout(function(){ tone(1568, 0.14, "triangle", 0.05); }, 60); }
       else if (name === "bolt") { tone(700, 0.2, "sawtooth", 0.06, 120); noise(0.1, 0.05, 900); }
       else if (name === "reload") { tone(900, 0.05, "square", 0.05); noise(0.05, 0.07, 2000); setTimeout(function(){ tone(500, 0.05, "square", 0.05); }, 350); setTimeout(function(){ tone(1100, 0.07, "square", 0.06); noise(0.06, 0.06, 2000); }, 700); }
@@ -815,6 +824,12 @@
       else if (name === "hurt") { tone(180, 0.18, "sawtooth", 0.07, 70); }
       else if (name === "combo") { tone(1046, 0.07, "triangle", 0.05); setTimeout(function(){ tone(1318, 0.09, "triangle", 0.05); }, 60); }
       else if (name === "mission") { tone(523, 0.1, "triangle", 0.06); setTimeout(function(){ tone(659, 0.1, "triangle", 0.06); }, 100); setTimeout(function(){ tone(784, 0.1, "triangle", 0.06); }, 200); setTimeout(function(){ tone(1046, 0.18, "triangle", 0.06); }, 300); }
+      else if (name === "jump") { noise(0.18, 0.1, 900, "bandpass"); tone(300, 0.18, "sine", 0.05, 520); }
+      else if (name === "land") { noise(0.1, 0.16, 300, "lowpass"); tone(75, 0.12, "sine", 0.14, 40); }
+      else if (name === "crouch") { noise(0.14, 0.08, 1400, "bandpass"); tone(620, 0.06, "triangle", 0.04, 480); setTimeout(function(){ tone(840, 0.05, "triangle", 0.03, 600); }, 70); }
+      else if (name === "stand") { noise(0.12, 0.07, 1200, "bandpass"); tone(480, 0.08, "triangle", 0.04, 700); }
+      else if (name === "dryfire") { tone(1400, 0.03, "square", 0.06, 900); noise(0.03, 0.08, 3000, "highpass"); }
+      else if (name === "aim") { noise(0.08, 0.05, 2000, "bandpass"); tone(900, 0.05, "triangle", 0.03, 1200); }
     } catch (e) { /* sound is optional */ }
   }
   function showPage(name){
@@ -1814,7 +1829,7 @@
     checkPickups(); respawnPickups(); checkCryptoCoins(); checkDaily(); updateObjective();
     if (state.downed && Date.now() > state.downedUntil) { state.downed = false; var rb2 = $("reviveBtn"); if (rb2) rb2.style.display = "none"; loseLife(); return; }
     if (state.reloading) { var rp = Math.min(100, (Date.now() - state.reloadStart) / 10); var rf = $("reloadFill"); if (rf) rf.style.width = rp + "%"; }
-    if (state.jumping) { state.jumpT += 0.1; if (state.jumpT >= 0.6) { state.jumping = false; state.jumpT = 0; } }
+    if (state.jumping) { state.jumpT += 0.1; if (state.jumpT >= 0.6) { state.jumping = false; state.jumpT = 0; sfx("land"); } }
     ambientEventTick();
     dwellCheck();
     if (state.aiOn) { updateAI(); moveTraffic(); moveCivilians(); aiDirectorTick(); }
@@ -1931,14 +1946,14 @@
   // Kneel/Crouch (toggle): slower movement, steadier aim, robot bolts do half damage.
   function jump(){
     if (!state.playing || state.paused || state.inVehicle || state.jumping || state.downed) return;
-    state.jumping = true; state.jumpT = 0;
+    state.jumping = true; state.jumpT = 0; sfx("jump");
     tone(300, 0.15, "sine", 0.06, 520);
     showGameMsg("Jump! You can still shoot while jumping.");
     updateHud();
   }
   function toggleCrouch(){
     if (!state.playing || state.paused || state.inVehicle) return;
-    state.crouched = !state.crouched;
+    state.crouched = !state.crouched; sfx(state.crouched ? "crouch" : "stand");
     var tb = $("kneelTouch"); if (tb) tb.classList.toggle("kneeling", state.crouched);
     var st = $("stanceNow"); if (st) st.textContent = state.crouched ? "Kneeling" : "Standing";
     showGameMsg(state.crouched ? "Kneeling — slower, steadier aim, robot bolts do half damage." : "Standing.");
