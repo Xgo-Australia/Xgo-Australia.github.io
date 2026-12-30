@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- ned-kelly-frontscreen-20261231-0914 -->
+<!-- ned-kelly-smooth-20261231-0928 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -1370,9 +1370,9 @@
     if (q === "2k") target = [2560, 1440];
     else if (q === "high") target = [1920, 1080];
     else if (q === "low") target = [1280, 720];
-    else target = dpr >= 2.5 ? [2560, 1440] : dpr >= 1.5 ? [1920, 1080] : [1280, 720];
+    else target = [1280, 720]; /* Auto capped at 720p internal: phone display is smaller, so this stays crisp and much smoother; High/2K settings still available */
     try { if (c.width !== target[0] || c.height !== target[1]) { c.width = target[0]; c.height = target[1]; } } catch (e) {}
-    state.rayStep = c.width >= 2560 ? 3 : 2; // fewer rays at 2K = same speed
+    state.rayStep = c.width >= 2560 ? 4 : 3; state._rayBase = state.rayStep; // fewer rays at high res; adaptive step in draw() if fps dips
     state.graphicsW = c.width; state.graphicsH = c.height;
   }
   function syncSettingsUI(){
@@ -1772,6 +1772,66 @@
     mpSend({ type:"revive" });
     updateHud();
   }
+
+  // Smooth rendering (31 Dec 2026): logic still steps at a fixed 100ms
+  // (game speed/balance unchanged), but rendering runs on
+  // requestAnimationFrame and interpolates positions between logic steps,
+  // so movement/camera look continuous instead of 10fps steps.
+  function snapshotPrev(){
+    state._prev = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0,
+      list: [] };
+    var groups = [state.enemies, state.traffic, state.civilians];
+    for (var gi=0; gi<groups.length; gi++){ var g = groups[gi] || [];
+      for (var ii=0; ii<g.length; ii++) state._prev.list.push({ o:g[ii], x:g[ii].x, y:g[ii].y }); }
+    if (state.vehicle) state._prev.list.push({ o:state.vehicle, x:state.vehicle.x, y:state.vehicle.y });
+  }
+  function renderSmooth(alpha){
+    // Ease crouch + aim transitions every frame instead of snapping.
+    var ct = state.crouched ? 1 : 0, at = state.aiming ? 1 : 0;
+    state.crouchBlend = (state.crouchBlend || 0) + (ct - (state.crouchBlend || 0)) * 0.35;
+    state.aimBlend = (state.aimBlend || 0) + (at - (state.aimBlend || 0)) * 0.30;
+    var pv = state._prev;
+    if (!pv || alpha >= 1) { draw(); return; }
+    var cur = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0 };
+    var dAng = ((cur.angle - pv.angle + Math.PI*3) % (Math.PI*2)) - Math.PI;
+    state.px = pv.px + (cur.px - pv.px) * alpha;
+    state.py = pv.py + (cur.py - pv.py) * alpha;
+    state.angle = pv.angle + dAng * alpha;
+    state.jumpT = pv.jumpT + (cur.jumpT - pv.jumpT) * alpha;
+    var saved = [];
+    for (var i=0;i<pv.list.length;i++){ var e=pv.list[i];
+      saved.push({ o:e.o, x:e.o.x, y:e.o.y });
+      e.o.x = e.x + (e.o.x - e.x) * alpha;
+      e.o.y = e.y + (e.o.y - e.y) * alpha; }
+    try { draw(); } finally {
+      state.px = cur.px; state.py = cur.py; state.angle = cur.angle; state.jumpT = cur.jumpT;
+      for (var j=0;j<saved.length;j++){ saved[j].o.x = saved[j].x; saved[j].o.y = saved[j].y; }
+    }
+  }
+  function startSmoothLoop(){
+    stopSmoothLoop();
+    state._acc = 0; state._lastTs = 0; snapshotPrev();
+    var frame = function(ts){
+      if (!state.playing) return;
+      state.rafId = requestAnimationFrame(frame);
+      if (!state._lastTs) state._lastTs = ts;
+      var dt = Math.min(250, ts - state._lastTs); state._lastTs = ts;
+      if (state.paused) { return; }
+      state._acc += dt;
+      var steps = 0;
+      while (state._acc >= 100 && steps < 3) {
+        snapshotPrev(); tick(); state._acc -= 100; steps++;
+        if (!state.playing) return;
+      }
+      if (state._acc >= 100) state._acc = 0; // drop backlog, never spiral
+      renderSmooth(Math.min(1, state._acc / 100));
+    };
+    state.rafId = requestAnimationFrame(frame);
+  }
+  function stopSmoothLoop(){
+    if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  }
   function startGame(){ closeMissions(); closeStats(); closeWheel();
     state.thirdPerson = true; /* third-person only — no first-person mode */
     applyDisplaySettings();
@@ -1798,15 +1858,13 @@
     spawnCryptoCoins(); renderDaily();
     startMusic();
     updateHud();
-    if (state.timer) clearInterval(state.timer);
-    state.timer = setInterval(tick, 100);
     tone(523, 0.12, "square", 0.05);
-    requestAnimationFrame(draw);
+    startSmoothLoop();
   }
   function finishGame(result){
     stopMusic();
     state.playing = false; state.over = true;
-    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    stopSmoothLoop();
     var acc = state.shots ? Math.round(state.hits/state.shots*100) : 0;
     state.history.push({ game: state.gameNo, score: state.score, wave: state.wave, hits: state.hits, shots: state.shots, crypto: state.cryptoTotal || 0 });
     if (state.score > state.best) state.best = state.score;
@@ -1905,7 +1963,6 @@
       movePlayer(); moveEnemies(); enemyShoot();
     }
     updateHud();
-    requestAnimationFrame(draw);
   }
   function movePlayer(){
     if (state.inVehicle) {
@@ -2245,10 +2302,13 @@
     $("bestScore2").textContent = state.best;
     $("bestWave2").textContent = state.bestWave;
   }
+  var _shadeCache = {};
   function shade(hex, f){
+    var k = hex + "|" + Math.round(f * 24);
+    if (_shadeCache[k]) return _shadeCache[k];
     var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
     r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
-    return "rgb(" + r + "," + g + "," + b + ")";
+    return (_shadeCache[k] = "rgb(" + r + "," + g + "," + b + ")");
   }
   function palette(){
     if (state.timeMode === "cycle" || state.timeMode === "day" || state.timeMode === "night" || state.timeMode === "dawn") {
@@ -2412,13 +2472,33 @@
     state.fpsFrames = (state.fpsFrames || 0) + 1;
     var nowF = Date.now();
     if (!state.fpsLast) state.fpsLast = nowF;
-    if (nowF - state.fpsLast >= 1000) { state.fps = Math.round(state.fpsFrames * 1000 / (nowF - state.fpsLast)); state.fpsFrames = 0; state.fpsLast = nowF; var fp2 = $("fpsNow"); if (fp2) fp2.textContent = state.fps; }
+    if (nowF - state.fpsLast >= 1000) { state.fps = Math.round(state.fpsFrames * 1000 / (nowF - state.fpsLast)); state.fpsFrames = 0; state.fpsLast = nowF; var fp2 = $("fpsNow"); if (fp2) fp2.textContent = state.fps;
+      // Adaptive detail: if a phone dips, widen ray columns; recover when smooth.
+      if ((state.graphicsQuality || "auto") === "auto") {
+        if (state.fps < 45 && state.rayStep < 5) state.rayStep++;
+        else if (state.fps > 57 && state.rayStep > (state._rayBase || 3)) state.rayStep--;
+        // Dynamic resolution: sustained low fps in Auto drops internal
+        // render size one step (display size unchanged) to hold smoothness.
+        if (state.fps < 30 && W > 960 && nowF - (state._dynAt || 0) > 3000) {
+          state._dynAt = nowF; c.width = 960; c.height = 540;
+          state._gradCache = null; state._wallShade = null;
+        }
+      } }
     // v1.8.5 screen shake on hits (decays fast).
     var shook = false;
     if (state.shake > 0.5) { ctx.save(); shook = true; ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake); state.shake *= 0.7; }
     // Ceiling: neon sky gradient, stars, distant skyline silhouette.
-    var sky = ctx.createLinearGradient(0, 0, 0, H/2);
-    sky.addColorStop(0, pal.skyTop); sky.addColorStop(1, pal.skyBot);
+    var gk = W+"x"+H+"|"+pal.skyTop+"|"+pal.skyBot+"|"+pal.groundTop+"|"+pal.groundBot;
+    if (!state._gradCache || state._gradCache.k !== gk) {
+      var _sky = ctx.createLinearGradient(0, 0, 0, H/2);
+      _sky.addColorStop(0, pal.skyTop); _sky.addColorStop(0.55, pal.skyBot); _sky.addColorStop(1, "#ffb066");
+      var _fl = ctx.createLinearGradient(0, H/2, 0, H);
+      _fl.addColorStop(0, pal.groundTop); _fl.addColorStop(0.35, "#6e4520"); _fl.addColorStop(1, pal.groundBot);
+      var _vg = ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,W*0.72);
+      _vg.addColorStop(0,"rgba(255,180,90,0.06)"); _vg.addColorStop(1,"rgba(5,0,15,0.42)");
+      state._gradCache = { k:gk, sky:_sky, fl:_fl, vg:_vg };
+    }
+    var sky = state._gradCache.sky;
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H/2);
     if (state.ambience === "outback") {
       // Outback sky: low neon sun, distant red mesas, gum-tree line on the horizon.
@@ -2438,8 +2518,7 @@
       for (var b = 0; b < 12; b++){ var bw = 30 + ((b * 53) % 50), bh = 20 + ((b * 31) % 45); ctx.fillRect(b * 75, H/2 - bh, bw, bh); }
     }
     // Floor: shaded gradient + perspective lines, darker with distance.
-    var fl = ctx.createLinearGradient(0, H/2, 0, H);
-    fl.addColorStop(0, pal.groundTop); fl.addColorStop(1, pal.groundBot);
+    var fl = state._gradCache.fl;
     ctx.fillStyle = fl; ctx.fillRect(0, H/2, W, H/2);
     ctx.strokeStyle = "rgba(255,205,0,0.25)"; ctx.lineWidth = 1;
     for (var fy = 0; fy < 5; fy++){ var yy = H/2 + (fy + 1) * (H/2) / 6; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
@@ -2464,6 +2543,16 @@
     for (var gt2=0; gt2<6; gt2++){ var tx = W*(0.04+gt2*0.18); ctx.beginPath(); ctx.moveTo(tx, H/2); ctx.quadraticCurveTo(tx+18, H*0.32, tx+34, H*0.16); ctx.stroke();
       ctx.fillStyle = "rgba(10,26,18,0.85)"; ctx.beginPath(); ctx.ellipse(tx+40, H*0.14, 62, 30, 0, 0, Math.PI*2); ctx.fill(); }
     ctx.fillStyle = "rgba(220,230,245,0.10)"; ctx.fillRect(0, H*0.44, W, H*0.06);
+    // Extra cover detail: second mist band, warm horizon glow, distant birds
+    // drifting slowly (time-based, no per-frame allocation).
+    ctx.fillStyle = "rgba(255,190,130,0.08)"; ctx.fillRect(0, H*0.47, W, H*0.03);
+    ctx.fillStyle = "rgba(200,215,240,0.06)"; ctx.fillRect(0, H*0.40, W, H*0.035);
+    ctx.strokeStyle = "rgba(10,14,28,0.75)"; ctx.lineWidth = Math.max(2, W/640);
+    var bt = Date.now()/90;
+    for (var bd=0; bd<5; bd++){ var bx3 = ((bd*317 + bt*(1+bd*0.13)) % (W+120)) - 60;
+      var by3 = H*(0.12+bd*0.035) + Math.sin(Date.now()/700+bd)*4, bw3 = 10+bd*2;
+      ctx.beginPath(); ctx.moveTo(bx3-bw3, by3); ctx.quadraticCurveTo(bx3-bw3*0.4, by3-bw3*0.55, bx3, by3);
+      ctx.quadraticCurveTo(bx3+bw3*0.4, by3-bw3*0.55, bx3+bw3, by3); ctx.stroke(); }
     // Ground texture: red-dust speckles, tyre tracks, grass tufts, small stones.
     ctx.fillStyle = "rgba(255,220,160,0.12)";
     for (var sp=0; sp<40; sp++){ ctx.fillRect((sp*173)%W, H/2 + ((sp*97)%(H/2)), 3, 2); }
@@ -2473,12 +2562,16 @@
     for (var gt=0; gt<18; gt++){ var gx2 = ((gt*211)%100)/100*W, gy2 = H*0.62 + ((gt*89)%30)/100*H; ctx.beginPath(); ctx.moveTo(gx2, gy2); ctx.lineTo(gx2-4, gy2-12); ctx.moveTo(gx2, gy2); ctx.lineTo(gx2+4, gy2-11); ctx.stroke(); }
     ctx.fillStyle = "rgba(120,90,70,0.55)";
     for (var stn=0; stn<14; stn++){ ctx.beginPath(); ctx.arc((stn*269)%W, H/2 + ((stn*151)%(H/2)), 3 + (stn%3), 0, Math.PI*2); ctx.fill(); }
+    // Ground shading: warm light pool centre-frame, darker foreground edges.
+    ctx.fillStyle = "rgba(255,170,90,0.06)";
+    ctx.beginPath(); ctx.ellipse(W/2, H*0.78, W*0.34, H*0.16, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(0, H*0.92, W, H*0.08);
     // Walls: raycast with texture stripes, per-wall colour, distance shading + fog.
     // v1.8.1 performance: 2px columns (960 rays instead of 1920) — same look, ~2x faster on a phone.
     var rayStep = state.rayStep || 2;
     for (var x=0;x<W;x+=rayStep){
       var camX = 2*x/W - 1;
-      var rayAngle = state.angle + camX * (state.aiming ? 0.28 : 0.5); // iron sights: narrower view
+      var rayAngle = state.angle + camX * (0.5 - 0.22 * (state.aimBlend || 0)); // iron sights: view eases narrower
       var rx = Math.cos(rayAngle), ry = Math.sin(rayAngle);
       var dist = 0, hit = false, gx = 0, gy = 0;
       while (!hit && dist < 12) { dist += 0.05; gx = Math.floor(ox + rx*dist); gy = Math.floor(oy + ry*dist); if (isWall(ox + rx*dist, oy + ry*dist)) hit = true; }
@@ -2498,6 +2591,16 @@
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
       if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
     }
+    // Wall finish: warm dusk light across the middle, shadow top/bottom,
+    // so corrugated walls read with depth instead of flat stripes.
+    if (!state._wallShade || state._wallShadeH !== H) {
+      var _ws = ctx.createLinearGradient(0, 0, 0, H);
+      _ws.addColorStop(0, "rgba(0,0,0,0.28)"); _ws.addColorStop(0.32, "rgba(255,170,90,0.07)");
+      _ws.addColorStop(0.55, "rgba(255,190,110,0.10)"); _ws.addColorStop(0.78, "rgba(0,0,0,0.10)");
+      _ws.addColorStop(1, "rgba(0,0,0,0.34)");
+      state._wallShade = _ws; state._wallShadeH = H;
+    }
+    ctx.fillStyle = state._wallShade; ctx.fillRect(0, 0, W, H);
     var list = state.enemies.concat(state.bonuses).concat(state.markers || []).concat(state.pickups || []).concat(state.cryptoCoins || []).concat(state.trees || []).concat(state.rocks || []).concat(state.buildings || []).concat(state.traffic).concat(state.civilians).concat(state.mp && state.mp.peers ? state.mp.peers : []).slice().sort(function(a,b){
       var da = (a.x-ox)*(a.x-ox)+(a.y-oy)*(a.y-oy);
       var db = (b.x-ox)*(b.x-ox)+(b.y-oy)*(b.y-oy);
@@ -2510,7 +2613,7 @@
       var ang = Math.atan2(dy,dx);
       var diffAng = ((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI;
       if (Math.abs(diffAng) > 0.6 || dist < 0.3) continue;
-      var sx = W/2 + (diffAng/0.5)*(W/2);
+      var sx = W/2 + (diffAng/(0.5 - 0.22 * (state.aimBlend || 0)))*(W/2);
       var size = Math.max(18, 420/dist);
       var fogB = Math.max(0.25, 1 - dist / 12);
       ctx.globalAlpha = fogB;
@@ -2674,8 +2777,7 @@
     drawMini();
     if (!state.inVehicle) drawNedThirdPerson(ctx, W, H);
     // Realistic film grade: warm dusk wash + vignette (original Xgo art).
-    var vg = ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,W*0.72);
-    vg.addColorStop(0,"rgba(255,180,90,0.06)"); vg.addColorStop(1,"rgba(5,0,15,0.42)");
+    var vg = state._gradCache ? state._gradCache.vg : null;
     ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); /* third-person only — Ned is always visible from behind */
     if (shook) { try { ctx.restore(); } catch (e) {} }
   }
@@ -2703,7 +2805,7 @@
     var cx = W/2, base = H * 0.98 + bob;
     ctx.save();
     ctx.translate(cx, base - kick - jumpHop);
-    ctx.scale(s, s * (state.crouched ? 0.76 : 1));
+    ctx.scale(s, s * (1 - 0.24 * (state.crouchBlend != null ? state.crouchBlend : (state.crouched ? 1 : 0))));
     // Ground shadow under Ned's boots.
     ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(0, 44, 115, 18, 0, 0, Math.PI*2); ctx.fill();
     // Long coat (back view): dark, flares to the ground.
@@ -2775,7 +2877,12 @@
     ctx.beginPath(); ctx.moveTo(140, -356); ctx.lineTo(154, -352); ctx.moveTo(140, -344); ctx.lineTo(154, -340); ctx.moveTo(140, -332); ctx.lineTo(154, -328); ctx.stroke(); // grip grain
     ctx.fillStyle = "#c8ccd4"; ctx.beginPath(); ctx.arc(147, -330, 3, 0, Math.PI*2); ctx.fill(); // grip screw
     ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(140, -520, 4, 92); // barrel shine
-    if (state.muzzle > 0) { ctx.fillStyle = "rgba(255,240,150,0.95)"; ctx.beginPath(); ctx.arc(147, -530, 26, 0, Math.PI*2); ctx.fill(); state.muzzle = 0; }
+    if (state.muzzle > 0) { var mg = ctx.createRadialGradient(147,-530,2,147,-530,64);
+      mg.addColorStop(0,"rgba(255,250,200,0.98)"); mg.addColorStop(0.35,"rgba(255,190,70,0.75)"); mg.addColorStop(1,"rgba(255,120,20,0)");
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(147, -530, 64, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(255,244,180,0.95)";
+      ctx.beginPath(); ctx.moveTo(147,-586); ctx.lineTo(160,-532); ctx.lineTo(196,-522); ctx.lineTo(160,-514); ctx.lineTo(147,-478); ctx.lineTo(134,-514); ctx.lineTo(98,-522); ctx.lineTo(134,-532); ctx.closePath(); ctx.fill();
+      state.muzzle = Math.max(0, state.muzzle - 0.45); }
     // Warm dusk rim light down Ned's right side — sun on the armour.
     ctx.strokeStyle = "rgba(255,180,90,0.55)"; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(62, -470); ctx.lineTo(62, -380); ctx.stroke();
@@ -2919,7 +3026,7 @@
   function drawMini(){
     // v100.0 performance: minimap redraws every 3rd frame instead of every frame.
     state._miniTick = (state._miniTick || 0) + 1;
-    if (state._miniTick % 3 !== 0 && state._miniDrawn) return;
+    if (state._miniTick % 6 !== 0 && state._miniDrawn) return;
     state._miniDrawn = true;
     var m = $("miniCanvas");
     if (!m || !m.getContext) return;
