@@ -20,14 +20,28 @@ var QA=[
 {k:["password","card","bank","secret","login"],a:"Never type passwords, card, bank or ID details into this chat or send them to us. Xgo will never ask for them. Only pay through the official Stripe buttons on the Pricing page.",l:[["Pricing",LINKS.pricing]]},
 {k:["hello","hi","hey","gday","g'day"],a:"G'day! Ask me about pricing, games, kids games, security bots, Exchange demo, delivery or cancelling. I'm an on-device help bot, not a human.",l:[["FAQ",LINKS.faq]]}
 ];
+var COMMANDS={
+"/help":{d:"Show all commands",a:"Commands: /help — this menu · /pricing — prices & plans · /games — games A$4 each · /kids — kids games · /security — Portal 3 bots · /exchange — Exchange demo · /delivery — after you pay · /cancel — cancel/refund · /contact — talk to a person · /premium — Premium A$20 full access. Tap a command chip below or type one.",l:[["Pricing",LINKS.pricing],["FAQ",LINKS.faq]]},
+"/pricing":{d:"Prices & plans",q:"pricing"},
+"/games":{d:"Games A$4 each",q:"games"},
+"/kids":{d:"Kids games",q:"kids"},
+"/security":{d:"Portal 3 bots",q:"security bots"},
+"/exchange":{d:"Exchange demo",q:"exchange"},
+"/delivery":{d:"After you pay",q:"delivery"},
+"/cancel":{d:"Cancel / refund",q:"cancel"},
+"/contact":{d:"Talk to a person",q:"contact"},
+"/premium":{d:"Premium A$20",a:"Premium is A$20/month for full access to all Xgo bots incl. flagship Decepticon Defence Bot, PC/Mac/Linux/phone package, updates/support while subscribed. Automatic delivery is not deployed yet — after Stripe payment, message @xgo.australia with your checkout email (never card/password/secrets).",l:[["Premium A$20",LINKS.premium],["Pricing",LINKS.pricing]]}
+};
 function answer(q){
+ var raw=String(q||"").trim().toLowerCase();
+ if(raw.charAt(0)==="/"){var cmd=raw.split(/\s+/)[0];var c=COMMANDS[cmd];if(c){if(c.a)return c;return answer(c.q);}return {a:"Unknown command "+cmd+". Type /help to see all commands: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium.",l:[["FAQ",LINKS.faq]]};}
  q=(" "+String(q||"").toLowerCase()+" ");
  var best=null,score=0;
  QA.forEach(function(item){var s=0;item.k.forEach(function(k){if(q.indexOf(k)>-1)s+=k.length;});if(s>score){score=s;best=item;}});
  if(best)return best;
  return {a:"I don't have that answer yet — I'm a simple on-device help bot, not a human or cloud AI. Try: pricing, games, kids, security bots, exchange, delivery, cancel. Or message a person on Instagram/Facebook.",l:[["Instagram",LINKS.ig],["Facebook",LINKS.fb],["FAQ",LINKS.faq]]};
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={answer:answer,QA:QA};return;}
+if(typeof module!=="undefined"&&module.exports){module.exports={answer:answer,QA:QA,COMMANDS:COMMANDS};return;}
 var css="#xgoHelpBtn{position:fixed;right:16px;bottom:16px;z-index:9999;background:#d4af37;color:#0a1628;border:0;border-radius:999px;padding:14px 18px;font:700 16px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;min-height:52px;opacity:.45;transition:opacity .25s ease,transform .25s ease;display:flex;align-items:center;gap:8px}"+"#xgoHelpBtn:hover,#xgoHelpBtn:focus-visible,#xgoHelpBtn.active{opacity:1}"+"#xgoHelpBtn svg{width:34px;height:34px;flex:none}"+"#xgoHelpHead{display:flex;align-items:center;gap:10px}#xgoHelpHead svg{width:40px;height:40px;flex:none}"
 +"#xgoHelpPanel{position:fixed;right:12px;bottom:80px;z-index:9999;width:min(360px,calc(100vw - 24px));max-height:min(70vh,560px);display:none;flex-direction:column;background:#0d1b33;color:#f5f1e3;border:1px solid #d4af37;border-radius:16px;overflow:hidden;font:16px/1.45 system-ui;box-shadow:0 12px 40px rgba(0,0,0,.55)}"
 +"#xgoHelpPanel.open{display:flex}#xgoHelpHead{padding:12px 14px;background:#12264a;font-weight:700}"
@@ -44,7 +58,7 @@ var btn=document.createElement("button");btn.id="xgoHelpBtn";btn.type="button";b
 var panel=document.createElement("section");panel.id="xgoHelpPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Xgo Help chatbot");
 panel.innerHTML='<div id="xgoHelpHead">'+HELPER+'<div>Xgo Help<small>On-device help bot — not a human, no cloud AI. Never type passwords/card/bank details.</small></div></div>'
 +'<div id="xgoHelpLog" aria-live="polite"></div><div id="xgoHelpChips"></div>'
-+'<form id="xgoHelpForm"><input id="xgoHelpInput" type="text" autocomplete="off" placeholder="Ask about pricing, games, bots…" aria-label="Ask Xgo Help"><button id="xgoHelpSend" type="submit">Ask</button></form>';
++'<form id="xgoHelpForm"><input id="xgoHelpInput" type="text" autocomplete="off" placeholder="Type /help or ask about pricing, games, bots…" aria-label="Ask Xgo Help"><button id="xgoHelpSend" type="submit">Ask</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
 var log=panel.querySelector("#xgoHelpLog"),input=panel.querySelector("#xgoHelpInput");
 function add(text,me,links){
@@ -53,12 +67,12 @@ function add(text,me,links){
  log.appendChild(d);log.scrollTop=log.scrollHeight;
 }
 function ask(q){if(!q.trim())return;add(q,true);var r=answer(q);add(r.a,false,r.l);}
-["Pricing","Games","Kids games","Security bots","Exchange demo","Delivery","Cancel"].forEach(function(c){
- var b=document.createElement("button");b.type="button";b.textContent=c;b.onclick=function(){ask(c);};panel.querySelector("#xgoHelpChips").appendChild(b);});
+Object.keys(COMMANDS).forEach(function(c){
+ var b=document.createElement("button");b.type="button";b.textContent=c;b.title=COMMANDS[c].d;b.setAttribute("aria-label",c+" — "+COMMANDS[c].d);b.onclick=function(){ask(c);};panel.querySelector("#xgoHelpChips").appendChild(b);});
 panel.querySelector("#xgoHelpForm").addEventListener("submit",function(e){e.preventDefault();ask(input.value);input.value="";input.focus();});
 var greeted=false;
 btn.onclick=function(){var open=panel.classList.toggle("open");btn.classList.toggle("active",open);btn.setAttribute("aria-expanded",open?"true":"false");
- if(open&&!greeted){greeted=true;add("G'day! I'm Xgo Help, an on-device help bot (not a human). Ask about pricing, games, kids, security bots, Exchange demo, delivery or cancelling.",false,[["Instagram",LINKS.ig],["Facebook",LINKS.fb]]);}
+ if(open&&!greeted){greeted=true;add("G'day! I'm Xgo Help, an on-device help bot (not a human). Type /help for commands, or tap a command chip: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium.",false,[["Instagram",LINKS.ig],["Facebook",LINKS.fb]]);}
  if(open)input.focus();};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");btn.classList.remove("active");btn.focus();}});
 })();
