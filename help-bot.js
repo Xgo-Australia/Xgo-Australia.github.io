@@ -21,7 +21,7 @@ var QA=[
 {k:["hello","hi","hey","gday","g'day"],a:"G'day! Ask me about pricing, games, kids games, security bots, Exchange demo, delivery or cancelling. I'm an on-device help bot, not a human.",l:[["FAQ",LINKS.faq]]}
 ];
 var COMMANDS={
-"/help":{d:"Show all commands",a:"Commands: /help — this menu · /pricing — prices & plans · /games — games A$4 each · /kids — kids games · /security — Portal 3 bots · /exchange — Exchange demo · /delivery — after you pay · /cancel — cancel/refund · /contact — talk to a person · /premium — Premium A$20 full access. Tap a command chip below or type one.",l:[["Pricing",LINKS.pricing],["FAQ",LINKS.faq]]},
+"/help":{d:"Show all commands",a:"Commands: /help — this menu · /pricing — prices & plans · /games — games A$4 each · /kids — kids games · /security — Portal 3 bots · /exchange — Exchange demo · /delivery — after you pay · /cancel — cancel/refund · /contact — talk to a person · /premium — Premium A$20 full access · Technician: /troubleshoot — fix a problem · /install — install/open · /sound — sound help · /picture — picture not showing · /login — login help · /payment — payment help. Tap a command chip below or type one.",l:[["Pricing",LINKS.pricing],["FAQ",LINKS.faq]]},
 "/pricing":{d:"Prices & plans",q:"pricing"},
 "/games":{d:"Games A$4 each",q:"games"},
 "/kids":{d:"Kids games",q:"kids"},
@@ -30,11 +30,17 @@ var COMMANDS={
 "/delivery":{d:"After you pay",q:"delivery"},
 "/cancel":{d:"Cancel / refund",q:"cancel"},
 "/contact":{d:"Talk to a person",q:"contact"},
-"/premium":{d:"Premium A$20",a:"Premium is A$20/month for full access to all Xgo bots incl. flagship Decepticon Defence Bot, PC/Mac/Linux/phone package, updates/support while subscribed. Automatic delivery is not deployed yet — after Stripe payment, message @xgo.australia with your checkout email (never card/password/secrets).",l:[["Premium A$20",LINKS.premium],["Pricing",LINKS.pricing]]}
+"/premium":{d:"Premium A$20",a:"Premium is A$20/month for full access to all Xgo bots incl. flagship Decepticon Defence Bot, PC/Mac/Linux/phone package, updates/support while subscribed. Automatic delivery is not deployed yet — after Stripe payment, message @xgo.australia with your checkout email (never card/password/secrets).",l:[["Premium A$20",LINKS.premium],["Pricing",LINKS.pricing]]},
+"/troubleshoot":{d:"Fix a problem",a:"Troubleshoot: 1) Refresh the page and check your internet. 2) Close and reopen the app/page. 3) Try the live webpage link instead of an old saved link. 4) Clear the browser cache for the site if a picture/button looks old. 5) Restart your phone/computer. Still stuck? Message Instagram @xgo.australia or Facebook Xgo Australia with: package name, phone/computer type, what you tapped, and a screenshot — never passwords/card/bank details.",l:[["Instagram",LINKS.ig],["Facebook",LINKS.fb],["FAQ",LINKS.faq]]},
+"/install":{d:"Install / open a package",a:"Install/open: web packages open from the live link in your phone/computer browser — no install needed. Downloaded packages: unzip first, then open index.html (phone) or the Windows/Mac/Linux launcher in the package folder; script launchers are not signed installers, so your computer may ask you to confirm opening them. Google Play games are not live yet (identity verification pending). Stuck? Send us the package name + device type.",l:[["Games",LINKS.games],["Security",LINKS.security],["Instagram",LINKS.ig]]},
+"/sound":{d:"No sound / sound help",a:"Sound help: turn phone/computer volume up, check silent/mute switch, tap a button in the game/app first (browsers block sound until you tap), try headphones, refresh the page. If one note/button is silent but others work, tell us which package and which button — a screenshot helps.",l:[["Games",LINKS.games],["Instagram",LINKS.ig]]},
+"/picture":{d:"Picture not showing",a:"Picture help: refresh the page (old cache is the usual cause), check internet/data, wait a minute after an update, try the live webpage link. Pictures are labelled AI-generated realistic pictures — not photographs. If a picture still shows only text, send us the page link + screenshot and we will fix the file path.",l:[["Webpage FAQ",LINKS.faq],["Instagram",LINKS.ig]]},
+"/login":{d:"Login help",a:"Login help: Xgo web packages do not need a password to open. Stripe checkout uses your email for the receipt — use the same checkout email when you message us for access. Never type passwords, card, bank or ID details into this chat or send them to Xgo; we will never ask. Forgot a password for Instagram/Facebook/Google/Stripe? Use that service's own 'forgot password' on its official site/app only.",l:[["Pricing",LINKS.pricing],["Instagram",LINKS.ig],["Facebook",LINKS.fb]]},
+"/payment":{d:"Payment help",a:"Payment help: pay only through the official Stripe buttons on the Pricing page — Games/kids A$4/month each, Exchange demo A$10, Security Basic A$10 demo, Premium A$20 full access. PayPal is still being set up (no fake links). After paying you get a Stripe receipt; automatic delivery is not deployed yet, so message @xgo.australia with your checkout email + package chosen for manual confirmation. Payment failed/declined? Check card funds/details in Stripe checkout, or try again later — never send card details to us.",l:[["Pricing",LINKS.pricing],["Premium A$20",LINKS.premium],["Instagram",LINKS.ig]]}
 };
 function answer(q){
  var raw=String(q||"").trim().toLowerCase();
- if(raw.charAt(0)==="/"){var cmd=raw.split(/\s+/)[0];var c=COMMANDS[cmd];if(c){if(c.a)return c;return answer(c.q);}return {a:"Unknown command "+cmd+". Type /help to see all commands: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium.",l:[["FAQ",LINKS.faq]]};}
+ if(raw.charAt(0)==="/"){var cmd=raw.split(/\s+/)[0];var c=COMMANDS[cmd];if(c){if(c.a)return c;return answer(c.q);}return {a:"Unknown command "+cmd+". Type /help to see all commands: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium /troubleshoot /install /sound /picture /login /payment.",l:[["FAQ",LINKS.faq]]};}
  q=(" "+String(q||"").toLowerCase()+" ");
  var best=null,score=0;
  QA.forEach(function(item){var s=0;item.k.forEach(function(k){if(q.indexOf(k)>-1)s+=k.length;});if(s>score){score=s;best=item;}});
@@ -72,7 +78,7 @@ Object.keys(COMMANDS).forEach(function(c){
 panel.querySelector("#xgoHelpForm").addEventListener("submit",function(e){e.preventDefault();ask(input.value);input.value="";input.focus();});
 var greeted=false;
 btn.onclick=function(){var open=panel.classList.toggle("open");btn.classList.toggle("active",open);btn.setAttribute("aria-expanded",open?"true":"false");
- if(open&&!greeted){greeted=true;add("G'day! I'm Xgo Help, an on-device help bot (not a human). Type /help for commands, or tap a command chip: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium.",false,[["Instagram",LINKS.ig],["Facebook",LINKS.fb]]);}
+ if(open&&!greeted){greeted=true;add("G'day! I'm Xgo Help, an on-device help bot (not a human). Type /help for commands, or tap a command chip: /pricing /games /kids /security /exchange /delivery /cancel /contact /premium, plus technician /troubleshoot /install /sound /picture /login /payment.",false,[["Instagram",LINKS.ig],["Facebook",LINKS.fb]]);}
  if(open)input.focus();};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");btn.classList.remove("active");btn.focus();}});
 })();
