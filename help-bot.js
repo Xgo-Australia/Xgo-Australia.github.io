@@ -28,7 +28,7 @@ function answer(q){
  return {a:"I don't have that answer yet — I'm a simple on-device help bot, not a human or cloud AI. Try: pricing, games, kids, security bots, exchange, delivery, cancel. Or message a person on Instagram/Facebook.",l:[["Instagram",LINKS.ig],["Facebook",LINKS.fb],["FAQ",LINKS.faq]]};
 }
 if(typeof module!=="undefined"&&module.exports){module.exports={answer:answer,QA:QA};return;}
-var css="#xgoHelpBtn{position:fixed;right:16px;bottom:16px;z-index:9999;background:#d4af37;color:#0a1628;border:0;border-radius:999px;padding:14px 18px;font:700 16px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;min-height:52px}"
+var css="#xgoHelpBtn{position:fixed;right:16px;bottom:16px;z-index:9999;background:#d4af37;color:#0a1628;border:0;border-radius:999px;padding:14px 18px;font:700 16px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;min-height:52px;opacity:.45;transition:opacity .25s ease,transform .25s ease;display:flex;align-items:center;gap:8px}"+"#xgoHelpBtn:hover,#xgoHelpBtn:focus-visible,#xgoHelpBtn.active{opacity:1}"+"#xgoHelpBtn svg{width:34px;height:34px;flex:none}"+"#xgoHelpHead{display:flex;align-items:center;gap:10px}#xgoHelpHead svg{width:40px;height:40px;flex:none}"
 +"#xgoHelpPanel{position:fixed;right:12px;bottom:80px;z-index:9999;width:min(360px,calc(100vw - 24px));max-height:min(70vh,560px);display:none;flex-direction:column;background:#0d1b33;color:#f5f1e3;border:1px solid #d4af37;border-radius:16px;overflow:hidden;font:16px/1.45 system-ui;box-shadow:0 12px 40px rgba(0,0,0,.55)}"
 +"#xgoHelpPanel.open{display:flex}#xgoHelpHead{padding:12px 14px;background:#12264a;font-weight:700}"
 +"#xgoHelpHead small{display:block;font-weight:400;opacity:.85}#xgoHelpLog{padding:12px;overflow:auto;flex:1}"
@@ -39,9 +39,10 @@ var css="#xgoHelpBtn{position:fixed;right:16px;bottom:16px;z-index:9999;backgrou
 +"#xgoHelpSend{background:#d4af37;color:#0a1628;border:0;border-radius:10px;padding:12px 16px;font-weight:700;min-height:48px;cursor:pointer}"
 +"@media (prefers-reduced-motion:reduce){#xgoHelpBtn,#xgoHelpPanel{transition:none}}";
 var style=document.createElement("style");style.textContent=css;document.head.appendChild(style);
-var btn=document.createElement("button");btn.id="xgoHelpBtn";btn.type="button";btn.textContent="💬 Xgo Help";btn.setAttribute("aria-haspopup","dialog");btn.setAttribute("aria-expanded","false");
+var HELPER='<svg viewBox="0 0 64 64" role="img" aria-label="Smiling Xgo helper">'+'<circle cx="32" cy="32" r="30" fill="#12264a" stroke="#d4af37" stroke-width="3"/>'+'<rect x="14" y="20" width="36" height="28" rx="12" fill="#f5f1e3"/>'+'<circle cx="24" cy="32" r="3.5" fill="#0a1628"/><circle cx="40" cy="32" r="3.5" fill="#0a1628"/>'+'<path d="M23 40 Q32 48 41 40" fill="none" stroke="#0a1628" stroke-width="3" stroke-linecap="round"/>'+'<circle cx="18" cy="38" r="3" fill="#f2b8c6" opacity=".8"/><circle cx="46" cy="38" r="3" fill="#f2b8c6" opacity=".8"/>'+'<line x1="32" y1="20" x2="32" y2="12" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/>'+'<circle cx="32" cy="10" r="4" fill="#d4af37"/>'+'<text x="32" y="60" text-anchor="middle" font-size="8" font-weight="700" fill="#d4af37">Xgo</text></svg>';
+var btn=document.createElement("button");btn.id="xgoHelpBtn";btn.type="button";btn.innerHTML=HELPER+"<span>Xgo Help</span>";btn.setAttribute("aria-haspopup","dialog");btn.setAttribute("aria-expanded","false");
 var panel=document.createElement("section");panel.id="xgoHelpPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Xgo Help chatbot");
-panel.innerHTML='<div id="xgoHelpHead">Xgo Help<small>On-device help bot — not a human, no cloud AI. Never type passwords/card/bank details.</small></div>'
+panel.innerHTML='<div id="xgoHelpHead">'+HELPER+'<div>Xgo Help<small>On-device help bot — not a human, no cloud AI. Never type passwords/card/bank details.</small></div></div>'
 +'<div id="xgoHelpLog" aria-live="polite"></div><div id="xgoHelpChips"></div>'
 +'<form id="xgoHelpForm"><input id="xgoHelpInput" type="text" autocomplete="off" placeholder="Ask about pricing, games, bots…" aria-label="Ask Xgo Help"><button id="xgoHelpSend" type="submit">Ask</button></form>';
 document.body.appendChild(btn);document.body.appendChild(panel);
@@ -56,8 +57,8 @@ function ask(q){if(!q.trim())return;add(q,true);var r=answer(q);add(r.a,false,r.
  var b=document.createElement("button");b.type="button";b.textContent=c;b.onclick=function(){ask(c);};panel.querySelector("#xgoHelpChips").appendChild(b);});
 panel.querySelector("#xgoHelpForm").addEventListener("submit",function(e){e.preventDefault();ask(input.value);input.value="";input.focus();});
 var greeted=false;
-btn.onclick=function(){var open=panel.classList.toggle("open");btn.setAttribute("aria-expanded",open?"true":"false");
+btn.onclick=function(){var open=panel.classList.toggle("open");btn.classList.toggle("active",open);btn.setAttribute("aria-expanded",open?"true":"false");
  if(open&&!greeted){greeted=true;add("G'day! I'm Xgo Help, an on-device help bot (not a human). Ask about pricing, games, kids, security bots, Exchange demo, delivery or cancelling.",false,[["Instagram",LINKS.ig],["Facebook",LINKS.fb]]);}
  if(open)input.focus();};
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");btn.focus();}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.classList.contains("open")){panel.classList.remove("open");btn.classList.remove("active");btn.focus();}});
 })();
