@@ -2186,12 +2186,12 @@
     if (state.timeMode === "cycle" || state.timeMode === "day" || state.timeMode === "night" || state.timeMode === "dawn") {
       var t = state.dayTime;
       if (t < 0.2) return { skyTop:"#0a1a3a", skyBot:"#00e5ff", groundTop:"#14243a", groundBot:"#050a14", fog:"#0a1424", fogRgb:"10,20,36", wall:["#2a6a8a","#3a4a8a","#2a8a7a"] };
-      if (t < 0.55) return { skyTop:"#ff9a3d", skyBot:"#ff6b35", groundTop:"#b4552d", groundBot:"#6e2a12", fog:"#c1440e", fogRgb:"194,68,14", wall:["#b2542c","#8a4a2a","#6e3a22"] };
-      if (t < 0.75) return { skyTop:"#2a0a3a", skyBot:"#ff7a2f", groundTop:"#3a1a2e", groundBot:"#12060a", fog:"#2a0a1e", fogRgb:"42,10,30", wall:["#c2452d","#8a2a6e","#3a6a8a"] };
+      if (t < 0.55) return { skyTop:"#0b1e3a", skyBot:"#f59e0b", groundTop:"#3a2a1a", groundBot:"#0a0f1a", fog:"#1a2a44", fogRgb:"26,42,68", wall:["#4a3626","#2e3a4a","#5a4028"] };
+      if (t < 0.75) return { skyTop:"#0b1e3a", skyBot:"#f59e0b", groundTop:"#3a2a1a", groundBot:"#0a0f1a", fog:"#1a2a44", fogRgb:"26,42,68", wall:["#4a3626","#2e3a4a","#5a4028"] };
       return { skyTop:"#05001a", skyBot:"#ff2d55", groundTop:"#1a0f2e", groundBot:"#05010a", fog:"#0a0014", fogRgb:"10,0,20", wall:["#ff2d55","#7b00ff","#00b8cc"] };
     }
-    if (state.ambience === "outback") return { skyTop:"#ff9a3d", skyBot:"#ff6b35", groundTop:"#b4552d", groundBot:"#6e2a12", fog:"#c1440e", fogRgb:"194,68,14", wall:["#b2542c","#8a4a2a","#6e3a22"] };
-    if (state.ambience === "sunset") return { skyTop:"#2a0a3a", skyBot:"#ff7a2f", groundTop:"#3a1a2e", groundBot:"#12060a", fog:"#2a0a1e", fogRgb:"42,10,30", wall:["#c2452d","#8a2a6e","#3a6a8a"] };
+    if (state.ambience === "outback") return { skyTop:"#0b1e3a", skyBot:"#f59e0b", groundTop:"#3a2a1a", groundBot:"#0a0f1a", fog:"#1a2a44", fogRgb:"26,42,68", wall:["#4a3626","#2e3a4a","#5a4028"] };
+    if (state.ambience === "sunset") return { skyTop:"#0b1e3a", skyBot:"#f59e0b", groundTop:"#3a2a1a", groundBot:"#0a0f1a", fog:"#1a2a44", fogRgb:"26,42,68", wall:["#4a3626","#2e3a4a","#5a4028"] };
     if (state.ambience === "dawn") return { skyTop:"#0a1a3a", skyBot:"#00e5ff", groundTop:"#14243a", groundBot:"#050a14", fog:"#0a1424", fogRgb:"10,20,36", wall:["#2a6a8a","#3a4a8a","#2a8a7a"] };
     return { skyTop:"#05001a", skyBot:"#ff2d55", groundTop:"#1a0f2e", groundBot:"#05010a", fog:"#0a0014", fogRgb:"10,0,20", wall:["#ff2d55","#7b00ff","#00b8cc"] };
   }
@@ -2389,6 +2389,13 @@
       for (var ry=0; ry<7; ry++){ ctx.save(); ctx.rotate(-0.9 + ry*0.3); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.5, -W*0.03); ctx.lineTo(W*0.5, W*0.03); ctx.closePath(); ctx.fill(); ctx.restore(); }
       ctx.restore();
     }
+    // Cover-picture look: gum tree silhouettes + misty hills.
+    ctx.fillStyle = "rgba(10,20,40,0.55)";
+    for (var hl=0; hl<3; hl++){ ctx.beginPath(); ctx.ellipse(W*(0.2+hl*0.3), H/2, W*0.28, H*(0.05+hl*0.015), 0, Math.PI, 0); ctx.fill(); }
+    ctx.strokeStyle = "rgba(8,12,20,0.9)"; ctx.lineWidth = 7;
+    for (var gt2=0; gt2<6; gt2++){ var tx = W*(0.04+gt2*0.18); ctx.beginPath(); ctx.moveTo(tx, H/2); ctx.quadraticCurveTo(tx+18, H*0.32, tx+34, H*0.16); ctx.stroke();
+      ctx.fillStyle = "rgba(10,26,18,0.85)"; ctx.beginPath(); ctx.ellipse(tx+40, H*0.14, 62, 30, 0, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle = "rgba(220,230,245,0.10)"; ctx.fillRect(0, H*0.44, W, H*0.06);
     // Ground texture: red-dust speckles, tyre tracks, grass tufts, small stones.
     ctx.fillStyle = "rgba(255,220,160,0.12)";
     for (var sp=0; sp<40; sp++){ ctx.fillRect((sp*173)%W, H/2 + ((sp*97)%(H/2)), 3, 2); }
