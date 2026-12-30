@@ -59,7 +59,37 @@ footer{border-top:1px solid #223765;padding:26px 16px 96px;text-align:center;col
 .pagebuttons a:hover{border-color:#f5c542}
 .active{border-color:#f5c542!important;background:#14265a!important}
 ul{padding-left:20px}
-</style></head><body id="top">
+
+/* Xgo moving solar-system background — transparent behind all writing */
+body{background:radial-gradient(ellipse at 50% 0%,#0b2a52 0,#050b1d 55%,#020612 100%)}
+.solar-system{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.9}
+.solar-system::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#ffffffcc 50%,transparent 51%),radial-gradient(1px 1px at 130px 90px,#bfdbfe99 50%,transparent 51%),radial-gradient(1.2px 1.2px at 70px 160px,#fde68a99 50%,transparent 51%),radial-gradient(1px 1px at 210px 50px,#ffffff80 50%,transparent 51%);background-size:260px 220px;opacity:.55;animation:xgo-twinkle 7s ease-in-out infinite alternate}
+.solar-system::after{content:"";position:absolute;left:50%;top:46%;width:150vmin;height:150vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,#f5c54214 0,#38bdf80d 34%,transparent 68%);border-radius:50%}
+.solar-sun{position:absolute;left:50%;top:46%;width:74px;height:74px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff7d6,#f5c542 42%,#d97706 78%,#92400e);box-shadow:0 0 42px #f5c54266,0 0 110px #f59e0b33;opacity:.82}
+.solar-orbit{position:absolute;left:50%;top:46%;border:1px solid rgba(147,197,253,.17);border-radius:50%;transform:translate(-50%,-50%);animation:xgo-orbit linear infinite}
+.solar-orbit i{position:absolute;left:50%;top:0;display:block;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 14px #0009,inset -3px -3px 7px #0008}
+.solar-orbit.o1{width:34vmin;height:34vmin;animation-duration:16s}.solar-orbit.o1 i{width:9px;height:9px;background:#b8b0a4}
+.solar-orbit.o2{width:50vmin;height:50vmin;animation-duration:26s;animation-delay:-9s}.solar-orbit.o2 i{width:14px;height:14px;background:radial-gradient(circle at 35% 30%,#fff3c4,#d9a441)}
+.solar-orbit.o3{width:68vmin;height:68vmin;animation-duration:40s;animation-delay:-24s}.solar-orbit.o3 i{width:15px;height:15px;background:radial-gradient(circle at 34% 30%,#bae6fd,#2563eb 58%,#14532d)}
+.solar-orbit.o4{width:88vmin;height:88vmin;animation-duration:58s;animation-delay:-17s}.solar-orbit.o4 i{width:12px;height:12px;background:radial-gradient(circle at 35% 30%,#fed7aa,#c2410c)}
+.solar-orbit.o5{width:112vmin;height:112vmin;animation-duration:86s;animation-delay:-51s}.solar-orbit.o5 i{width:26px;height:26px;background:repeating-linear-gradient(180deg,#e7c9a9 0 5px,#b98a5e 5px 9px,#f3dfc2 9px 13px)}
+.solar-orbit.o6{width:140vmin;height:140vmin;animation-duration:124s;animation-delay:-83s}.solar-orbit.o6 i{width:21px;height:21px;background:radial-gradient(circle at 35% 30%,#fef3c7,#c9a86a)}
+.solar-orbit.o6 i::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:11px;border:2px solid rgba(245,197,66,.65);border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg)}
+@keyframes xgo-orbit{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes xgo-twinkle{from{opacity:.38}to{opacity:.68}}
+main,footer{position:relative;z-index:1}
+.hero{background:radial-gradient(ellipse at 50% -10%,rgba(22,78,122,.38),transparent 55%),linear-gradient(180deg,rgba(8,22,51,.62),rgba(5,11,29,.72));backdrop-filter:blur(3px)}
+.card,.panel,details,.pagebuttons a{background:linear-gradient(160deg,rgba(16,29,66,.74),rgba(8,18,44,.78));backdrop-filter:blur(7px)}
+.chip,.topicons a{background:rgba(13,24,56,.72);backdrop-filter:blur(7px)}
+header{background:rgba(5,11,29,.82)}
+.wheel{background:rgba(5,11,29,.86);backdrop-filter:blur(10px)}
+@media(prefers-reduced-motion:reduce){.solar-system::before,.solar-orbit{animation:none!important}.solar-system{opacity:.55}}
+
+/* Xgo logo transparent watermark behind writing */
+body::before{content:"";position:fixed;left:50%;top:46%;width:min(82vmin,760px);aspect-ratio:1;transform:translate(-50%,-50%);background:url(images/logo.svg) center/contain no-repeat;border-radius:50%;opacity:.15;filter:saturate(1.1);mask-image:radial-gradient(circle,#000 0 52%,transparent 72%);-webkit-mask-image:radial-gradient(circle,#000 0 52%,transparent 72%);pointer-events:none;z-index:0;animation:xgo-logo-drift 26s ease-in-out infinite alternate}
+@keyframes xgo-logo-drift{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-51.5%) scale(1.035)}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
+</style></head><body id="top"><div class="solar-system" aria-hidden="true"><div class="solar-sun"></div><div class="solar-orbit o1"><i></i></div><div class="solar-orbit o2"><i></i></div><div class="solar-orbit o3"><i></i></div><div class="solar-orbit o4"><i></i></div><div class="solar-orbit o5"><i></i></div><div class="solar-orbit o6"><i></i></div></div>
 <header><div class="nav"><a class="brand" href="index.html"><img src="images/logo.svg" alt="Xgo Australia satellite logo">XGO</a><nav aria-label="Main"><a href="security.html">Security</a><a href="exchange.html">Exchange</a><a href="games.html">Games</a><a href="pricing.html">Pricing</a><a class="btn" href="https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00" target="_blank" rel="noopener">Premium A$20/month</a></nav></div><nav class="topicons" aria-label="Page buttons"><a class="" href="index.html">Home</a><a class="" href="security.html">Security</a><a class="" href="exchange.html">Exchange</a><a class="" href="defence.html">Defence</a><a class="" href="games.html">Games</a><a class="" href="top10.html">Top 10</a><a class="" href="pricing.html">Pricing</a><a class="active" href="about.html">About</a><a class="" href="faq.html">FAQ</a><a href="https://www.instagram.com/xgo.australia/" target="_blank" rel="noopener">Instagram</a><a href="https://github.com/xgo-dotcom" target="_blank" rel="noopener">GitHub</a></nav></header><main>
 <section class="pagehero"><p class="eyebrow">Founder</p><h1>About</h1><p class="tag">Joel Garland — founder of Xgo Australia, building original software to help people stay safe, learn and play.</p><img class="heroimg" src="images/02-xgo-defence-bot.svg" alt="Xgo Defence Bot realistic artwork"><p class="note">Picture: AI-generated realistic artwork — not a photograph. By Joel Garland · v1000.0</p>
 <p><a class="btn" href="https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00" target="_blank" rel="noopener">Subscribe Premium — A$20/month</a> <a class="btn alt" href="index.html">Back to Home</a></p></section>
