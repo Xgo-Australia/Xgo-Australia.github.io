@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-oilskin-coat-20270101-0015 -->
+<!-- ned-kelly-corrugated-iron-20270101-0025 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -3187,6 +3187,63 @@
         if (_rust < 3) { ctx.fillStyle = "rgba(122,66,32,0.45)"; ctx.fillRect(x, _wt2 - wallH*0.038, rayStep, wallH*0.032); }
         ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
         ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
+      }
+      // Weathered corrugated iron (1 Jan): building walls are real iron
+      // sheets like the cover shed, not flat stripes — per-sheet tone,
+      // vertical sheet seams with a sunlit lip, a horizontal lap seam,
+      // screw heads in rows, rust streaks bleeding down from the screws,
+      // faded paint patches and red-dust grime caked at the base.
+      // Deterministic hashes per sheet, so nothing flickers frame to frame.
+      if ((hitCell==="B"||hitCell==="W") && !_inside) {
+        var _sheet = Math.floor(wallX*4), _sf = (wallX*4) % 1;
+        var _sh = Math.abs(gx*67+gy*131+_sheet*47) % 10;
+        if (_sh < 3) { ctx.fillStyle = "rgba(255,186,124,0.10)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_sh > 7) { ctx.fillStyle = "rgba(18,22,34,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Faded paint patch on some sheets (soft-edged block of old colour).
+        if (_sh === 4 || _sh === 8) {
+          var _py = _wt2 + wallH*(0.14 + (_sh===4?0:0.34));
+          ctx.fillStyle = _sh===4 ? "rgba(122,84,58,0.20)" : "rgba(84,96,104,0.20)";
+          ctx.fillRect(x,_py,rayStep,wallH*0.30);
+          ctx.fillStyle = "rgba(255,214,170,0.08)";
+          ctx.fillRect(x,_py,rayStep,3);
+        }
+        // Corrugation ridge highlight / valley shade over the base stripes.
+        var _cp = (wallX*22) % 1;
+        if (_cp > 0.44 && _cp < 0.56) { ctx.fillStyle = "rgba(255,222,182,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_cp > 0.90) { ctx.fillStyle = "rgba(10,10,16,0.22)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Vertical sheet seam: dark gap with a bright lip on the sun side.
+        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,0.55)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_sf < 0.075) { ctx.fillStyle = "rgba(255,220,178,0.20)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Horizontal lap seam where the upper sheet overlaps the lower.
+        ctx.fillStyle = "rgba(18,12,8,0.42)"; ctx.fillRect(x,_wt2+wallH*0.465,rayStep,Math.max(2,wallH*0.012));
+        ctx.fillStyle = "rgba(255,216,172,0.16)"; ctx.fillRect(x,_wt2+wallH*0.477,rayStep,2);
+        ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fillRect(x,_wt2+wallH*0.44,rayStep,wallH*0.025);
+        // Screw heads in rows + rust bleeding down from some of them.
+        var _screwCol = (_sf > 0.20 && _sf < 0.27) || (_sf > 0.70 && _sf < 0.77);
+        if (_screwCol) {
+          var _rows = [0.10,0.30,0.50,0.68,0.88];
+          for (var _ri=0; _ri<_rows.length; _ri++) {
+            var _sy = _wt2 + wallH*_rows[_ri];
+            ctx.fillStyle = "rgba(24,20,18,0.85)";
+            ctx.fillRect(x,_sy,rayStep,Math.max(3,wallH*0.014));
+            ctx.fillStyle = "rgba(235,225,210,0.55)";
+            ctx.fillRect(x,_sy,rayStep,1.6);
+            var _rh = Math.abs(gx*31+gy*57+_sheet*19+_ri*23+(_sf>0.5?7:0)) % 10;
+            if (_rh < 5) {
+              ctx.fillStyle = "rgba(128,64,30,0.42)"; ctx.fillRect(x,_sy+wallH*0.016,rayStep,wallH*0.055);
+              ctx.fillStyle = "rgba(128,64,30,0.22)"; ctx.fillRect(x,_sy+wallH*0.071,rayStep,wallH*0.06);
+              ctx.fillStyle = "rgba(110,54,26,0.10)"; ctx.fillRect(x,_sy+wallH*0.131,rayStep,wallH*0.07);
+            }
+          }
+        }
+        // Rust bloom near the base + red dust splash, heavier in the valleys.
+        var _bh = Math.abs(gx*83+gy*37+_sheet*29) % 10;
+        if (_bh < 4) {
+          ctx.fillStyle = "rgba(122,60,28,0.30)"; ctx.fillRect(x,_wt2+wallH*0.90,rayStep,wallH*0.10);
+          ctx.fillStyle = "rgba(96,46,22,0.34)"; ctx.fillRect(x,_wt2+wallH*0.955,rayStep,wallH*0.045);
+        }
+        ctx.fillStyle = "rgba(150,84,44,0.16)"; ctx.fillRect(x,_wt2+wallH*0.86,rayStep,wallH*0.14);
+        if (_cp > 0.90) { ctx.fillStyle = "rgba(70,38,20,0.28)"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
       }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
