@@ -14,6 +14,7 @@
 <!-- ned-kelly-muzzle-flash-20270101-0055 -->
 <!-- ned-kelly-compact-about-specs-20270101-0055 -->
 <!-- ned-kelly-render-makeover-opaque-20270101-0100 -->
+<!-- ned-kelly-fps-realism-20270101-0111 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -651,6 +652,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="set-row set-toggle"><label>Aim assist<span class="set-detail">Gently snaps aim to the nearest Ranger.</span></label><input type="checkbox" id="aimAssistToggle" checked></div>
       <div class="set-row set-range"><label for="aimAssistRange">Aim assist strength<span class="set-detail">How strong the gentle snap feels.</span></label><span class="set-val" id="aimAssistNow">60%</span><input type="range" id="aimAssistRange" min="0" max="100" value="60" step="10"></div>
       <div class="set-row set-toggle"><label>Mini-map<span class="set-detail">Small map, top-right of the screen.</span></label><input type="checkbox" id="minimapToggle" checked></div>
+      <div class="set-row "><label>Camera view<span class="set-detail">First-person weapon and arm, or see Ned.</span></label><select id="cameraSelect" aria-label="cameraSelect"><option value="first" selected data-detail="Realistic first-person: detailed weapon, arm, fog and depth.">First-person</option><option value="third" data-detail="Third-person: see Ned from behind.">Third-person</option></select></div>
       <div class="set-row "><label>HUD size<span class="set-detail">Score, health and ammo bars.</span></label><select id="hudSizeSelect" aria-label="hudSizeSelect"><option value="small" selected data-detail="Slim bar, least distraction.">Small</option><option value="normal" data-detail="Standard text and bars.">Normal</option><option value="large" data-detail="Bigger text and bars.">Large</option></select></div>
       <div class="set-row "><label>Graphics quality<span class="set-detail">Sharper picture or faster play.</span></label><select id="qualitySelect" aria-label="qualitySelect"><option value="auto" selected data-detail="Best for your phone — 2K on strong phones, lower on older ones.">Auto</option><option value="high" data-detail="1920×1080, smooth on most phones.">High</option><option value="2k" data-detail="2560×1440, sharpest, needs a strong phone.">2K</option><option value="low" data-detail="1280×720, fastest on older phones.">Low</option></select></div>
       <div class="set-row set-toggle"><label>AI engine<span class="set-detail">Rangers patrol, chase, take cover; traffic and civilians.</span></label><input type="checkbox" id="aiToggle" checked></div>
@@ -988,7 +990,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     "Mission 5/5 — Get in the vehicle (press E) and drive to the blue escape zone."
   ];
   var state = { page:"menu", playing:false, paused:false, won:false, over:false,
-    score:0, hits:0, shots:0, timeLeft:60, wave:1, health:100, lives:3, ammo:MAG, reloading:false, weapon:0, weaponAmmo:[12,6,15,30,60,0,0], unlocked:[true,true,true,true,true,false,false], thirdPerson:true, aimAssist:true, aimAssistStrength:0.6, music:false, musicTimer:null, minimap:true, hudSize:"small", graphicsQuality:"auto", pickupRespawns:[], lastFireAt:0, holdingFire:false,
+    score:0, hits:0, shots:0, timeLeft:60, wave:1, health:100, lives:3, ammo:MAG, reloading:false, weapon:0, weaponAmmo:[12,6,15,30,60,0,0], unlocked:[true,true,true,true,true,false,false], thirdPerson:false, cameraView:"first", aimAssist:true, aimAssistStrength:0.6, music:false, musicTimer:null, minimap:true, hudSize:"small", graphicsQuality:"auto", pickupRespawns:[], lastFireAt:0, holdingFire:false,
     angle:0, px:2.5, py:2.5, keys:{}, enemies:[], bonuses:[], markers:[], gameNo:0, best:0, bestWave:0,
     history:[], timer:null, lastX:0, dragging:false, lastEnemyShot:0, sound:true, flash:0,
     mode:"story", mapId:"town", mission:0, missionTags:0, alert:0, wanted:0, inVehicle:false, ambience:"outback", muzzle:0,
@@ -1771,6 +1773,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var mm = $("minimapToggle"); if (mm) mm.checked = !!state.minimap;
     var hs = $("hudSizeSelect"); if (hs) hs.value = state.hudSize || "small";
     var qs = $("qualitySelect"); if (qs) qs.value = state.graphicsQuality || "auto";
+    var cs = $("cameraSelect"); if (cs) cs.value = state.cameraView || "first";
     applyCanvasQuality();
     var st2 = $("soundToggle"); if (st2) st2.checked = !!state.sound;
     applyDisplaySettings();
@@ -1795,12 +1798,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var raw = window.localStorage && window.localStorage.getItem("nedKellyBest");
       if (raw) { var d = JSON.parse(raw); if (d) { state.best = d.best || 0; state.bestWave = d.bestWave || 0; if (d.history) state.history = d.history.slice(0, 10); if (d.coins) state.coins = d.coins; if (d.bestCrypto) state.bestCrypto = d.bestCrypto; if (d.bestStreak) state.bestStreak = d.bestStreak; if (d.dailyDone) state.dailyDone = d.dailyDone; if (d.rankProgress) state.rankProgress = d.rankProgress; if (d.owned) state.owned = d.owned; if (d.passOwned) state.passOwned = d.passOwned; } }
       var rawS = window.localStorage && window.localStorage.getItem("nedKellySettings");
-      if (rawS) { var st = JSON.parse(rawS); if (st) { if (st.sensitivity) state.sensitivity = st.sensitivity; if (st.volume != null) state.volume = st.volume; state.invertLook = !!st.invertLook; state.rain = !!st.rain; state.thirdPerson = true; /* third-person only — any old saved view is ignored */ if (st.aimAssist != null) state.aimAssist = !!st.aimAssist; else state.aimAssist = isTouchDevice(); if (st.aimAssistStrength != null) state.aimAssistStrength = st.aimAssistStrength; if (st.music != null) state.music = !!st.music; if (st.minimap != null) state.minimap = !!st.minimap; if (st.hudSize) state.hudSize = st.hudSize; if (st.graphicsQuality) state.graphicsQuality = st.graphicsQuality; } }
+      if (rawS) { var st = JSON.parse(rawS); if (st) { if (st.sensitivity) state.sensitivity = st.sensitivity; if (st.volume != null) state.volume = st.volume; state.invertLook = !!st.invertLook; state.rain = !!st.rain; state.cameraView = (st.cameraView==="third"||st.cameraView==="first") ? st.cameraView : "first"; state.thirdPerson = state.cameraView==="third"; if (st.aimAssist != null) state.aimAssist = !!st.aimAssist; else state.aimAssist = isTouchDevice(); if (st.aimAssistStrength != null) state.aimAssistStrength = st.aimAssistStrength; if (st.music != null) state.music = !!st.music; if (st.minimap != null) state.minimap = !!st.minimap; if (st.hudSize) state.hudSize = st.hudSize; if (st.graphicsQuality) state.graphicsQuality = st.graphicsQuality; } }
     } catch (e) { /* storage unavailable — scores stay in-page only */ }
   }
   function saveScores(){
     try { if (window.localStorage) window.localStorage.setItem("nedKellyBest", JSON.stringify({ best: state.best, bestWave: state.bestWave, history: state.history.slice(-10), coins: state.coins, rankProgress: state.rankProgress, owned: state.owned, passOwned: state.passOwned, bestCrypto: state.bestCrypto, bestStreak: state.bestStreak, dailyDone: state.dailyDone })); } catch (e) {}
-    try { if (window.localStorage) window.localStorage.setItem("nedKellySettings", JSON.stringify({ sensitivity: state.sensitivity, volume: state.volume, invertLook: state.invertLook, rain: state.rain, thirdPerson: true, aimAssist: state.aimAssist, aimAssistStrength: state.aimAssistStrength, music: state.music, minimap: state.minimap, hudSize: state.hudSize, graphicsQuality: state.graphicsQuality })); } catch (e) {}
+    try { if (window.localStorage) window.localStorage.setItem("nedKellySettings", JSON.stringify({ sensitivity: state.sensitivity, volume: state.volume, invertLook: state.invertLook, rain: state.rain, cameraView: state.cameraView || "first", aimAssist: state.aimAssist, aimAssistStrength: state.aimAssistStrength, music: state.music, minimap: state.minimap, hudSize: state.hudSize, graphicsQuality: state.graphicsQuality })); } catch (e) {}
   }
   // Spaced spawns (31 Dec, moelzy): pickups/coins never land on the same tile
   // or on top of each other / the player — at least ~2.4 cells apart.
@@ -2237,7 +2240,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
   }
   function startGame(){ closeMissions(); closeStats(); closeWheel();
-    state.thirdPerson = true; /* third-person only — no first-person mode */
+    state.thirdPerson = (state.cameraView === "third");
     applyDisplaySettings();
     var d = diff();
     state.score = 0; state.hits = 0; state.shots = 0; state.downed = false; state.jumping = false; state.jumpT = 0; state.crouched = false;
@@ -4127,10 +4130,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.beginPath(); ctx.moveTo(hx-hs, hy-hs); ctx.lineTo(hx-hs/2, hy-hs/2); ctx.moveTo(hx+hs, hy-hs); ctx.lineTo(hx+hs/2, hy-hs/2); ctx.moveTo(hx-hs, hy+hs); ctx.lineTo(hx-hs/2, hy+hs/2); ctx.moveTo(hx+hs, hy+hs); ctx.lineTo(hx+hs/2, hy+hs/2); ctx.stroke();
     }
     drawMini();
-    if (!state.inVehicle) drawNedThirdPerson(ctx, W, H);
+    drawAtmosphere(ctx, W, H);
+    if (!state.inVehicle) { if (state.thirdPerson) drawNedThirdPerson(ctx, W, H); else drawViewmodel(ctx, W, H); }
     // Realistic film grade: warm dusk wash + vignette (original Xgo art).
     var vg = state._gradCache ? state._gradCache.vg : null;
-    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H); /* third-person only — Ned is always visible from behind */
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
     if (shook) { try { ctx.restore(); } catch (e) {} }
   }
   // Toggle wheel: one big Menu button opens a wheel with the extra
@@ -4630,82 +4634,155 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       document.body.style.backgroundPosition = "center";
     } catch (e) { /* headless / no canvas — the page keeps its solid background */ }
   }
-  // Unused since the game went third-person only (Joel, 13 Dec): the old
-  // first-person viewmodel is kept for reference but never drawn now.
-  // First-person viewmodel: a realistic Neon Blaster held in two hands,
-  // drawn in 3D perspective at the bottom of the 1080p screen. It kicks up
-  // when firing, flashes at the muzzle, and drops/tilts while reloading.
+
+  // FPS realism grade (1 Jan, original Xgo): horizon fog, warm sun haze,
+  // depth darkening at the edges and fine film grain. Subtle and opaque-safe:
+  // no translucent bands across walls (that caused the old flicker look).
+  function drawAtmosphere(ctx, W, H){
+    var hz = ctx.createLinearGradient(0, H*0.30, 0, H*0.62);
+    hz.addColorStop(0, "rgba(232,205,170,0)");
+    hz.addColorStop(0.55, "rgba(232,205,170,0.13)");
+    hz.addColorStop(1, "rgba(232,205,170,0)");
+    ctx.fillStyle = hz; ctx.fillRect(0, H*0.30, W, H*0.32);
+    var sun = ctx.createRadialGradient(W*0.72, H*0.34, 10, W*0.72, H*0.34, W*0.55);
+    sun.addColorStop(0, "rgba(255,190,110,0.20)");
+    sun.addColorStop(1, "rgba(255,190,110,0)");
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H*0.75);
+    var low = ctx.createLinearGradient(0, H*0.72, 0, H);
+    low.addColorStop(0, "rgba(20,10,5,0)"); low.addColorStop(1, "rgba(20,10,5,0.28)");
+    ctx.fillStyle = low; ctx.fillRect(0, H*0.72, W, H*0.28);
+    // deterministic fine grain (no swimming random noise)
+    ctx.fillStyle = "rgba(255,235,210,0.05)";
+    var fr = (state._frameNo = (state._frameNo||0)+1) % 4;
+    for (var gi=0; gi<90; gi++){
+      var gx = ((gi*337 + fr*61) % 997)/997*W, gy = ((gi*211 + fr*37) % 991)/991*H;
+      ctx.fillRect(gx, gy, 1.6, 1.6);
+    }
+  }
+
+  // First-person viewmodel (1 Jan, original Xgo art): Ned's oilskin sleeve,
+  // gloved hand and a detailed worn revolver/rifle in perspective, bottom-
+  // right like a modern FPS. Sway while moving, recoil kick, reload tilt,
+  // amber ammo window. Canvas art — not a photograph, no copied assets.
   function drawViewmodel(ctx, W, H){
     var recoil = state.recoil || 0, muzzle = state.muzzle || 0;
+    var mv = state.moveVel ? Math.sqrt(state.moveVel.x*state.moveVel.x + state.moveVel.y*state.moveVel.y) : 0;
+    var swayX = Math.sin(Date.now()/420) * W*0.006 * Math.min(1, mv*9+0.15);
+    var swayY = Math.abs(Math.cos(Date.now()/420)) * H*0.008 * Math.min(1, mv*9+0.15);
     var reloadDrop = 0, reloadTilt = 0;
     if (state.reloading) {
-      var t = Math.min(1, (Date.now() - (state.reloadStart || Date.now())) / 1000);
-      reloadDrop = Math.sin(t * Math.PI) * H * 0.10;
-      reloadTilt = Math.sin(t * Math.PI) * 0.18;
+      var rt = Math.min(1, (Date.now() - (state.reloadStart || Date.now())) / 1000);
+      reloadDrop = Math.sin(rt * Math.PI) * H * 0.09;
+      reloadTilt = Math.sin(rt * Math.PI) * 0.22;
     }
-    var kick = recoil * H * 0.045;
-    var jumpHop = (state.jumpH ? Math.min(1, state.jumpH / 0.48) : (state.jumping ? Math.sin(Math.PI * Math.min(1, (state.jumpT || 0) / 0.6)) : 0)) * H * 0.06;
-    // v1.8.1 realism: iron sights — front post and rear notch, drawn when aiming.
-    if (state.aiming) {
-      ctx.save(); ctx.translate(W/2, H * 0.92 - kick); ctx.scale(W/1920, H/1080);
-      ctx.fillStyle = "#111"; ctx.fillRect(-4, -500, 8, 44);
-      ctx.fillRect(-30, -452, 14, 22); ctx.fillRect(16, -452, 14, 22);
-      ctx.fillStyle = "#ffcd00"; ctx.fillRect(-2, -500, 4, 12);
-      ctx.restore();
-    }
+    var kick = recoil * H * 0.035;
+    var aim = state.aiming ? 1 : 0;
+    var gx = W * (aim ? 0.50 : 0.53) + swayX;
+    var gy = H * (aim ? 0.84 : 0.88) + swayY + reloadDrop - kick;
+    var u = Math.max(H, W*0.5625) / 1120; // unit scale, phone-safe
     ctx.save();
-    // Iron sights: gun rises and centres, crosshair steadies.
-    ctx.translate(W/2, H * (state.aiming ? 0.92 : 0.98) + reloadDrop - kick - jumpHop);
-    if (state.aiming) ctx.scale(1.15, 1.15);
-    ctx.rotate(reloadTilt);
-    ctx.scale(W/1920, H/1080);
-    if (muzzle > 0) {
-      var fl = ctx.createRadialGradient(0, -430, 5, 0, -430, 120);
-      fl.addColorStop(0, "rgba(255,240,150,0.95)");
-      fl.addColorStop(0.4, "rgba(255,180,40,0.6)");
-      fl.addColorStop(1, "rgba(255,120,0,0)");
-      ctx.fillStyle = fl;
-      ctx.beginPath(); ctx.arc(0, -430, 120, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#fff3a0";
-      ctx.beginPath(); ctx.moveTo(-14, -380); ctx.lineTo(0, -520); ctx.lineTo(14, -380); ctx.closePath(); ctx.fill();
-      state.muzzle = 0;
-    }
-    var body = ctx.createLinearGradient(-70, 0, 70, 0);
-    body.addColorStop(0, "#1a1a22"); body.addColorStop(0.5, "#3d3d4d"); body.addColorStop(1, "#14141c");
-    ctx.fillStyle = body;
+    ctx.translate(gx, gy); ctx.rotate(-0.06 + reloadTilt - recoil*0.05); ctx.scale(u, u);
+    // soft shadow under weapon/arm
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath(); ctx.ellipse(60, 190, 300, 60, -0.2, 0, Math.PI*2); ctx.fill();
+    // forearm: oilskin sleeve coming from bottom-right, folds + dust
+    var sleeve = ctx.createLinearGradient(60, 40, 340, 260);
+    sleeve.addColorStop(0, "#4a3a2c"); sleeve.addColorStop(0.5, "#2e2620"); sleeve.addColorStop(1, "#191410");
+    ctx.fillStyle = sleeve;
     ctx.beginPath();
-    ctx.moveTo(-58, -40); ctx.lineTo(-34, -400); ctx.lineTo(34, -400); ctx.lineTo(58, -40);
+    ctx.moveTo(40, 30); ctx.quadraticCurveTo(180, 90, 300, 250);
+    ctx.lineTo(430, 330); ctx.lineTo(150, 340); ctx.quadraticCurveTo(80, 190, 40, 30);
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#ffcd00"; ctx.lineWidth = 4; ctx.stroke();
-    ctx.fillStyle = "#0c0c12"; ctx.fillRect(-22, -470, 44, 80);
-    ctx.fillStyle = "#ff2d55"; ctx.fillRect(-6, -470, 12, 70);
-    ctx.fillStyle = "#ffcd00"; ctx.fillRect(-30, -330, 60, 10);
-    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(-58, -380, 10, 300);
-    ctx.fillStyle = "#23232e";
-    ctx.beginPath(); ctx.moveTo(-30, -30); ctx.lineTo(-58, 90); ctx.lineTo(-6, 90); ctx.lineTo(8, -30); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = "#2c2c38"; ctx.fillRect(-26, -210, 52, 90);
-    ctx.fillStyle = "#ffcd00"; ctx.fillRect(-26, -210, 52, 6);
-    ctx.fillStyle = "#c98d64";
-    ctx.beginPath(); ctx.ellipse(-8, 30, 46, 34, 0.35, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#a96f4b";
-    for (var f=0; f<4; f++) { ctx.fillRect(-52 + f*22, 18, 16, 44); }
-    ctx.fillStyle = "#c98d64";
-    ctx.beginPath(); ctx.ellipse(28, 52, 20, 26, -0.5, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#c98d64";
-    ctx.beginPath(); ctx.ellipse(-4, -168, 44, 30, -0.15, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#a96f4b";
-    for (var g=0; g<4; g++) { ctx.fillRect(-44 + g*21, -186, 15, 40); }
-    ctx.fillStyle = "#3d3d4d";
-    ctx.fillRect(-120, 66, 92, 46); ctx.fillRect(28, 66, 92, 46);
-    ctx.fillStyle = "#ffcd00"; ctx.fillRect(-120, 66, 92, 6); ctx.fillRect(28, 66, 92, 6);
-    // v1.8.6 weapon models: each weapon looks different in your hands.
+    ctx.strokeStyle = "rgba(255,190,120,0.35)"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(40,30); ctx.quadraticCurveTo(180,90,300,250); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 7;
+    for (var sf=0; sf<5; sf++){ ctx.beginPath();
+      ctx.moveTo(90+sf*42, 90+sf*22); ctx.quadraticCurveTo(150+sf*40, 190+sf*18, 210+sf*36, 320); ctx.stroke(); }
+    for (var sd=0; sd<130; sd++){ ctx.fillStyle = sd%3 ? "rgba(0,0,0,0.22)" : "rgba(210,160,105,0.16)";
+      ctx.fillRect(70+((sd*67)%300), 60+((sd*113)%250), 4, 2); }
+    // cuff strap + brass buckle
+    ctx.fillStyle = "#241a12"; ctx.fillRect(58, 52, 118, 34);
+    ctx.strokeStyle = "#c9973f"; ctx.lineWidth = 6; ctx.strokeRect(96, 56, 42, 26);
     var wv = curWeapon();
-    if (wv.id === "pistol") { ctx.fillStyle = "#111"; ctx.fillRect(-14, -300, 28, 60); ctx.fillStyle = "#ffcd00"; ctx.fillRect(-14, -300, 28, 5); }
-    else if (wv.id === "shotgun") { ctx.fillStyle = "#3d3d4d"; ctx.fillRect(-26, -520, 52, 130); ctx.fillStyle = "#8a5a2a"; ctx.fillRect(-20, -330, 40, 50); ctx.fillStyle = "#111"; ctx.fillRect(-30, -470, 60, 10); }
-    else if (wv.id === "semi") { ctx.fillStyle = "#111"; ctx.fillRect(-10, -500, 20, 40); ctx.beginPath(); ctx.arc(0, -510, 16, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#00e5ff"; ctx.fillRect(-3, -512, 6, 6); }
-    else if (wv.id === "machine") { ctx.fillStyle = "#23232e"; ctx.beginPath(); ctx.moveTo(-20, -180); ctx.quadraticCurveTo(-40, -60, -10, 10); ctx.lineTo(10, 10); ctx.quadraticCurveTo(-5, -60, 20, -180); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#8a5a2a"; ctx.fillRect(-34, -260, 14, 70); }
-    else if (wv.id === "lmg") { ctx.fillStyle = "#2c2c38"; ctx.beginPath(); ctx.arc(0, -160, 52, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = "#555"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -160, 52, 0, Math.PI*2); ctx.stroke(); ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(0, -160, 14, 0, Math.PI*2); ctx.fill(); }
+    var longGun = (wv.id === "shotgun" || wv.id === "semi" || wv.id === "machine" || wv.id === "lmg");
+    // barrel in perspective toward crosshair (up-left)
+    var bl = longGun ? 560 : 430;
+    var barrel = ctx.createLinearGradient(-40, -bl, 60, 0);
+    barrel.addColorStop(0, "#9aa0aa"); barrel.addColorStop(0.35, "#565b66");
+    barrel.addColorStop(0.7, "#2c2f37"); barrel.addColorStop(1, "#454a55");
+    ctx.fillStyle = barrel;
+    ctx.beginPath();
+    ctx.moveTo(-16, -bl); ctx.lineTo(14, -bl); ctx.lineTo(44, -70); ctx.lineTo(-44, -70);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,220,180,0.5)"; ctx.fillRect(-14, -bl, 5, bl-80); // sun edge
+    ctx.fillStyle = "#0b0c10"; ctx.beginPath(); ctx.ellipse(-1, -bl, 15, 7, 0, 0, Math.PI*2); ctx.fill(); // bore
+    ctx.fillStyle = "#111318"; ctx.fillRect(-5, -bl-26, 9, 28); // front sight post
+    ctx.fillStyle = "#ffb43a"; ctx.fillRect(-3, -bl-26, 5, 8);
+    if (longGun){ ctx.fillStyle = "#5a3d22"; ctx.fillRect(-40, -300, 80, 90); // timber fore-end
+      ctx.strokeStyle = "rgba(30,18,8,0.6)"; ctx.lineWidth = 3;
+      for (var wg=0; wg<6; wg++){ ctx.beginPath(); ctx.moveTo(-38, -288+wg*14); ctx.lineTo(38, -282+wg*14); ctx.stroke(); } }
+    // receiver / cylinder: worn blued steel, flutes, scratches, rivets
+    var rec = ctx.createRadialGradient(-25, -95, 12, 0, -60, 130);
+    rec.addColorStop(0, "#7c828e"); rec.addColorStop(0.45, "#3a3e47"); rec.addColorStop(1, "#14161c");
+    ctx.fillStyle = rec;
+    ctx.beginPath(); ctx.ellipse(0, -58, 74, 66, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,205,150,0.45)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -58, 74, 66, 0, Math.PI*1.05, Math.PI*1.75); ctx.stroke();
+    for (var ch=0; ch<6; ch++){ var ca = ch*Math.PI/3 + 0.4;
+      var chx = Math.cos(ca)*42, chy = -58 + Math.sin(ca)*38;
+      ctx.fillStyle = "#0d0e13"; ctx.beginPath(); ctx.ellipse(chx, chy, 15, 13, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "rgba(200,205,215,0.35)"; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.fillStyle = "#22252d"; ctx.beginPath(); ctx.arc(0, -58, 13, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgba(230,230,235,0.28)"; ctx.lineWidth = 2;
+    for (var sc=0; sc<22; sc++){ var sx2 = -60+((sc*47)%120), sy2 = -112+((sc*31)%105);
+      ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.lineTo(sx2+14+((sc*7)%20), sy2+3); ctx.stroke(); }
+    // hammer + rear sight
+    ctx.fillStyle = "#1c1f26";
+    ctx.beginPath(); ctx.moveTo(38,-108); ctx.lineTo(84,-142); ctx.lineTo(96,-122); ctx.lineTo(58,-88); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-34, -138, 12, 26); ctx.fillRect(22, -138, 12, 26);
+    // amber ammo window (original Xgo detail)
+    ctx.fillStyle = "#120c04"; ctx.fillRect(-58, 6, 62, 40);
+    ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 3; ctx.strokeRect(-58, 6, 62, 40);
+    ctx.fillStyle = "#ffb43a"; ctx.font = "bold 32px Arial"; ctx.textAlign = "center";
+    ctx.fillText(String(state.ammo == null ? 0 : state.ammo), -27, 38);
+    // wooden grip with grain, worn edges
+    var grip = ctx.createLinearGradient(0, 0, 90, 190);
+    grip.addColorStop(0, "#7a4e28"); grip.addColorStop(0.55, "#54331a"); grip.addColorStop(1, "#33200f");
+    ctx.fillStyle = grip;
+    ctx.beginPath();
+    ctx.moveTo(-6, 8); ctx.quadraticCurveTo(66, 30, 84, 120);
+    ctx.quadraticCurveTo(90, 185, 44, 200); ctx.quadraticCurveTo(-8, 190, -22, 110);
+    ctx.quadraticCurveTo(-28, 45, -6, 8); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(35,20,8,0.65)"; ctx.lineWidth = 3;
+    for (var gg=0; gg<7; gg++){ ctx.beginPath();
+      ctx.moveTo(-12+gg*11, 26); ctx.quadraticCurveTo(4+gg*11, 110, 8+gg*8, 188); ctx.stroke(); }
+    ctx.fillStyle = "#c9973f"; ctx.beginPath(); ctx.arc(30, 105, 8, 0, Math.PI*2); ctx.fill();
+    // gloved hand wrapping grip: fingers, knuckles, seams, dust
+    var glove = ctx.createLinearGradient(-50, 30, 110, 210);
+    glove.addColorStop(0, "#5c4632"); glove.addColorStop(0.55, "#3c2c1e"); glove.addColorStop(1, "#211710");
+    ctx.fillStyle = glove;
+    for (var fg=0; fg<4; fg++){
+      ctx.beginPath();
+      ctx.ellipse(6+fg*20, 62+fg*30, 34, 21, 0.5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,200,140,0.30)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(6+fg*20, 62+fg*30, 34, 21, 0.5, Math.PI*1.1, Math.PI*1.8); ctx.stroke();
+    }
+    ctx.fillStyle = glove;
+    ctx.beginPath(); ctx.ellipse(88, 66, 30, 52, -0.45, 0, Math.PI*2); ctx.fill(); // thumb
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 3;
+    for (var sm=0; sm<4; sm++){ ctx.beginPath();
+      ctx.moveTo(-16+sm*20, 48+sm*30); ctx.quadraticCurveTo(16+sm*20, 62+sm*30, 40+sm*18, 82+sm*28); ctx.stroke(); }
+    // muzzle flash at bore
+    if (muzzle > 0) {
+      var fl = ctx.createRadialGradient(0, -bl-10, 4, 0, -bl-10, 150);
+      fl.addColorStop(0, "rgba(255,246,190,0.95)");
+      fl.addColorStop(0.35, "rgba(255,180,60,0.65)");
+      fl.addColorStop(1, "rgba(255,110,0,0)");
+      ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(0, -bl-10, 150, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff3a0";
+      ctx.beginPath(); ctx.moveTo(-20, -bl+6); ctx.lineTo(0, -bl-150); ctx.lineTo(20, -bl+6); ctx.closePath(); ctx.fill();
+      state.muzzle = Math.max(0, state.muzzle - 0.45);
+    }
     ctx.restore();
   }
   function drawMini(){
@@ -5256,6 +5333,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var mmt = $("minimapToggle"); if (mmt) mmt.addEventListener("change", function(){ state.minimap = this.checked; saveScores(); applyDisplaySettings(); });
     var hss = $("hudSizeSelect"); if (hss) hss.addEventListener("change", function(){ state.hudSize = this.value; saveScores(); applyDisplaySettings(); });
     var qsel = $("qualitySelect"); if (qsel) qsel.addEventListener("change", function(){ state.graphicsQuality = this.value; saveScores(); applyCanvasQuality(); draw(); });
+    var csel = $("cameraSelect"); if (csel) csel.addEventListener("change", function(){ state.cameraView = this.value; state.thirdPerson = this.value === "third"; saveScores(); draw(); });
     syncSettingsUI();
     // Closing the wheel when you pick one of its actions:
     var pb2 = $("pauseBtn"); if (pb2) pb2.addEventListener("click", closeWheel);
