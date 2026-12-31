@@ -11,6 +11,7 @@
 <!-- ned-kelly-corrugated-iron-20270101-0025 -->
 <!-- ned-kelly-dirt-ground-20270101-0035 -->
 <!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
+<!-- ned-kelly-muzzle-flash-20270101-0055 -->
 <!-- ned-kelly-compact-about-specs-20270101-0055 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4433,11 +4434,70 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     for (var fg=0;fg<3;fg++){ ctx.beginPath(); ctx.moveTo(150,-366+fg*15); ctx.quadraticCurveTo(168,-372+fg*15,182,-364+fg*15); ctx.stroke(); }
     ctx.strokeStyle = "#a9744f"; ctx.lineWidth = 9;
     ctx.beginPath(); ctx.moveTo(156,-382); ctx.quadraticCurveTo(146,-398,152,-414); ctx.stroke();
-    if (state.muzzle > 0) { var mg = ctx.createRadialGradient(172,-556,2,172,-556,70);
-      mg.addColorStop(0,"rgba(255,250,200,0.98)"); mg.addColorStop(0.35,"rgba(255,190,70,0.75)"); mg.addColorStop(1,"rgba(255,120,20,0)");
-      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(172, -556, 70, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "rgba(255,244,180,0.95)";
-      ctx.beginPath(); ctx.moveTo(172,-616); ctx.lineTo(186,-560); ctx.lineTo(224,-550); ctx.lineTo(186,-540); ctx.lineTo(172,-502); ctx.lineTo(158,-540); ctx.lineTo(120,-550); ctx.lineTo(158,-560); ctx.closePath(); ctx.fill();
+    if (state.muzzle > 0) {
+      // Realistic muzzle flash (1 Jan): no perfect four-point cartoon star.
+      // Irregular flame tongues of uneven length (seeded by the shot count,
+      // so every firing looks different but holds steady while it fades),
+      // a white-hot core, flying sparks and a wisp of powder smoke curling
+      // up as the flame dies — like a real revolver at dusk.
+      var _mz = state.muzzle, _seed = (state.shots || 0) * 37 + 11;
+      function _rnd(n){ var v = Math.sin(_seed * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }
+      var mg = ctx.createRadialGradient(172,-556,2,172,-556,112);
+      mg.addColorStop(0,"rgba(255,250,205,"+(0.98*_mz)+")");
+      mg.addColorStop(0.35,"rgba(255,190,70,"+(0.72*_mz)+")");
+      mg.addColorStop(1,"rgba(255,120,20,0)");
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(172, -556, 112, 0, Math.PI*2); ctx.fill();
+      // Outer flame tongues: long up the barrel line, shorter sideways,
+      // barely any backwards — gas escapes forwards, not in a neat star.
+      for (var _ft=0; _ft<9; _ft++){
+        var _ang = -Math.PI/2 + (_ft-4) * 0.34 + (_rnd(_ft)-0.5)*0.16;
+        var _len = (42 + _rnd(_ft+20)*72) * (1 - Math.abs(_ft-4)*0.13) * (0.55+0.45*_mz);
+        var _wid = 7 + _rnd(_ft+40)*9;
+        var _tx = 172 + Math.cos(_ang)*_len, _ty = -556 + Math.sin(_ang)*_len;
+        var _px = Math.cos(_ang+Math.PI/2)*_wid, _py = Math.sin(_ang+Math.PI/2)*_wid;
+        var _fg = ctx.createLinearGradient(172,-556,_tx,_ty);
+        _fg.addColorStop(0,"rgba(255,246,190,"+(0.95*_mz)+")");
+        _fg.addColorStop(0.55,"rgba(255,186,74,"+(0.8*_mz)+")");
+        _fg.addColorStop(1,"rgba(255,110,26,0)");
+        ctx.fillStyle = _fg;
+        ctx.beginPath();
+        ctx.moveTo(172+_px, -556+_py);
+        ctx.quadraticCurveTo(172+Math.cos(_ang)*_len*0.55+_px*0.4, -556+Math.sin(_ang)*_len*0.55+_py*0.4, _tx, _ty);
+        ctx.quadraticCurveTo(172+Math.cos(_ang)*_len*0.55-_px*0.4, -556+Math.sin(_ang)*_len*0.55-_py*0.4, 172-_px, -556-_py);
+        ctx.closePath(); ctx.fill();
+      }
+      // White-hot core, stretched along the barrel.
+      var _cg = ctx.createRadialGradient(172,-564,1,172,-556,42);
+      _cg.addColorStop(0,"rgba(255,255,240,"+_mz+")");
+      _cg.addColorStop(0.6,"rgba(255,236,160,"+(0.9*_mz)+")");
+      _cg.addColorStop(1,"rgba(255,190,80,0)");
+      ctx.fillStyle = _cg;
+      ctx.beginPath(); ctx.ellipse(172,-560,20,44,0,0,Math.PI*2); ctx.fill();
+      // Sparks: thin bright streaks with a glowing tip.
+      ctx.lineCap = "round";
+      for (var _sp=0; _sp<7; _sp++){
+        var _sa = -Math.PI/2 + (_rnd(_sp+60)-0.5)*1.7;
+        var _sd = 48 + _rnd(_sp+80)*84*(0.5+0.5*_mz);
+        var _sx = 172+Math.cos(_sa)*_sd, _sy = -556+Math.sin(_sa)*_sd;
+        ctx.strokeStyle = "rgba(255,214,120,"+(0.85*_mz)+")"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(172+Math.cos(_sa)*(_sd-9), -556+Math.sin(_sa)*(_sd-9));
+        ctx.lineTo(_sx,_sy); ctx.stroke();
+        ctx.fillStyle = "rgba(255,240,190,"+_mz+")";
+        ctx.beginPath(); ctx.arc(_sx,_sy,1.8,0,Math.PI*2); ctx.fill();
+      }
+      // Powder smoke: soft grey wisps that grow as the flame fades.
+      var _sm = 1 - _mz;
+      for (var _smk=0; _smk<4; _smk++){
+        var _smx = 172 + (_rnd(_smk+100)-0.5)*34 + _sm*10;
+        var _smy = -572 - _smk*13 - _sm*22;
+        var _smr = 9 + _smk*5 + _sm*12;
+        var _sg = ctx.createRadialGradient(_smx,_smy,1,_smx,_smy,_smr);
+        _sg.addColorStop(0,"rgba(196,188,182,"+(0.30*(0.35+0.65*_sm))+")");
+        _sg.addColorStop(1,"rgba(196,188,182,0)");
+        ctx.fillStyle = _sg;
+        ctx.beginPath(); ctx.arc(_smx,_smy,_smr,0,Math.PI*2); ctx.fill();
+      }
       state.muzzle = Math.max(0, state.muzzle - 0.45); }
     // Warm dusk rim light down Ned's right side — sun on the armour.
     ctx.strokeStyle = "rgba(255,180,90,0.55)"; ctx.lineWidth = 5;
