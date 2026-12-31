@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-me-doors-opaque-20261231-1650 -->
+<!-- ned-kelly-realistic-20261231-1705 gum-leaf texture -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -2790,6 +2790,33 @@
         ctx.beginPath(); ctx.ellipse(cxx,cyy,W*(0.016+((cc*7)%5)*0.004),H*(0.012+((cc*5)%4)*0.004),(cc%5-2)*.22,0,Math.PI*2); ctx.fill(); }
       ctx.fillStyle="rgba(255,190,120,0.16)";
       ctx.beginPath(); ctx.ellipse(tx+lean+W*0.028,H/2-th3-H*0.045,W*0.035,H*0.02,-.3,0,Math.PI*2); ctx.fill();
+      // Gum-leaf texture (31 Dec): hundreds of small hanging leaf strokes in
+      // shadow olive, mid green and sunlit gold-green on the sun side, plus
+      // dark twigs showing through gaps — canopy reads as real foliage, not
+      // flat cartoon blobs. Deterministic hashes, so no flicker frame to frame.
+      ctx.lineCap = "round";
+      for (var tw=0; tw<7; tw++){ var twx=tx+lean+(((tw*61+gt2*37)%89)/89-0.5)*W*0.09;
+        ctx.strokeStyle="rgba(38,28,20,0.55)"; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(tx+lean,H/2-th3*0.94);
+        ctx.quadraticCurveTo((tx+lean+twx)/2,H/2-th3-H*0.03,twx,H/2-th3-H*(0.045+((tw*13)%30)/1000)); ctx.stroke(); }
+      for (var lf=0; lf<150; lf++){
+        var lfx = tx+lean+(((lf*73+gt2*131)%211)/211-0.5)*W*0.118;
+        var lfy = H/2-th3+H*0.012-(((lf*47+gt2*29)%167)/167)*H*0.108;
+        var sunSide = (lfx-(tx+lean))/(W*0.059); // -1 shade side .. +1 sun side
+        var llen = 7+((lf*11+gt2)%8), lang = 0.9+((lf*17)%10)/14; // leaves hang down-out
+        ctx.strokeStyle = sunSide>0.35 && lf%3!==0 ? "rgba(196,178,96,0.75)"
+          : lf%4===0 ? "rgba(34,52,32,0.85)" : lf%4===1 ? "rgba(70,96,52,0.85)"
+          : lf%4===2 ? "rgba(96,122,64,0.8)" : "rgba(52,74,42,0.88)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(lfx,lfy);
+        ctx.lineTo(lfx+Math.cos(lang)*(sunSide>=0?1:-1)*llen*0.45, lfy+Math.sin(lang)*llen); ctx.stroke();
+      }
+      // Hanging leaf strands below the canopy edge (classic gum silhouette).
+      for (var hs=0; hs<14; hs++){ var hsx=tx+lean+(((hs*53+gt2*71)%97)/97-0.5)*W*0.105;
+        var hsy=H/2-th3+H*0.008-(((hs*19)%40)/40)*H*0.03, hlen=H*(0.02+((hs*7)%14)/1000);
+        ctx.strokeStyle = hs%3? "rgba(58,82,46,0.8)" : "rgba(140,150,80,0.75)"; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(hsx,hsy);
+        ctx.quadraticCurveTo(hsx+4,hsy+hlen*0.6,hsx+((hs%5)-2)*2,hsy+hlen); ctx.stroke(); }
     }
     ctx.fillStyle = "rgba(220,230,245,0.10)"; ctx.fillRect(0, H*0.44, W, H*0.06);
     // Extra cover detail: second mist band, warm horizon glow, distant birds
@@ -3217,6 +3244,26 @@
           ctx.beginPath(); ctx.ellipse(cnx,cny,size*(0.17+((cn*7)%5)*0.035),size*(0.1+((cn*5)%4)*0.025),(cn%5-2)*0.24,0,Math.PI*2); ctx.fill(); }
         ctx.fillStyle="rgba(255,196,128,0.20)";
         ctx.beginPath(); ctx.ellipse(sx+size*0.34,H/2-th*0.62,size*0.34,size*0.13,-0.35,0,Math.PI*2); ctx.fill();
+        // Gum-leaf texture on the sprite canopy too (31 Dec): hanging leaf
+        // strokes, sunlit gold-green on the sun side, dark twigs in the gaps.
+        ctx.lineCap="round";
+        for (var lf2=0; lf2<110; lf2++){
+          var la=((lf2*137+seed*11)%360)*Math.PI/180, lr=((lf2*61+seed)%80)/80;
+          var lx2=sx+Math.cos(la)*size*0.78*lr, ly2=H/2-th*0.52+Math.sin(la)*size*0.38*lr;
+          var ll2=size*(0.045+((lf2*7)%5)*0.012);
+          ctx.strokeStyle = (lx2>sx+size*0.18 && lf2%3!==0) ? "rgba(198,180,98,0.8)"
+            : lf2%4===0 ? "rgba(32,50,30,0.9)" : lf2%4===1 ? "rgba(72,98,54,0.9)"
+            : lf2%4===2 ? "rgba(100,126,66,0.85)" : "rgba(50,72,40,0.92)";
+          ctx.lineWidth=Math.max(1.6,size*0.016);
+          ctx.beginPath(); ctx.moveTo(lx2,ly2);
+          ctx.lineTo(lx2+(lx2>=sx?1:-1)*ll2*0.4, ly2+ll2); ctx.stroke();
+        }
+        for (var hs2=0; hs2<12; hs2++){ var hx2=sx+(((hs2*53+seed)%97)/97-0.5)*size*1.35;
+          var hy2=H/2-th*0.52+size*0.3, hl2=size*(0.14+((hs2*7)%10)*0.02);
+          ctx.strokeStyle = hs2%3? "rgba(56,80,44,0.85)" : "rgba(144,154,82,0.8)";
+          ctx.lineWidth=Math.max(1.4,size*0.013);
+          ctx.beginPath(); ctx.moveTo(hx2,hy2);
+          ctx.quadraticCurveTo(hx2+size*0.02,hy2+hl2*0.6,hx2+((hs2%5)-2)*size*0.012,hy2+hl2); ctx.stroke(); }
       } else if (t.kind === "traffic") {
         drawCar(ctx, sx, size, t, fogB, H);
       } else if (t.kind === "civilian") {
