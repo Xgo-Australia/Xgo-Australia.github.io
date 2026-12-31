@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-corrugated-iron-20270101-0025 -->
+<!-- ned-kelly-oilskin-coat-20270101-0015 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -324,7 +324,7 @@
     <label for="frontDifficulty">Difficulty</label>
     <select id="frontDifficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
     <label for="frontMap">Map</label>
-    <select id="frontMap"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean, pier, beach huts</option></select>
+    <select id="frontMap"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean, pier, beach huts</option><option value="bush">Bush Forest — gum trees, creek, log cabin</option></select>
     <label for="frontMode">Game mode</label>
     <select id="frontMode"><option value="story" selected>Story — 5 missions</option><option value="freeroam">Free Roam</option><option value="waves">Wave Arena</option></select>
     <button class="front-btn" id="frontOptionsBack" type="button" style="margin-top:14px;width:100%">&#8592; Back</button>
@@ -335,7 +335,7 @@
       <li>Reach the hideout</li><li>Tag 10 Outback Ranger police</li><li>Rescue the trapped local civilian</li><li>Defend the hideout</li><li>Escape in the vehicle</li>
     </ol>
     <label for="frontMissionMap">Map</label>
-    <select id="frontMissionMap"><option value="town" selected>Outback Town</option><option value="beach">Beach — new map</option></select>
+    <select id="frontMissionMap"><option value="town" selected>Outback Town</option><option value="beach">Beach</option><option value="bush">Bush Forest — new map</option></select>
     <button class="front-btn" id="frontMissionsStart" type="button" style="margin-top:14px;width:100%">&#9654; Start Play — Story</button>
     <button class="front-btn" id="frontMissionsBack" type="button" style="margin-top:9px;width:100%">&#8592; Back</button>
   </div>
@@ -440,7 +440,7 @@
       <label for="difficultySelect">Difficulty</label>
       <select id="difficultySelect"><option value="easy">Easy — Outback Ranger police slow, 8 damage, 5 lives</option><option value="normal" selected>Normal — Outback Ranger police medium, 10 damage, 3 lives</option><option value="hard">Hard — Outback Ranger police fast, 14 damage, 2 lives</option></select>
       <label for="mapSelect">Map</label>
-      <select id="mapSelect"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean waves, pier, lifeguard tower, beach huts</option></select>
+      <select id="mapSelect"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean waves, pier, lifeguard tower, beach huts</option><option value="bush">Bush Forest — dense gums, ferns, creek, dirt track, log cabin</option></select>
       <label for="modeSelect">Game mode</label>
       <select id="modeSelect"><option value="story" selected>Story — 3 missions (like a campaign)</option><option value="freeroam">Free Roam — explore the city, no timer</option><option value="waves">Wave Arena — original 5-wave game</option></select>
       <label for="timeSelect">Time of day</label>
@@ -807,6 +807,40 @@
   // P pier planks (walkable), R rocks (solid, low).
   var TOWN_MAP = ["############################", "#..........................#", "#....BBWBWB....BBBBBB.BBWBB#", "#....BiiiiB....BiiiiB.BiiiB#", "#....DiiiiW.#..WiiiiB.DiiiW#", "#....BiiiiB.#..BiiiiB.BiiiB#", "#....BBBBBB....BWDBWB.BBBBB#", "#..........................#", "#..........................#", "#............#.............#", "#.......................#..#", "#...BBWBBB......BBWBBB..#..#", "#...BiiiiB......BiiiiB.....#", "#...WiiiiD......DiiiiW.....#", "#...BiiiiB......BiiiiB.....#", "#...BBBBBB......BBBBBB.....#", "#..........................#", "#..........................#", "#..........##...........#..#", "#..........................#", "#...BBDBB.......BBDBWB.....#", "#...BiiiB.......BiiiiB.....#", "#...BiiiW.......BiiiiW.....#", "#...BiiiB.......BiiiiB.....#", "#...BWBBB.......BBBBBB.....#", "#..........................#", "#..........................#", "############################"];
   var BEACH_MAP = ["############################", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "#,..BBWBB...BBBBBB..s~~~~~~#", "#...WiiiD...BiiiiB.Rs~~~~~~#", "#...BiiiB...BiiiiB.Rs~~~~~~#", "#.,.BBBBB...BWDBWB..R~~~~~~#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#.........R....BBWBBs~~~~~~#", "#.,............DiiiWs~~~~~~#", "#,.............BiiiBs~~~~~~#", "#..............BBBBBs~~~~~~#", "#..................PPPPPPPP#", "#.,................PPPPPPPP#", "#,..................s~~~~~~#", "#.........R.........s~~~~~~#", "#..................Rs~~~~~~#", "#.,.BBWBB...........R~~~~~~#", "#,..WiiiD...BBDBWB..s~~~~~~#", "#...BiiiB...BiiiiB..s~~~~~~#", "#...BBBBB...BiiiiW..s~~~~~~#", "#.,.........BiiiiB..s~~~~~~#", "#,..........BBBBBB..s~~~~~~#", "#..................Rs~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "############################"];
+
+  // Bush/forest map (1 Jan 2027, moelzy chose): dense gum forest, ferns,
+  // creek with log bridge, dirt track, enterable log cabin + huts.
+  // Legend adds: ':' dirt track (walkable), ',' ferns, '~' creek (solid),
+  // 'P' log bridge (walkable), 'R' rocks, B/W/D/i cabin walls/door/interior.
+  var BUSH_MAP = (function(){
+    var W2=28,H2=28,g=[],x,y;
+    for(y=0;y<H2;y++){var row=[];for(x=0;x<W2;x++){
+      var c=".";
+      if(x===0||y===0||x===W2-1||y===H2-1)c="#";
+      else if((x*7+y*13)%5===0||(x*3+y*11)%7===0)c=","; // fern undergrowth
+      row.push(c);}g.push(row);}
+    // winding creek down the middle-east
+    for(y=1;y<H2-1;y++){var cx=14+Math.round(Math.sin(y/3.2)*1.6);g[y][cx]="~";g[y][cx+1]="~";}
+    // dirt track west-east with log bridge over creek
+    for(x=1;x<W2-1;x++){g[13][x]=":";g[14][x]=":";}
+    g[13][13]="P";g[13][14]="P";g[13][15]="P";g[13][16]="P";
+    g[14][13]="P";g[14][14]="P";g[14][15]="P";g[14][16]="P";
+    // north-south track spur
+    for(y=1;y<H2-1;y++){if(g[y][7]!=="~")g[y][7]=":";}
+    // rocks scattered
+    [[3,10],[11,5],[19,10],[24,8],[10,22],[22,25],[5,25],[25,15]].forEach(function(r){g[r[1]][r[0]]="R";});
+    function cabin(x1,y1,x2,y2,doorX,doorY){
+      for(var yy=y1;yy<=y2;yy++)for(var xx=x1;xx<=x2;xx++){
+        var edge=(xx===x1||xx===x2||yy===y1||yy===y2);
+        g[yy][xx]=edge?((xx+yy)%4===0?"W":"B"):"i";}
+      g[doorY][doorX]="D";
+    }
+    cabin(3,3,8,7,3,5);      // LOG CABIN, door west
+    cabin(19,3,24,7,21,7);   // BUSH HUT, door south
+    cabin(4,19,9,24,6,19);   // TRACK SHED, door north
+    cabin(20,18,25,23,20,20);// HIDEOUT, door west
+    return g.map(function(r){return r.join("");});
+  })();
   var MAP_DEFS = {
     town: { id:"town", name:"Outback Town", grid:TOWN_MAP, spawn:{x:2.5,y:2.5,angle:0},
       hideout:{x:24.5,y:4.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:25.5},
@@ -833,7 +867,19 @@
         {sign:"LIFEGUARD", colour:"#c62828", x1:15,y1:9,x2:19,y2:12, door:{x:15,y:10}, out:{x:14.4,y:10.5}},
         {sign:"BEACH HUT", colour:"#b98d5a", x1:4,y1:18,x2:8,y2:21, door:{x:8,y:19}, out:{x:9.4,y:19.5}},
         {sign:"CAFE", colour:"#7a5a8a", x1:12,y1:19,x2:17,y2:23, door:{x:14,y:19}, out:{x:14.5,y:18.4}}
+      ] },
+    bush: { id:"bush", name:"Bush Forest", grid:BUSH_MAP, spawn:{x:2.5,y:13.5,angle:0},
+      hideout:{x:22.5,y:20.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:13.5},
+      vehicle:{x:2.5,y:9.5}, vehicle2:{x:25.5,y:10.5},
+      route:[{x:2.5,y:13.5},{x:12.5,y:13.5},{x:18.5,y:13.5},{x:25.5,y:13.5}],
+      route2:[{x:7.5,y:3.5},{x:7.5,y:13.5},{x:7.5,y:23.5},{x:18.5,y:13.5}],
+      buildings:[
+        {sign:"LOG CABIN", colour:"#5d4037", x1:3,y1:3,x2:8,y2:7, door:{x:3,y:5}, out:{x:2.4,y:5.5}},
+        {sign:"BUSH HUT", colour:"#6d4c41", x1:19,y1:3,x2:24,y2:7, door:{x:21,y:7}, out:{x:21.5,y:8.4}},
+        {sign:"TRACK SHED", colour:"#795548", x1:4,y1:19,x2:9,y2:24, door:{x:6,y:19}, out:{x:6.5,y:18.4}},
+        {sign:"HIDEOUT", colour:"#4a5d3a", x1:20,y1:18,x2:25,y2:23, door:{x:20,y:20}, out:{x:19.4,y:20.5}}
       ] }
+
   };
   var MAP = TOWN_MAP;
   function mapDef(){ return MAP_DEFS[state.mapId] || MAP_DEFS.town; }
@@ -1018,14 +1064,15 @@
   function spawnTrees(){
     state.trees = []; state.rocks = []; state.buildings = []; state.props = [];
     var beach = state.mapId === "beach";
-    var treeCount = beach ? 16 : 28;
+    var bush = state.mapId === "bush";
+    var treeCount = beach ? 16 : bush ? 72 : 28;
     for (var i=0;i<treeCount;i++){
       var p = randomOpen();
       var dx = p.x - state.px, dy = p.y - state.py;
       if (Math.sqrt(dx*dx+dy*dy) < 3) continue;
       state.trees.push({ x:p.x, y:p.y, r:0.3, kind: beach ? "palm" : "tree", colour:"#5a7d3a", h: 1.6 + Math.random()*0.9 });
     }
-    for (var r2=0;r2<(beach?10:18);r2++){ var rp = randomOpen(); state.rocks.push({ x:rp.x, y:rp.y, r:0.4, kind:"rock", colour: beach ? "#7d7468" : "#8d6e63", h: 0.8 + Math.random()*0.7 }); }
+    for (var r2=0;r2<(beach?10:bush?26:18);r2++){ var rp = randomOpen(); state.rocks.push({ x:rp.x, y:rp.y, r:0.4, kind:"rock", colour: beach ? "#7d7468" : "#8d6e63", h: 0.8 + Math.random()*0.7 }); }
     // Buildings are real grid walls (solid, opaque) with a door gap.
     // state.buildings carries sign/door metadata only — no billboard bodies,
     // so a building can never look transparent or be walked through.
@@ -1037,6 +1084,13 @@
       // Interior furniture so entering feels like a real room.
       state.props.push({ x:bd.x1+1.5, y:bd.y1+1.5, r:0.35, kind:"table", colour:"#8d6e63" });
       state.props.push({ x:bd.x2-0.5, y:bd.y2-0.5, r:0.35, kind:"barrel", colour:"#6d4c41" });
+    }
+    if (bush) {
+      // Ferns, fallen logs and creek-bank grass through the forest.
+      for (var fg=0;fg<70;fg++){ var fp=randomOpen();
+        state.props.push({x:fp.x,y:fp.y,r:0.3,kind:"grass",colour:"#3f6b35"}); }
+      for (var lg=0;lg<10;lg++){ var lp=randomOpen();
+        state.props.push({x:lp.x,y:lp.y,r:0.4,kind:"barrel",colour:"#5d4037"}); }
     }
     if (beach) {
       // Pier posts, umbrellas, surfboards, beach grass tufts.
@@ -1283,11 +1337,12 @@
       var px2 = -dy/d * side, py2 = dx/d * side;
       moveToward(t, t.x + px2 * 1.1 + (dx/d) * 0.3, t.y + py2 * 1.1 + (dy/d) * 0.3, sp);
     }
-    else if (goal === "distract") { moveToward(t, state.px, state.py, sp * 0.9); }
+    else if (goal === "distract") { var dd2=Math.sqrt((state.px-t.x)*(state.px-t.x)+(state.py-t.y)*(state.py-t.y)); if (dd2>1.4) moveToward(t, state.px, state.py, sp * 0.9); }
     else if (goal === "protect") moveToward(t, HIDEOUT.x, HIDEOUT.y, sp);
     else if (goal === "hunt") {
       var tgt = mem.lastSeen || { x:state.px, y:state.py };
-      moveToward(t, tgt.x, tgt.y, sp);
+      var hd=Math.sqrt((tgt.x-t.x)*(tgt.x-t.x)+(tgt.y-t.y)*(tgt.y-t.y));
+      if (hd>1.25) moveToward(t, tgt.x, tgt.y, sp);
     }
     else { // guard: drift back to its post, then hold it
       var pdx = t.patrolX - t.x, pdy = t.patrolY - t.y, pd = Math.sqrt(pdx*pdx+pdy*pdy) || 1;
@@ -2110,6 +2165,7 @@
       if (state.timeLeft <= 0) { state.timeLeft = 0; updateHud(); finishGame("Time up on Wave " + state.wave + "!"); return; }
       movePlayer(); moveEnemies(); enemyShoot();
     }
+    separateNPCs();
     updateHud();
   }
   // Realistic human movement (1 Jan 2027 upgrade, moelzy).
@@ -2218,6 +2274,25 @@
     state.moveSpeedNow = Math.sqrt(moved.x*moved.x + moved.y*moved.y) * 10;
     state.stepDist = (state.stepDist || 0) + Math.sqrt((state.px-ox)*(state.px-ox)+(state.py-oy)*(state.py-oy));
     if (state.stepDist > 0.85 && !state.jumping) { state.stepDist = 0; sfx("step"); }
+  }
+  function separateNPCs(){
+    var groups=[state.enemies||[], state.civilians||[]];
+    for (var gi=0; gi<groups.length; gi++) for (var i=0;i<groups[gi].length;i++){
+      var t=groups[gi][i]; if (t.kind!=="robot" && t.kind!=="civilian") continue;
+      var dx=t.x-state.px, dy=t.y-state.py, d=Math.sqrt(dx*dx+dy*dy);
+      var minD = t.kind==="robot" ? 0.95 : 0.8;
+      if (d>0.001 && d<minD){
+        var push=(minD-d), ux=dx/d, uy=dy/d;
+        var nx=t.x+ux*push, ny=t.y+uy*push;
+        if (!isWall(nx,t.y)) t.x=nx;
+        if (!isWall(t.x,ny)) t.y=ny;
+        // If NPC is pinned by a wall, ease Ned back instead of overlapping.
+        var d2=Math.sqrt((t.x-state.px)*(t.x-state.px)+(t.y-state.py)*(t.y-state.py));
+        if (d2<minD*0.8 && canStand(state.px-ux*push*0.6, state.py-uy*push*0.6, 0.2)){
+          state.px-=ux*push*0.6; state.py-=uy*push*0.6;
+        }
+      }
+    }
   }
   function moveEnemies(){
     var all = state.enemies.concat(state.bonuses);
@@ -3055,6 +3130,26 @@
       ctx.fillStyle = "rgba(255,244,220,0.7)";
       for (var sh=0; sh<16; sh++){ ctx.beginPath(); ctx.arc((sh*269)%W, H/2+((sh*151)%(H/2)), 2.6, 0, Math.PI*2); ctx.fill(); }
     }
+    if (state.mapId === "bush" && !_inside) {
+      // Bush floor: dark leaf litter, fern green, dusk light through trees, mist.
+      var bushG = ctx.createLinearGradient(0,H/2,0,H);
+      bushG.addColorStop(0,"#4a5a34"); bushG.addColorStop(0.45,"#3a4a2a"); bushG.addColorStop(1,"#26331e");
+      ctx.fillStyle = bushG; ctx.fillRect(0,H/2,W,H/2);
+      for (var bl=0;bl<130;bl++){ ctx.fillStyle = bl%3?"rgba(30,44,24,0.5)":"rgba(120,110,60,0.35)";
+        ctx.fillRect((bl*197)%W, H/2+((bl*89)%(H/2)), 5, 2); }
+      // Golden dusk shafts slanting through the canopy.
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      for (var sh2=0;sh2<5;sh2++){ var sx2=W*(0.14+sh2*0.19)+Math.sin(Date.now()/4000+sh2)*8;
+        var shaft=ctx.createLinearGradient(sx2,0,sx2+W*0.10,H/2);
+        shaft.addColorStop(0,"rgba(255,196,110,0.20)"); shaft.addColorStop(1,"rgba(255,196,110,0)");
+        ctx.fillStyle=shaft; ctx.beginPath();
+        ctx.moveTo(sx2,0); ctx.lineTo(sx2+W*0.045,0); ctx.lineTo(sx2+W*0.16,H/2); ctx.lineTo(sx2+W*0.06,H/2);
+        ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      // Drifting mist bands over the creek/forest floor.
+      for (var mb=0;mb<3;mb++){ var my=H*(0.46+mb*0.07)+Math.sin(Date.now()/2600+mb*2)*4;
+        ctx.fillStyle="rgba(215,228,235,"+(0.13-mb*0.03)+")"; ctx.fillRect(0,my,W,H*0.035); }
+    }
     if (_inside) {
       // Interior: timber ceiling + warm floorboards instead of sky/ground.
       var ceilG = ctx.createLinearGradient(0,0,0,H/2);
@@ -3249,63 +3344,6 @@
         ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
         ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
       }
-      // Weathered corrugated iron (1 Jan): building walls are real iron
-      // sheets like the cover shed, not flat stripes — per-sheet tone,
-      // vertical sheet seams with a sunlit lip, a horizontal lap seam,
-      // screw heads in rows, rust streaks bleeding down from the screws,
-      // faded paint patches and red-dust grime caked at the base.
-      // Deterministic hashes per sheet, so nothing flickers frame to frame.
-      if ((hitCell==="B"||hitCell==="W") && !_inside) {
-        var _sheet = Math.floor(wallX*4), _sf = (wallX*4) % 1;
-        var _sh = Math.abs(gx*67+gy*131+_sheet*47) % 10;
-        if (_sh < 3) { ctx.fillStyle = "rgba(255,186,124,0.10)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_sh > 7) { ctx.fillStyle = "rgba(18,22,34,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        // Faded paint patch on some sheets (soft-edged block of old colour).
-        if (_sh === 4 || _sh === 8) {
-          var _py = _wt2 + wallH*(0.14 + (_sh===4?0:0.34));
-          ctx.fillStyle = _sh===4 ? "rgba(122,84,58,0.20)" : "rgba(84,96,104,0.20)";
-          ctx.fillRect(x,_py,rayStep,wallH*0.30);
-          ctx.fillStyle = "rgba(255,214,170,0.08)";
-          ctx.fillRect(x,_py,rayStep,3);
-        }
-        // Corrugation ridge highlight / valley shade over the base stripes.
-        var _cp = (wallX*22) % 1;
-        if (_cp > 0.44 && _cp < 0.56) { ctx.fillStyle = "rgba(255,222,182,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_cp > 0.90) { ctx.fillStyle = "rgba(10,10,16,0.22)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        // Vertical sheet seam: dark gap with a bright lip on the sun side.
-        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,0.55)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_sf < 0.075) { ctx.fillStyle = "rgba(255,220,178,0.20)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        // Horizontal lap seam where the upper sheet overlaps the lower.
-        ctx.fillStyle = "rgba(18,12,8,0.42)"; ctx.fillRect(x,_wt2+wallH*0.465,rayStep,Math.max(2,wallH*0.012));
-        ctx.fillStyle = "rgba(255,216,172,0.16)"; ctx.fillRect(x,_wt2+wallH*0.477,rayStep,2);
-        ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fillRect(x,_wt2+wallH*0.44,rayStep,wallH*0.025);
-        // Screw heads in rows + rust bleeding down from some of them.
-        var _screwCol = (_sf > 0.20 && _sf < 0.27) || (_sf > 0.70 && _sf < 0.77);
-        if (_screwCol) {
-          var _rows = [0.10,0.30,0.50,0.68,0.88];
-          for (var _ri=0; _ri<_rows.length; _ri++) {
-            var _sy = _wt2 + wallH*_rows[_ri];
-            ctx.fillStyle = "rgba(24,20,18,0.85)";
-            ctx.fillRect(x,_sy,rayStep,Math.max(3,wallH*0.014));
-            ctx.fillStyle = "rgba(235,225,210,0.55)";
-            ctx.fillRect(x,_sy,rayStep,1.6);
-            var _rh = Math.abs(gx*31+gy*57+_sheet*19+_ri*23+(_sf>0.5?7:0)) % 10;
-            if (_rh < 5) {
-              ctx.fillStyle = "rgba(128,64,30,0.42)"; ctx.fillRect(x,_sy+wallH*0.016,rayStep,wallH*0.055);
-              ctx.fillStyle = "rgba(128,64,30,0.22)"; ctx.fillRect(x,_sy+wallH*0.071,rayStep,wallH*0.06);
-              ctx.fillStyle = "rgba(110,54,26,0.10)"; ctx.fillRect(x,_sy+wallH*0.131,rayStep,wallH*0.07);
-            }
-          }
-        }
-        // Rust bloom near the base + red dust splash, heavier in the valleys.
-        var _bh = Math.abs(gx*83+gy*37+_sheet*29) % 10;
-        if (_bh < 4) {
-          ctx.fillStyle = "rgba(122,60,28,0.30)"; ctx.fillRect(x,_wt2+wallH*0.90,rayStep,wallH*0.10);
-          ctx.fillStyle = "rgba(96,46,22,0.34)"; ctx.fillRect(x,_wt2+wallH*0.955,rayStep,wallH*0.045);
-        }
-        ctx.fillStyle = "rgba(150,84,44,0.16)"; ctx.fillRect(x,_wt2+wallH*0.86,rayStep,wallH*0.14);
-        if (_cp > 0.90) { ctx.fillStyle = "rgba(70,38,20,0.28)"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
-      }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
@@ -3389,6 +3427,7 @@
       if (/^(pickup|bonus|crypto|marker)/.test(t.kind||"")) size = Math.min(size, 90);
       else if (t.kind==="rock") size = Math.min(size, 170);
       else if (t.kind==="tree"||t.kind==="palm") size = Math.min(size, 330);
+      else if (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") size = Math.min(135, Math.max(14, 240/Math.max(dist,0.85)));
       else if (t.kind!=="sign"&&t.kind!=="doorframe"&&t.kind!=="building") size = Math.min(size, 300);
       var fogB = Math.max(0.25, 1 - dist / 12);
       // Proper depth occlusion (31 Dec, moelzy): clip EVERY sprite column by
@@ -4131,7 +4170,7 @@
       var mc = MAP[y][x];
       ctx.fillStyle = mc==="#" ? "#5a2f14" : mc==="B"||mc==="W" ? "#8d5a33" : mc==="D" ? "#ffcd00" :
         mc==="i" ? "#c9a06a" : mc==="~" ? "#1d7a9e" : mc==="P" ? "#a67c52" : mc==="R" ? "#777" :
-        mc==="s" ? "#e8cf9e" : mc==="," ? "#9aa05e" : (state.mapId==="beach" ? "#e3c184" : "#e8a34c");
+        mc==="s" ? "#e8cf9e" : mc==="~" ? "#2e8aa8" : mc===":" ? "#b08954" : mc==="P" ? "#8d6e63" : mc==="," ? (state.mapId==="bush" ? "#3f6b35" : "#9aa05e") : (state.mapId==="beach" ? "#e3c184" : "#e8a34c");
       ctx.fillRect(x*cell, y*cell, cell-1, cell-1);
     }
     function dot(px, py, colour, r){
@@ -4795,7 +4834,7 @@
   window.__nedKellyTest = { state: state, startGame: startGame, fire: fire,
     toggleVehicle: toggleVehicle, checkMission: checkMission, updateWanted: updateWanted,
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
-    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
+    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
@@ -4840,6 +4879,6 @@
   document.getElementById("frontMode").addEventListener("change",function(){var m=document.getElementById("modeSelect"); if(m){m.value=this.value; m.dispatchEvent(new Event("change",{bubbles:true}));}});
 })();
 </script>
-<!-- ned-kelly-movement-dash-20270101-0033 -->
+<!-- ned-kelly-bush-map-20270101-0034 -->
 </body>
 </html>
