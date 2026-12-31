@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- ned-kelly-realistic-20261231-1437 -->
+<!-- ned-kelly-realistic-20261231-1448 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -2649,6 +2649,32 @@
       var plank = (wallX * 6) % 1;
       if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.55)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      // Weathered timber detail (31 Dec): per-plank tone, wood grain, knots,
+      // rust streaks under the rails, nail heads and dirt splash at the base,
+      // so close walls read like real weathered boards, not flat stripes.
+      var _wt=(H-wallH)/2, _pi=Math.floor(wallX*6);
+      var _ph=((Math.abs(gx*73+gy*149+_pi*37))%10)/10;
+      if (_ph<0.3){ ctx.fillStyle="rgba(255,190,130,0.09)"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      else if (_ph>0.75){ ctx.fillStyle="rgba(0,0,0,0.15)"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      var _gr=(wallX*48+_ph*0.7)%1;
+      if (_gr<0.07){ ctx.fillStyle="rgba(40,24,12,0.32)"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      else if (_gr>0.5&&_gr<0.57){ ctx.fillStyle="rgba(255,220,175,0.12)"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      if (plank>0.42&&plank<0.58){
+        var _ky=_wt+wallH*(0.16+((Math.abs(gx*31+gy*17+_pi*53))%52)/100);
+        ctx.fillStyle="rgba(52,32,16,0.55)"; ctx.fillRect(x,_ky,rayStep,Math.max(4,wallH*0.045));
+        ctx.fillStyle="rgba(28,16,8,0.7)"; ctx.fillRect(x,_ky+wallH*0.008,rayStep,Math.max(2,wallH*0.012));
+        ctx.fillStyle="rgba(20,12,6,0.8)";
+        ctx.fillRect(x,_wt+wallH*0.30-2,rayStep,3);
+        ctx.fillRect(x,_wt+wallH*0.68-2,rayStep,3);
+      }
+      if (plank>0.08&&plank<0.20&&_ph>0.4){
+        ctx.fillStyle="rgba(84,48,24,0.38)"; ctx.fillRect(x,_wt+wallH*0.318,rayStep,wallH*0.07);
+        ctx.fillStyle="rgba(84,48,24,0.15)"; ctx.fillRect(x,_wt+wallH*0.388,rayStep,wallH*0.07);
+        ctx.fillStyle="rgba(84,48,24,0.07)"; ctx.fillRect(x,_wt+wallH*0.458,rayStep,wallH*0.07);
+      }
+      ctx.fillStyle="rgba(255,196,128,0.30)"; ctx.fillRect(x,_wt,rayStep,2);
+      ctx.fillStyle="rgba(52,34,18,0.14)"; ctx.fillRect(x,_wt+wallH*0.88,rayStep,wallH*0.12);
+      ctx.fillStyle="rgba(40,26,14,0.22)"; ctx.fillRect(x,_wt+wallH*0.94,rayStep,wallH*0.06);
       ctx.fillStyle = "rgba(30,18,10,0.34)";
       ctx.fillRect(x, (H-wallH)/2 + wallH*0.30, rayStep, Math.max(2, wallH*0.018));
       ctx.fillRect(x, (H-wallH)/2 + wallH*0.68, rayStep, Math.max(2, wallH*0.018));
