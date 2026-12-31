@@ -10,6 +10,7 @@
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
 <!-- ned-kelly-corrugated-iron-20270101-0025 -->
 <!-- ned-kelly-dirt-ground-20270101-0035 -->
+<!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -3261,12 +3262,65 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (state.ambience === "outback") {
       // Outback sky: low neon sun, distant red mesas, gum-tree line on the horizon.
       var sunX = W*0.72, sunY = H*0.30;
-      var sun = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 260);
-      sun.addColorStop(0, "rgba(255,240,180,0.95)"); sun.addColorStop(1, "rgba(255,160,60,0)");
-      ctx.fillStyle = sun; ctx.fillRect(sunX-280, sunY-280, 560, 560);
-      ctx.fillStyle = "#ffe3a3"; ctx.beginPath(); ctx.arc(sunX, sunY, 52, 0, Math.PI*2); ctx.fill(); ctx.fillStyle="rgba(255,190,110,.55)"; ctx.beginPath(); ctx.arc(sunX, sunY, 66, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#8c2f1b";
-      for (var m=0;m<7;m++){ var mw = W*0.10 + ((m*37)%5)*W*0.02, mx = (m*0.15 + 0.02)*W, mh = H*0.05 + ((m*53)%4)*H*0.02; ctx.fillRect(mx, H/2 - mh, mw, mh); }
+      // Realistic dusk sun + horizon (1 Jan): no flat cartoon disc or
+      // hard-edged mesa rectangles like a kids' drawing. The sun is a
+      // soft photographic glow — white-hot core fading through gold to
+      // transparent, squashed slightly by haze, with thin dust-cloud
+      // strips crossing its face and a warm haze band at the horizon.
+      // Mesas are layered, sloped, strata-lined silhouettes that get
+      // paler with distance (atmospheric perspective), like the cover.
+      var _sr = Math.max(26, H*0.085);
+      var sun = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, _sr*5.2);
+      sun.addColorStop(0, "rgba(255,248,220,0.98)");
+      sun.addColorStop(0.16, "rgba(255,226,160,0.85)");
+      sun.addColorStop(0.38, "rgba(255,178,96,0.42)");
+      sun.addColorStop(0.72, "rgba(255,140,70,0.14)");
+      sun.addColorStop(1, "rgba(255,120,60,0)");
+      ctx.fillStyle = sun;
+      ctx.save(); ctx.translate(sunX, sunY); ctx.scale(1, 0.88);
+      ctx.beginPath(); ctx.arc(0, 0, _sr*5.2, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      var _core = ctx.createRadialGradient(sunX-_sr*0.25, sunY-_sr*0.3, 1, sunX, sunY, _sr);
+      _core.addColorStop(0, "#fffbe8"); _core.addColorStop(0.55, "#ffe9b0");
+      _core.addColorStop(0.88, "#ffc978"); _core.addColorStop(1, "rgba(255,178,96,0.25)");
+      ctx.fillStyle = _core;
+      ctx.save(); ctx.translate(sunX, sunY); ctx.scale(1, 0.94);
+      ctx.beginPath(); ctx.arc(0, 0, _sr, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      // Thin dust-cloud strips drifting across the sun's face.
+      for (var _dc=0; _dc<4; _dc++){
+        var _dcy = sunY + (_dc-1.5)*_sr*0.42, _dcw = _sr*(2.1+((_dc*37)%10)/9);
+        ctx.fillStyle = _dc%2 ? "rgba(122,66,58,0.30)" : "rgba(255,196,140,0.28)";
+        ctx.beginPath(); ctx.ellipse(sunX+((_dc*53)%40)-20, _dcy, _dcw, _sr*0.085, 0, 0, Math.PI*2); ctx.fill();
+      }
+      // Warm haze pooling at the horizon line.
+      var _hz2 = ctx.createLinearGradient(0, H*0.36, 0, H/2);
+      _hz2.addColorStop(0, "rgba(255,190,120,0)");
+      _hz2.addColorStop(1, "rgba(255,176,104,0.34)");
+      ctx.fillStyle = _hz2; ctx.fillRect(0, H*0.36, W, H*0.14);
+      // Layered mesas: far range pale and hazy, near range dark red-brown,
+      // both with sloped talus sides and faint rock strata lines.
+      for (var _layer=0; _layer<2; _layer++){
+        for (var m=0;m<7;m++){
+          var mw = W*(0.13 + ((m*37+_layer*19)%5)*0.022);
+          var mx = ((m*0.155 + _layer*0.07 + 0.01) % 1.05)*W - W*0.03;
+          var mh = H*((_layer? 0.045:0.075) + ((m*53+_layer*29)%4)*0.016);
+          var _top = H/2 - mh, _slope = mw*0.16;
+          ctx.fillStyle = _layer ? "rgba(110,44,28,0.92)" : "rgba(156,82,62,0.55)";
+          ctx.beginPath();
+          ctx.moveTo(mx, H/2); ctx.lineTo(mx+_slope, _top+mh*0.18);
+          ctx.lineTo(mx+_slope*1.5, _top); ctx.lineTo(mx+mw-_slope*1.5, _top);
+          ctx.lineTo(mx+mw-_slope, _top+mh*0.18); ctx.lineTo(mx+mw, H/2);
+          ctx.closePath(); ctx.fill();
+          // Sunlit rim on the top edge, strata lines down the face.
+          ctx.strokeStyle = _layer ? "rgba(255,190,120,0.5)" : "rgba(255,205,150,0.4)";
+          ctx.lineWidth = Math.max(1, H*0.003);
+          ctx.beginPath(); ctx.moveTo(mx+_slope*1.5, _top); ctx.lineTo(mx+mw-_slope*1.5, _top); ctx.stroke();
+          ctx.strokeStyle = _layer ? "rgba(60,24,16,0.45)" : "rgba(120,60,44,0.35)";
+          for (var _str=1; _str<4; _str++){
+            var _sy3 = _top + mh*_str/4, _in = _slope*(1.5-_str*0.32);
+            ctx.beginPath(); ctx.moveTo(mx+_in, _sy3); ctx.lineTo(mx+mw-_in, _sy3); ctx.stroke();
+          }
+        }
+      }
       for (var g=0;g<26;g++){ var gx = ((g*97)%100)/100*W, gh2 = 22+((g*37)%20);
         ctx.strokeStyle="rgba(58,42,30,.9)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(gx,H/2); ctx.quadraticCurveTo(gx+3,H/2-gh2*.6,gx+7,H/2-gh2); ctx.stroke();
         for (var gc=0;gc<5;gc++){ ctx.fillStyle = gc%2?"rgba(62,84,44,.88)":"rgba(84,104,54,.82)";
