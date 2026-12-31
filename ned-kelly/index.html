@@ -16,6 +16,7 @@
 <!-- ned-kelly-render-makeover-opaque-20270101-0100 -->
 <!-- ned-kelly-fps-realism-20270101-0111 -->
 <!-- ned-kelly-detailed-ute-small-e-20270101-0117 -->
+<!-- ned-kelly-camera-toggle-20270101-0124 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -322,6 +323,10 @@
   #page-play.active #dashTouch{display:block}
   #dashTouch.dashing{box-shadow:0 0 12px rgba(255,170,0,.9);transform:scale(1.06)}
   #dashTouch.locked{opacity:.55}
+  #cameraTouch{display:none;position:absolute;left:10px;bottom:162px;z-index:6;width:58px;height:34px;border-radius:999px;border:2px solid rgba(120,220,255,.85);color:#fff;font-size:10px;font-weight:bold;letter-spacing:.4px;cursor:pointer;touch-action:manipulation;background:rgba(8,30,52,.88);box-shadow:0 2px 10px rgba(0,0,0,.45)}
+  #page-play.active #cameraTouch{display:block}
+  #cameraTouch:active{transform:scale(.96)}
+  #cameraTouch.third{border-color:rgba(255,205,0,.9);background:rgba(62,42,6,.9)}
 
   /* Realistic pictures front/menu (1 Jan 2027, moelzy): cover picture on
      hero, cards and banner — no cartoon sun/helmet art. */
@@ -867,9 +872,10 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     </div>
     <div id="stick" aria-label="Move thumbstick — drag the nub to move"><div id="stickNub"></div></div>
     <button id="dashTouch" aria-label="Dash — hold to sprint">DASH</button>
+    <button id="cameraTouch" type="button" aria-label="Camera view — tap to switch first or third person" title="Camera view (V)">VIEW 1ST</button>
     <button id="reloadTouch" aria-label="Reload — square button"><span class="reload-symbol">&#9633;</span><span class="reload-label">RELOAD</span></button>
     <div class="card play-controls-card"><h2>Controls</h2>
-      <p>W / Up — forward &nbsp;|&nbsp; S / Down — back &nbsp;|&nbsp; A / D — strafe &nbsp;|&nbsp; Mouse / drag — look &nbsp;|&nbsp; Click / Space / FIRE — shoot &nbsp;|&nbsp; F / AIM — iron sights (slower, steadier, better aim) &nbsp;|&nbsp; Right-click — aim too &nbsp;|&nbsp; Shift / hold DASH — dash &nbsp;|&nbsp; R — reload &nbsp;|&nbsp; P — pause</p>
+      <p>W / Up — forward &nbsp;|&nbsp; S / Down — back &nbsp;|&nbsp; A / D — strafe &nbsp;|&nbsp; Mouse / drag — look &nbsp;|&nbsp; Click / Space / FIRE — shoot &nbsp;|&nbsp; F / AIM — iron sights (slower, steadier, better aim) &nbsp;|&nbsp; Right-click — aim too &nbsp;|&nbsp; Shift / hold DASH — dash &nbsp;|&nbsp; V / VIEW — first/third-person camera &nbsp;|&nbsp; R — reload &nbsp;|&nbsp; P — pause</p>
       <p>On a phone: console-style controls — drag the left thumbstick (100px, 48px nub) to move; right side is a 4-button diamond, 50px each (0.05 scale): top Y/AIM (yellow), left X/SHOOT (blue), right B/KNEEL (red), bottom A/JUMP (green). Reload is a 50px square &#9633; button above the face-button diamond (tap it or press R) — there is no second Reload button in the bottom bar. Pause is in the bottom bar. Weapons: keys 1–7 (6 = Blaster Rifle, 7 = Rocket Blaster — find purple gun boxes in the city to unlock them) or the Weapon button by the ammo bar. Dust storm and day/night are on the Menu page. Multiplayer is peer-to-peer — no server.</p>
     </div>
   </section>
@@ -880,7 +886,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         <li>Choose a difficulty on the Menu page, then press Start game.</li>
         <li>Move with <strong>W A S D</strong> (or the arrow keys). Look with the mouse, or drag on a touch screen.</li>
         <li>Tag the red Outback Ranger police with your Neon Blaster — click, press Space, or tap FIRE. Each robot is worth 20 points.</li>
-        <li><strong>Boxes:</strong> green health boxes (+25 health), yellow ammo boxes (+8 shots) and purple gun boxes (unlock the Blaster Rifle and Rocket Blaster) — 10 boxes around the city, and each one comes back 20 seconds after you take it. <strong>Cars:</strong> two driveable utes (gold + red) — walk near one and tap the big ENTER VEHICLE button, or press E. <strong>Wanted:</strong> stars rise when you tag rangers and fall when you hide — lay low at the hideout to cool down 3x faster. <strong>View:</strong> this is a third-person game — you always see Ned from behind in his iron helmet and coat. There is no first-person mode.</li>
+        <li><strong>Boxes:</strong> green health boxes (+25 health), yellow ammo boxes (+8 shots) and purple gun boxes (unlock the Blaster Rifle and Rocket Blaster) — 10 boxes around the city, and each one comes back 20 seconds after you take it. <strong>Cars:</strong> two driveable utes (gold + red) — walk near one and tap the big ENTER VEHICLE button, or press E. <strong>Wanted:</strong> stars rise when you tag rangers and fall when you hide — lay low at the hideout to cool down 3x faster. <strong>View:</strong> tap the small VIEW 1ST / VIEW 3RD button in game (or press V) to switch instantly between first-person weapon view and third-person seeing Ned from behind. Settings Camera view does the same and your choice is saved.</li>
         <li>Outback Ranger police move and shoot light bolts back. If a bolt hits you, you lose health. Health 0 costs a life.</li>
         <li>You have 12 shots before you must reload (R, or the Reload button). Reloading takes about 1 second.</li>
         <li>Energy cores are bonus targets worth 10 points and do not shoot back.</li>
@@ -5486,7 +5492,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var mmt = $("minimapToggle"); if (mmt) mmt.addEventListener("change", function(){ state.minimap = this.checked; saveScores(); applyDisplaySettings(); });
     var hss = $("hudSizeSelect"); if (hss) hss.addEventListener("change", function(){ state.hudSize = this.value; saveScores(); applyDisplaySettings(); });
     var qsel = $("qualitySelect"); if (qsel) qsel.addEventListener("change", function(){ state.graphicsQuality = this.value; saveScores(); applyCanvasQuality(); draw(); });
-    var csel = $("cameraSelect"); if (csel) csel.addEventListener("change", function(){ state.cameraView = this.value; state.thirdPerson = this.value === "third"; saveScores(); draw(); });
+    function syncCameraBtn(){ var b=$("cameraTouch"); if(b){ var third=state.cameraView==="third"; b.textContent=third?"VIEW 3RD":"VIEW 1ST"; b.classList.toggle("third",third); b.setAttribute("aria-pressed",third?"true":"false"); } var cs=$("cameraSelect"); if(cs) cs.value=state.cameraView||"first"; }
+    function setCameraView(v){ state.cameraView=(v==="third")?"third":"first"; state.thirdPerson=state.cameraView==="third"; saveScores(); syncCameraBtn(); draw(); }
+    function toggleCameraView(){ setCameraView(state.cameraView==="third"?"first":"third"); showGameMsg(state.cameraView==="third"?"Third-person view — see Ned.":"First-person view."); }
+    window.__nedToggleCamera=toggleCameraView;
+    var csel = $("cameraSelect"); if (csel) csel.addEventListener("change", function(){ setCameraView(this.value); });
+    var ctb = $("cameraTouch"); if (ctb) ctb.addEventListener("click", function(e){ e.preventDefault(); toggleCameraView(); });
+    syncCameraBtn();
     syncSettingsUI();
     // Closing the wheel when you pick one of its actions:
     var pb2 = $("pauseBtn"); if (pb2) pb2.addEventListener("click", closeWheel);
@@ -5607,6 +5619,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (state.page === "play" && ["1","2","3","4","5","6","7"].indexOf(key) >= 0) { switchWeapon(parseInt(key, 10) - 1); }
       if (key === "e" && state.page === "play") { if (!toggleDoor()) toggleVehicle(); }
       if (key === "p" && state.page === "play") { $("pauseBtn").click(); }
+      if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
     document.addEventListener("keyup", function(e){ state.keys[(e.key || "").toLowerCase()] = false; });
     updateHud();
@@ -5619,7 +5632,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
     spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
-    toggleAim: toggleAim, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
+    toggleAim: toggleAim, toggleCameraView: function(){ if(window.__nedToggleCamera) window.__nedToggleCamera(); }, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
     hasLOS: hasLOS, aiScale: aiScale, nearestRealCover: nearestRealCover, respawnPickups: respawnPickups, toggleVehicle: toggleVehicle, nearestVehicle: nearestVehicle, drawNedThirdPerson: drawNedThirdPerson, drawOutbackBg: drawOutbackBg, spawnPickups: spawnPickups, checkPickups: checkPickups, toggleDoor: toggleDoor, updateHud: updateHud, nearestDoor: nearestDoor, doorOpenAmt: doorOpenAmt, updateDoors: updateDoors, spawnCryptoCoins: spawnCryptoCoins, checkCryptoCoins: checkCryptoCoins, toggleWheel: toggleWheel, closeWheel: closeWheel, toggleAimAssist: toggleAimAssist, applyAimAssist: applyAimAssist, nearestAimTarget: nearestAimTarget, syncSettingsUI: syncSettingsUI, applyDisplaySettings: applyDisplaySettings, applyCanvasQuality: applyCanvasQuality, startMusic: startMusic, stopMusic: stopMusic, isTouchDevice: isTouchDevice,
     setBciMode: setBciMode, bciCommand: bciCommand, dwellCheck: dwellCheck, bciConnectBluetooth: bciConnectBluetooth, bciConnectSerial: bciConnectSerial,
