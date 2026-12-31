@@ -4250,10 +4250,71 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.setLineDash([]);
     ctx.fillStyle="#2c1a0e"; ctx.fillRect(96,-182,34,12); // retaining strap
     ctx.fillStyle="#c9973f"; ctx.beginPath(); ctx.arc(113,-176,4,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#ffcd00"; ctx.fillRect(-130, 20, 260, 6);
-    // Boots at the base of the coat.
-    ctx.fillStyle = "#1a1210"; ctx.fillRect(-78, 28, 52, 16); ctx.fillRect(26, 28, 52, 16);
-    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(-78, 28, 52, 4); ctx.fillRect(26, 28, 52, 4);
+    // Worn boots + coat hem (1 Jan): the bright yellow hem stripe and flat
+    // black boot rectangles are gone. The hem now ends in a dark, dusty,
+    // frayed edge with red outback dust, and real scuffed leather boots —
+    // shafts under the coat, creased vamps, thick soles, heels, spur
+    // straps and dust caked on the toes — step out below it. The boot
+    // that is back in the stride lifts slightly and tilts, heel raised.
+    var stride = mv > 0.01 ? Math.sin(Date.now()/180) * Math.min(1, mv*8) : 0;
+    [-1,1].forEach(function(side){
+      var lift = Math.max(0, side*stride) * 9;      // back boot lifts
+      var bx = side*52, by = 44 - lift;
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(-side*lift*0.006);
+      // Shaft disappearing under the coat.
+      var shaftG = ctx.createLinearGradient(-26,0,26,0);
+      shaftG.addColorStop(0,"#170f0b"); shaftG.addColorStop(0.45,"#3a2618");
+      shaftG.addColorStop(0.78,"#2a1a10"); shaftG.addColorStop(1,"#120b08");
+      ctx.fillStyle = shaftG;
+      ctx.beginPath(); ctx.moveTo(-25,-34); ctx.lineTo(25,-34);
+      ctx.lineTo(23,-2); ctx.quadraticCurveTo(0,4,-23,-2); ctx.closePath(); ctx.fill();
+      // Shaft creases + scuffs.
+      ctx.strokeStyle="rgba(0,0,0,0.5)"; ctx.lineWidth=2.4; ctx.lineCap="round";
+      for (var bc2=0;bc2<3;bc2++){ ctx.beginPath();
+        ctx.moveTo(-20+bc2*4,-16+bc2*6); ctx.quadraticCurveTo(0,-12+bc2*6,20-bc2*4,-16+bc2*6); ctx.stroke(); }
+      ctx.strokeStyle="rgba(215,175,130,0.28)"; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.moveTo(-14,-30); ctx.lineTo(-8,-8); ctx.stroke();
+      // Spur strap around the ankle with a small brass buckle.
+      ctx.fillStyle="#241610"; ctx.fillRect(-24,-9,48,8);
+      ctx.strokeStyle="rgba(230,195,145,0.5)"; ctx.lineWidth=1.4; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(-23,-5); ctx.lineTo(23,-5); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle="#c9973f"; ctx.fillRect(side>0?12:-20,-8,8,6);
+      // Vamp/foot: rounded toe pointing out to the side, creased leather.
+      var vampG = ctx.createLinearGradient(0,-6,0,20);
+      vampG.addColorStop(0,"#43301e"); vampG.addColorStop(0.5,"#2c1d12"); vampG.addColorStop(1,"#180f0a");
+      ctx.fillStyle = vampG;
+      ctx.beginPath(); ctx.moveTo(-23,-4);
+      ctx.quadraticCurveTo(-26,10,-16,14);
+      ctx.lineTo(side*30,14); ctx.quadraticCurveTo(side*40,12,side*38,4);
+      ctx.quadraticCurveTo(side*30,-4,20,-6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(0,0,0,0.45)"; ctx.lineWidth=2.2;
+      for (var vc=0;vc<3;vc++){ ctx.beginPath();
+        ctx.moveTo(-16+vc*10,-2+vc); ctx.quadraticCurveTo(-10+vc*11,6,-4+vc*10,12); ctx.stroke(); }
+      // Dust caked over the toe + pale scuff marks.
+      for (var bd=0;bd<22;bd++){
+        var bdx=-22+((bd*37)%58), bdy=-2+((bd*23)%15);
+        ctx.fillStyle=bd%3?"rgba(150,84,44,0.34)":"rgba(105,60,34,0.42)";
+        ctx.beginPath(); ctx.ellipse(bdx,bdy,3.6,1.7,0.25,0,Math.PI*2); ctx.fill(); }
+      ctx.strokeStyle="rgba(225,195,160,0.35)"; ctx.lineWidth=1.7;
+      ctx.beginPath(); ctx.moveTo(side*18,2); ctx.lineTo(side*30,8); ctx.stroke();
+      // Thick sole with a worn edge, then the heel block.
+      ctx.fillStyle="#0f0a08"; ctx.fillRect(-25,14,66,7);
+      ctx.fillStyle="rgba(190,150,110,0.30)"; ctx.fillRect(-25,14,66,2);
+      ctx.fillStyle="#140d0a"; ctx.fillRect(side>0?-24:8,21,16,9);
+      ctx.fillStyle="rgba(190,150,110,0.22)"; ctx.fillRect(side>0?-24:8,28,16,2);
+      ctx.restore();
+    });
+    // Coat hem: dark shadowed edge, frayed threads, dust — no yellow stripe.
+    var hemG = ctx.createLinearGradient(0,26,0,44);
+    hemG.addColorStop(0,"rgba(10,8,10,0)"); hemG.addColorStop(0.55,"rgba(14,10,10,0.55)");
+    hemG.addColorStop(1,"rgba(40,24,16,0.85)");
+    ctx.fillStyle = hemG;
+    ctx.beginPath(); ctx.moveTo(-130,26); ctx.lineTo(130,26); ctx.lineTo(130,42);
+    for (var hf=0;hf<13;hf++){ ctx.lineTo(118-hf*20, 38+((hf*7)%6)); }
+    ctx.lineTo(-130,42); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(150,110,80,0.5)"; ctx.lineWidth=1.5; ctx.lineCap="round";
+    for (var ht=0;ht<26;ht++){ var htx=-124+((ht*47)%248);
+      ctx.beginPath(); ctx.moveTo(htx,39); ctx.lineTo(htx+((ht%5)-2),45+((ht*3)%5)); ctx.stroke(); }
     // Armour breastplate on the back: steel plate with rivets.
     var armG = ctx.createLinearGradient(-70,-330,70,-180);
     armG.addColorStop(0,"#3d434f"); armG.addColorStop(0.3,"#8b929e"); armG.addColorStop(0.52,"#5c636f"); armG.addColorStop(0.78,"#98a0ab"); armG.addColorStop(1,"#434a56");
@@ -5532,5 +5593,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 <!-- ned-kelly-settings-picture-cards-20270101-0046 -->
 <!-- ned-kelly-compact-keypoints-20270101-0052 -->
 <!-- ned-kelly-left-arm-back-belt-20270101-0105 -->
+<!-- ned-kelly-worn-boots-hem-20270101-0115 -->
 </body>
 </html>
