@@ -3270,30 +3270,47 @@
       var camX = 2*x/W - 1;
       var rayAngle = state.angle + camX * (0.5 - 0.22 * (state.aimBlend || 0)); // iron sights: view eases narrower
       var rx = Math.cos(rayAngle), ry = Math.sin(rayAngle);
-      var dist = 0, hit = false, gx = 0, gy = 0;
-      while (!hit && dist < 14) { dist += 0.05; gx = Math.floor(ox + rx*dist); gy = Math.floor(oy + ry*dist); if (isRayWall(ox + rx*dist, oy + ry*dist)) hit = true; }
+      // Exact DDA grid traversal (1 Jan 2027): precise hit distance and
+      // wall texture coordinate every frame — walls no longer flicker,
+      // shimmer or jump while moving (old 0.05-step march quantised them).
+      var dist = 0, hit = false, gx = Math.floor(ox), gy = Math.floor(oy), side = 0;
+      var ddx = Math.abs(1/(rx||1e-9)), ddy = Math.abs(1/(ry||1e-9));
+      var stepX = rx<0?-1:1, stepY = ry<0?-1:1;
+      var sdx = (rx<0 ? (ox-gx) : (gx+1-ox)) * ddx;
+      var sdy = (ry<0 ? (oy-gy) : (gy+1-oy)) * ddy;
+      for (var dda=0; dda<64; dda++){
+        if (sdx < sdy){ dist=sdx; sdx+=ddx; gx+=stepX; side=0; }
+        else { dist=sdy; sdy+=ddy; gy+=stepY; side=1; }
+        if (dist > 14) break;
+        var _cc = cellAt(gx+0.5, gy+0.5);
+        if (_cc==="D" ? doorOpenAmt(gx,gy) < 0.7 : (_cc==="#"||_cc==="B"||_cc==="W")) { hit=true; break; }
+      }
+      if (dist > 14) hit = false;
+      // Perpendicular distance removes fisheye pulsing at screen edges.
+      var perpDist = hit ? Math.max(0.05, dist * Math.cos(rayAngle - state.angle)) : dist;
       if (!state._zbuf || state._zbuf.length < Math.ceil(W/rayStep)+1) { state._zbuf = new Array(Math.ceil(W/rayStep)+1); state._zTop = new Array(Math.ceil(W/rayStep)+1); state._zBot = new Array(Math.ceil(W/rayStep)+1); }
-      state._zbuf[Math.floor(x/rayStep)] = hit ? dist : 99;
+      state._zbuf[Math.floor(x/rayStep)] = hit ? perpDist : 99;
       if (!hit) { state._zTop[Math.floor(x/rayStep)] = H/2; state._zBot[Math.floor(x/rayStep)] = H/2; continue; }
       var hitCell = hit ? cellAt(ox + rx*dist, oy + ry*dist) : "#";
       var hitBld = hit ? buildingAt(gx, gy) : null;
-      var wallH = Math.min(H * 1.3, 960 / Math.max(dist, 0.2)) * ((hitCell==="B"||hitCell==="W"||hitCell==="D") ? 1.28 : 1);
+      var wallH = Math.min(H * 1.3, 960 / Math.max(perpDist, 0.2)) * ((hitCell==="B"||hitCell==="W"||hitCell==="D") ? 1.28 : 1);
       state._zTop[Math.floor(x/rayStep)] = (H-wallH)/2 - ((hitCell==="B"||hitCell==="W") ? wallH*0.05 : 0);
       state._zBot[Math.floor(x/rayStep)] = (H+wallH)/2;
-      var wallX = Math.abs(rx) > Math.abs(ry) ? (oy + ry*dist) % 1 : (ox + rx*dist) % 1;
+      var wallX = side===0 ? (oy + ry*dist) : (ox + rx*dist);
+      wallX = wallX - Math.floor(wallX);
       var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.82;
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
       if (_inside && hitBld) base = "#8a6a4a";
-      var bright = Math.max(0.22, 1 - dist / 11) * stripe;
+      var bright = Math.round(Math.max(0.22, 1 - perpDist / 11) * stripe * (side===1?0.86:1) * 50) / 50;
       // v1.8.1 realism: time-of-day light level, corrugated-iron ridges and a top shadow band on walls.
       var lightF = (state.timeMode === "night" || (state.timeMode === "cycle" && (state.dayTime > 0.75 || state.dayTime < 0.2))) ? 0.55 : (state.timeMode === "dawn" || (state.timeMode === "cycle" && state.dayTime < 0.2)) ? 0.75 : state.timeMode === "sunset" ? 0.9 : 1;
       bright = bright * lightF;
       ctx.fillStyle = shade(base, bright);
-      ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
-      if ((wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH);
+      if ((wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
       var plank = (wallX * 6) % 1;
-      if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.55)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
-      else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.55)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
+      else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
       // Weathered timber detail (31 Dec): per-plank tone, wood grain, knots,
       // rust streaks under the rails, nail heads and dirt splash at the base,
       // so close walls read like real weathered boards, not flat stripes.
@@ -3328,7 +3345,7 @@
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, (H-wallH)/2, rayStep, Math.min(8, wallH * 0.08));
       // Distance fog: pale overlay grows with distance; dust storm makes it much thicker.
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
-      if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
       // Solid opaque building finish: corrugated-iron roof cap outside,
       // realistic lit windows in W cells (31 Dec detail pass).
       var _wt2 = (H-wallH)/2;
@@ -3454,12 +3471,33 @@
         ctx.fillStyle = "#fff"; ctx.font = Math.max(14, size*0.25) + "px Arial"; ctx.textAlign = "center";
         ctx.fillText(t.name || "Friend", sx, H/2 - size*0.9);
       } else if (t.kind === "rock") {
-        ctx.fillStyle = "#8d6e63"; ctx.beginPath(); ctx.arc(sx, H/2 + size*0.2, size*0.6, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.beginPath(); ctx.arc(sx - size*0.2, H/2 + size*0.05, size*0.25, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#6d4c41"; ctx.beginPath(); ctx.arc(sx - size*0.3, H/2 + size*0.25, size*0.35, Math.PI, 0); ctx.fill();
-        ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(sx - size*0.2, H/2 - size*0.1); ctx.lineTo(sx + size*0.1, H/2 + size*0.2); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.beginPath(); ctx.arc(sx + size*0.25, H/2 + size*0.05, size*0.18, Math.PI, 0); ctx.fill();
+        // Grounded boulder (1 Jan 2027): base anchored to the ground plane
+        // at its true distance with a contact shadow — never floating.
+        var rGround = H/2 + rawSize*0.62;
+        var rH = size*0.55, rW = size*0.72;
+        ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.beginPath();
+        ctx.ellipse(sx, rGround+2, rW*1.05, Math.max(2,size*0.09), 0, 0, Math.PI*2); ctx.fill();
+        // main boulder body sitting ON the ground line
+        ctx.fillStyle = shade("#8d6e63", fogB); ctx.beginPath();
+        ctx.moveTo(sx-rW, rGround);
+        ctx.quadraticCurveTo(sx-rW*0.95, rGround-rH*0.85, sx-rW*0.35, rGround-rH);
+        ctx.quadraticCurveTo(sx+rW*0.3, rGround-rH*1.08, sx+rW*0.8, rGround-rH*0.55);
+        ctx.quadraticCurveTo(sx+rW, rGround-rH*0.2, sx+rW, rGround);
+        ctx.closePath(); ctx.fill();
+        // shaded right face + sunlit top-left facet
+        ctx.fillStyle = "rgba(40,26,18,0.35)"; ctx.beginPath();
+        ctx.moveTo(sx+rW*0.15, rGround-rH*0.95);
+        ctx.quadraticCurveTo(sx+rW*0.8, rGround-rH*0.55, sx+rW, rGround);
+        ctx.lineTo(sx+rW*0.2, rGround); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,235,210,0.28)"; ctx.beginPath();
+        ctx.ellipse(sx-rW*0.35, rGround-rH*0.78, rW*0.34, rH*0.2, -0.35, 0, Math.PI*2); ctx.fill();
+        // cracks + small companion stone at the base
+        ctx.strokeStyle = "rgba(30,20,14,0.5)"; ctx.lineWidth = Math.max(1,size*0.014);
+        ctx.beginPath(); ctx.moveTo(sx-rW*0.2, rGround-rH*0.92);
+        ctx.lineTo(sx-rW*0.05, rGround-rH*0.45); ctx.lineTo(sx+rW*0.18, rGround-rH*0.2); ctx.stroke();
+        ctx.fillStyle = shade("#6d4c41", fogB); ctx.beginPath();
+        ctx.arc(sx-rW*0.92, rGround, size*0.2, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(sx-rW, rGround-2, rW*2, 3);
       } else if (t.kind === "building") {
         drawBuilding(ctx, sx, size, t, fogB, H);
       } else if (t.kind === "pickup-health" || t.kind === "pickup-ammo" || t.kind === "pickup-gun") {
@@ -4879,6 +4917,6 @@
   document.getElementById("frontMode").addEventListener("change",function(){var m=document.getElementById("modeSelect"); if(m){m.value=this.value; m.dispatchEvent(new Event("change",{bubbles:true}));}});
 })();
 </script>
-<!-- ned-kelly-bush-map-20270101-0034 -->
+<!-- ned-kelly-rocks-walls-20270101-0041 -->
 </body>
 </html>
