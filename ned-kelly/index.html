@@ -310,6 +310,10 @@
   #page-play.active #hud .crypto-chip{padding:1px 5px;font-size:10.5px}
   #page-play.active #gameMsg{font-size:10px;padding:4px 7px;max-width:54%}
   @media (orientation:landscape) and (max-height:500px){#page-play.active #miniCanvas{top:58px;width:42px!important;height:42px!important}}
+  #dashTouch{display:none;position:absolute;left:10px;bottom:122px;z-index:6;width:58px;height:34px;border-radius:999px;border:2px solid rgba(255,205,0,.8);color:#fff;font-size:11px;font-weight:bold;letter-spacing:.5px;cursor:pointer;touch-action:none;background:linear-gradient(90deg,rgba(230,126,34,.95) var(--stam,100%),rgba(40,25,10,.75) var(--stam,100%))}
+  #page-play.active #dashTouch{display:block}
+  #dashTouch.dashing{box-shadow:0 0 12px rgba(255,170,0,.9);transform:scale(1.06)}
+  #dashTouch.locked{opacity:.55}
 </style>
 </head>
 <body>
@@ -652,9 +656,10 @@
       <button class="face" id="jumpTouch" aria-label="Jump"><span class="face-letter">A</span><span class="face-action">JUMP</span></button>
     </div>
     <div id="stick" aria-label="Move thumbstick — drag the nub to move"><div id="stickNub"></div></div>
+    <button id="dashTouch" aria-label="Dash — hold to sprint">DASH</button>
     <button id="reloadTouch" aria-label="Reload — square button"><span class="reload-symbol">&#9633;</span><span class="reload-label">RELOAD</span></button>
     <div class="card play-controls-card"><h2>Controls</h2>
-      <p>W / Up — forward &nbsp;|&nbsp; S / Down — back &nbsp;|&nbsp; A / D — strafe &nbsp;|&nbsp; Mouse / drag — look &nbsp;|&nbsp; Click / Space / FIRE — shoot &nbsp;|&nbsp; F / AIM — iron sights (slower, steadier, better aim) &nbsp;|&nbsp; Right-click — aim too &nbsp;|&nbsp; R — reload &nbsp;|&nbsp; P — pause</p>
+      <p>W / Up — forward &nbsp;|&nbsp; S / Down — back &nbsp;|&nbsp; A / D — strafe &nbsp;|&nbsp; Mouse / drag — look &nbsp;|&nbsp; Click / Space / FIRE — shoot &nbsp;|&nbsp; F / AIM — iron sights (slower, steadier, better aim) &nbsp;|&nbsp; Right-click — aim too &nbsp;|&nbsp; Shift / hold DASH — dash &nbsp;|&nbsp; R — reload &nbsp;|&nbsp; P — pause</p>
       <p>On a phone: console-style controls — drag the left thumbstick (100px, 48px nub) to move; right side is a 4-button diamond, 50px each (0.05 scale): top Y/AIM (yellow), left X/SHOOT (blue), right B/KNEEL (red), bottom A/JUMP (green). Reload is a 50px square &#9633; button above the face-button diamond (tap it or press R) — there is no second Reload button in the bottom bar. Pause is in the bottom bar. Weapons: keys 1–7 (6 = Blaster Rifle, 7 = Rocket Blaster — find purple gun boxes in the city to unlock them) or the Weapon button by the ammo bar. Dust storm and day/night are on the Menu page. Multiplayer is peer-to-peer — no server.</p>
     </div>
   </section>
@@ -2114,8 +2119,8 @@
   // slower side-step, back-pedal slower again, aiming/kneeling halves
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
-  var MOVE_SPEED = { forward:0.088, walk:0.042, strafe:0.046, back:0.05,
-                     aimForward:0.045, aimStrafe:0.028, accel:0.20, brake:0.34, decel:0.30 };
+  var MOVE_SPEED = { forward:0.118, walk:0.055, strafe:0.058, back:0.062, dash:0.185,
+                     aimForward:0.055, aimStrafe:0.034, accel:0.24, brake:0.36, decel:0.32 };
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
     var steps = 4, movedX = 0, movedY = 0;
@@ -2157,6 +2162,12 @@
     var k = state.keys;
     var crouchAmt = state.crouchBlend != null ? state.crouchBlend : (state.crouched ? 1 : 0);
     var slowAmt = Math.max(state.aiming ? 1 : 0, crouchAmt);
+    // Dash (moelzy): hold DASH button or Shift. Stamina drains while
+    // dashing, regens when not; empty = locked until 25% back. No dash
+    // while aiming/kneeling/back-pedalling.
+    if (state.stamina == null) state.stamina = 100;
+    var wantDash = !!(state.dashHeld || k["shift"]) && !state.aiming && crouchAmt < 0.4 && !state.dashLocked;
+    state.dashing = false;
     var fwdSp = MOVE_SPEED.forward + (MOVE_SPEED.aimForward - MOVE_SPEED.forward) * slowAmt;
     var strSp = MOVE_SPEED.strafe + (MOVE_SPEED.aimStrafe - MOVE_SPEED.strafe) * slowAmt;
     if ((state.weapon || 0) === 4 && Date.now() - (state.lastFireAt || 0) < 600) { fwdSp *= 0.55; strSp *= 0.55; }
@@ -2168,9 +2179,21 @@
     if (state.stickActive) { inF = -state.stickY; inS = state.stickX; analogue = true; }
     var inMag = Math.sqrt(inF*inF + inS*inS);
     if (inMag > 1) { inF /= inMag; inS /= inMag; inMag = 1; }
+    if (wantDash && inF > 0.25 && state.stamina > 0) {
+      state.dashing = true; fwdSp = MOVE_SPEED.dash;
+      state.stamina = Math.max(0, state.stamina - 3.2);
+      if (state.stamina <= 0) state.dashLocked = true;
+    } else {
+      state.stamina = Math.min(100, state.stamina + 1.9);
+      if (state.dashLocked && state.stamina >= 25) state.dashLocked = false;
+    }
+    var dashBtn = $("dashTouch");
+    if (dashBtn) { dashBtn.style.setProperty("--stam", state.stamina + "%");
+      dashBtn.classList.toggle("dashing", !!state.dashing);
+      dashBtn.classList.toggle("locked", !!state.dashLocked); }
     // Analogue curve: fine control near centre (walk), jog at full push.
     var curve = analogue ? Math.pow(inMag, 1.35) : inMag;
-    var pace = analogue && inMag < 0.55 ? MOVE_SPEED.walk / MOVE_SPEED.forward : 1;
+    var pace = analogue && inMag < 0.55 && !state.dashing ? MOVE_SPEED.walk / MOVE_SPEED.forward : 1;
     var dirF = inMag > 0.001 ? inF / inMag : 0, dirS = inMag > 0.001 ? inS / inMag : 0;
     var fMag = dirF * curve * (dirF >= 0 ? fwdSp * pace : MOVE_SPEED.back * (1 - 0.4 * slowAmt));
     var sMag = dirS * curve * strSp * (analogue ? Math.max(pace, 0.7) : 1);
@@ -4602,6 +4625,15 @@
     var jt = $("jumpTouch"); if (jt) jt.addEventListener("pointerdown", function(e){ e.preventDefault(); jump(); });
     var kt = $("kneelTouch"); if (kt) kt.addEventListener("pointerdown", function(e){ e.preventDefault(); toggleCrouch(); });
     var rt = $("reloadTouch"); if (rt) rt.addEventListener("click", reload);
+    var dt2 = $("dashTouch");
+    if (dt2) {
+      var dashOn = function(e){ e.preventDefault(); state.dashHeld = true; };
+      var dashOff = function(){ state.dashHeld = false; };
+      dt2.addEventListener("pointerdown", dashOn);
+      dt2.addEventListener("pointerup", dashOff);
+      dt2.addEventListener("pointercancel", dashOff);
+      dt2.addEventListener("pointerleave", dashOff);
+    }
     var mb = $("missionsBtn"); if (mb) mb.addEventListener("click", toggleMissions);
     var sb = $("statsBtn"); if (sb) sb.addEventListener("click", toggleStats);
     var mpC = $("mpCreateBtn"); if (mpC) mpC.addEventListener("click", mpCreateLobby);
@@ -4751,6 +4783,6 @@
   document.getElementById("frontMode").addEventListener("change",function(){var m=document.getElementById("modeSelect"); if(m){m.value=this.value; m.dispatchEvent(new Event("change",{bubbles:true}));}});
 })();
 </script>
-<!-- ned-kelly-movement-human-20270101-0028 -->
+<!-- ned-kelly-movement-dash-20270101-0033 -->
 </body>
 </html>
