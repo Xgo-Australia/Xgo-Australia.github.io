@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-realistic-20261231-1705 gum-leaf texture -->
+<!-- ned-kelly-hammered-iron-20261231-1830 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -3633,6 +3633,32 @@
     for (var sc=0;sc<7;sc++){ ctx.beginPath(); ctx.moveTo(-58+((sc*31)%104),-318+((sc*43)%116)); ctx.lineTo(-40+((sc*31)%104),-302+((sc*43)%116)); ctx.stroke(); }
     ctx.fillStyle="rgba(70,44,26,0.35)";
     for (var ru=0;ru<6;ru++){ ctx.beginPath(); ctx.ellipse(-52+((ru*37)%104),-196+((ru*13)%14),9,4,0,0,Math.PI*2); ctx.fill(); }
+    // Hammered iron (31 Dec): the cover armour is dark, hand-forged plate —
+    // not flat light grey. A smoky tonal wash, hundreds of deterministic
+    // hammer pits (dark dent + pale lip), forge streaks running down the
+    // plate and rust blooms creeping from the lower edge and rivet line.
+    ctx.fillStyle="rgba(24,20,18,0.20)"; ctx.fillRect(-70,-330,140,150);
+    for (var hp=0;hp<95;hp++){
+      var hpx=-68+((hp*73)%136), hpy=-328+((hp*97)%146), hpr=4+((hp*11)%7);
+      ctx.fillStyle="rgba(12,12,14,0.16)";
+      ctx.beginPath(); ctx.ellipse(hpx,hpy,hpr,hpr*0.62,0.4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="rgba(225,230,238,0.10)";
+      ctx.beginPath(); ctx.ellipse(hpx-hpr*0.3,hpy-hpr*0.55,hpr*0.7,hpr*0.3,0.4,0,Math.PI*2); ctx.fill();
+    }
+    ctx.lineCap="round";
+    for (var fs=0;fs<26;fs++){ var fsx=-64+((fs*53)%128);
+      ctx.strokeStyle=fs%3?"rgba(30,28,30,0.28)":"rgba(150,90,50,0.30)"; ctx.lineWidth=2.4;
+      ctx.beginPath(); ctx.moveTo(fsx,-326+((fs*29)%40));
+      ctx.quadraticCurveTo(fsx+3,-262,fsx-2,-188-((fs*17)%24)); ctx.stroke(); }
+    for (var rb=0;rb<34;rb++){
+      var rbx=-66+((rb*61)%132), rby=-206+((rb*37)%22), rbr=3+((rb*7)%8);
+      ctx.fillStyle=rb%3?"rgba(122,66,32,0.42)":"rgba(84,44,24,0.5)";
+      ctx.beginPath(); ctx.ellipse(rbx,rby,rbr,rbr*0.55,0.2,0,Math.PI*2); ctx.fill();
+    }
+    // Warm sun edge down the right side of the plate, as on the cover.
+    var plateSun=ctx.createLinearGradient(34,0,70,0);
+    plateSun.addColorStop(0,"rgba(255,170,90,0)"); plateSun.addColorStop(1,"rgba(255,170,90,0.34)");
+    ctx.fillStyle=plateSun; ctx.fillRect(34,-330,36,150);
     // Neck + collar + steel gorget (31 Dec, moelzy): helmet no longer floats —
     // a real neck and coat collar connect it down into the armour/shoulders.
     var neckG = ctx.createLinearGradient(-36,0,36,0);
@@ -3679,7 +3705,16 @@
       ctx.beginPath(); ctx.arc(sp*78,-330,4,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(sp*104,-316,4,0,Math.PI*2); ctx.fill();
       ctx.strokeStyle = "rgba(230,236,244,0.6)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sp*70,-336); ctx.lineTo(sp*96,-324); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(sp*70,-336); ctx.lineTo(sp*96,-324); ctx.stroke();
+      // Hammer pits + rust speckle on the shoulder plate (31 Dec).
+      for (var spp=0;spp<18;spp++){
+        var spx=sp*92+(((spp*41)%72)-36), spy=-322+(((spp*29)%40)-20);
+        var sdx=(spx-sp*92)/37, sdy=(spy+322)/23; if (sdx*sdx+sdy*sdy>1) continue;
+        ctx.fillStyle=spp%5===0?"rgba(122,66,32,0.5)":"rgba(12,12,14,0.32)";
+        ctx.beginPath(); ctx.ellipse(spx,spy,2.4,1.5,0.4,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="rgba(225,230,238,0.18)";
+        ctx.beginPath(); ctx.ellipse(spx-1,spy-1.6,1.7,0.8,0.4,0,Math.PI*2); ctx.fill();
+      } }
     // Coat patch + torn hem notches.
     ctx.fillStyle = "#4a3a2c"; ctx.fillRect(-104,-96,44,38);
     ctx.strokeStyle = "rgba(220,190,150,0.7)"; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
@@ -3708,6 +3743,35 @@
     ctx.beginPath(); ctx.arc(-26,-448,11,0,Math.PI*2); ctx.stroke();
     ctx.fillStyle = "rgba(122,66,32,0.5)";
     ctx.fillRect(-52,-384,7,26); ctx.fillRect(30,-384,6,20); ctx.fillRect(52,-384,5,30);
+    // Hammered iron on the helmet too (31 Dec): smoky wash, hammer pits with
+    // pale lips, forge streaks and rust blooms along the rim — matching the
+    // dark weathered bucket on the cover picture. Slits stay clear of pits
+    // only by chance of position; redrawn dark below so they read clean.
+    ctx.fillStyle="rgba(22,19,17,0.22)"; ctx.fillRect(-62,-472,124,92);
+    for (var hh=0;hh<75;hh++){
+      var hhx=-60+((hh*67)%120), hhy=-500+((hh*89)%116);
+      if (hhy < -468 - (1-(hhx/62)*(hhx/62))*24) continue; // stay inside the dome curve
+      var hhr=4+((hh*13)%7);
+      ctx.fillStyle="rgba(10,10,12,0.17)";
+      ctx.beginPath(); ctx.ellipse(hhx,hhy,hhr,hhr*0.62,0.4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="rgba(228,232,240,0.10)";
+      ctx.beginPath(); ctx.ellipse(hhx-hhr*0.3,hhy-hhr*0.55,hhr*0.7,hhr*0.3,0.4,0,Math.PI*2); ctx.fill();
+    }
+    ctx.lineCap="round";
+    for (var hf=0;hf<20;hf++){ var hfx=-56+((hf*47)%112);
+      ctx.strokeStyle=hf%3?"rgba(28,26,28,0.30)":"rgba(146,86,48,0.32)"; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.moveTo(hfx,-466+((hf*23)%30));
+      ctx.quadraticCurveTo(hfx+2,-424,hfx-2,-386-((hf*11)%14)); ctx.stroke(); }
+    for (var hb=0;hb<24;hb++){
+      var hbx=-58+((hb*59)%116), hby=-398+((hb*31)%16), hbr=2.5+((hb*7)%6);
+      ctx.fillStyle=hb%3?"rgba(122,66,32,0.45)":"rgba(80,42,22,0.52)";
+      ctx.beginPath(); ctx.ellipse(hbx,hby,hbr,hbr*0.55,0.2,0,Math.PI*2); ctx.fill();
+    }
+    // Vent slits and rim rivets back on top, crisp against the texture.
+    ctx.fillStyle = "#0b0b0e"; ctx.fillRect(-40, -452, 80, 5); ctx.fillRect(-40, -430, 80, 8);
+    ctx.fillStyle = "rgba(255,190,120,0.35)"; ctx.fillRect(-40, -424, 80, 2);
+    ctx.fillStyle = "#d6dae2";
+    for (var hr2=0; hr2<5; hr2++){ ctx.beginPath(); ctx.arc(-48 + hr2*24, -386, 3.4, 0, Math.PI*2); ctx.fill(); }
     // Right arm forward, holding the revolver — fully detailed:
     // long octagonal barrel, front sight, muzzle ring, fluted cylinder
     // with six chambers, frame, hammer, trigger + guard, wooden grip
