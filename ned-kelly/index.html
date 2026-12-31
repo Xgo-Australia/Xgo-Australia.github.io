@@ -438,6 +438,48 @@
     .pic-hero{height:150px}
     .ps-tile{min-height:118px}.ps-tile.featured{min-height:128px}
   }
+
+  /* Compact key-point settings (moelzy, 1 Jan 2027): no big white/pink boxes,
+     label left, short value right, tap to change, key-point detail underneath. */
+  nav{gap:6px;padding:7px 8px;background:rgba(6,10,24,.92)}
+  nav button{min-height:38px;font-size:13.5px;font-weight:bold;padding:6px 11px;border-radius:999px;background:#16223f;color:#dbe7ff;border:1px solid rgba(255,255,255,.22)}
+  nav button.active{background:#ffcd00;color:#111}
+  header{padding:9px 12px} header h1{font-size:19px;letter-spacing:1px} .badge{font-size:11.5px;padding:3px 8px}
+  main{padding:10px}
+  #page-menu .card,#page-menu details.card{background:linear-gradient(180deg,rgba(5,10,24,.86),rgba(5,10,24,.95));border:1px solid rgba(255,255,255,.16);
+    border-radius:16px;padding:12px 13px;margin:10px auto;max-width:720px;font-size:13.5px;line-height:1.45;color:#eaf6ff;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+  #page-menu .card h2{font-size:17px;margin:0 0 6px;color:#fff;letter-spacing:.4px}
+  #page-menu .card p{margin:6px 0;font-size:13.5px}
+  #page-menu .card summary{font-size:14.5px;font-weight:bold;cursor:pointer;padding:4px 0;color:#fff}
+  #page-menu .hint{background:rgba(255,205,0,.1);border-left:3px solid #ffcd00;padding:7px 9px;font-size:12.5px;margin:8px 0}
+  #page-menu .btn,main .btn{min-height:40px;font-size:14px;font-weight:bold;padding:7px 13px;border-radius:10px;background:#16223f;color:#fff;border:1px solid rgba(255,255,255,.3)}
+  #page-menu .btn.gold,main .btn.gold{background:linear-gradient(180deg,#ffe066,#ffcd00 55%,#e6a800);color:#111;border-color:#fff}
+  /* No big white boxes anywhere: every dropdown/input is a compact dark value */
+  select,input[type=text],input:not([type]){min-height:38px;font-size:13.5px;font-weight:bold;padding:6px 24px 6px 10px;
+    border-radius:10px;border:1px solid rgba(255,255,255,.32);background:#101a33;color:#fff;width:100%}
+  select option{background:#fff;color:#111;font-weight:normal}
+  label{font-size:13.5px}
+  /* Key-point list rows inside Settings (replaces boxed rows) */
+  #settingsCard .set-row{background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.13);border-radius:0;padding:8px 2px;margin:0}
+  #settingsCard .set-group>h3{margin-top:4px}
+  #settingsCard .set-detail::before{content:"• ";color:#ffcd00;font-weight:bold}
+  #settingsCard select,#settingsCard input#playerName{background:rgba(16,26,51,.92)}
+  /* Brain Interface + Daily challenges live inside Settings as key-point groups */
+  #bciCard,#dailyCard{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;max-width:none!important}
+  #bciCard h2,#dailyCard h2{display:none}
+  #bciCard .bci-keys,#dailyCard .bci-keys{margin:0;padding:0;list-style:none}
+  #bciCard .bci-keys li,#dailyCard .bci-keys li{font-size:12.5px;color:#cfe0ff;padding:2px 0 2px 14px;position:relative;line-height:1.4}
+  #bciCard .bci-keys li::before,#dailyCard .bci-keys li::before{content:"•";position:absolute;left:2px;color:#ffcd00;font-weight:bold}
+  #bciCard .row{gap:6px;margin-top:8px!important}
+  #bciCard .btn{flex:1 1 30%;min-width:0;min-height:38px;font-size:12.5px;padding:6px 8px;white-space:normal;line-height:1.25}
+  #bciStatus{font-size:12px}
+  #dailyList{margin:4px 0;padding:0;list-style:none}
+  #dailyList li{font-size:13px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.12);color:#eaf6ff}
+  #dailyList li::before{content:"• ";color:#ffcd00;font-weight:bold}
+  #updateBar{max-width:720px;margin:10px auto;padding:9px 12px;border-radius:13px;font-size:13.5px}
+  #updateBar .season-update-btn{min-height:38px;font-size:13.5px;padding:7px 14px}
+  .setting-card{font-size:12.5px;padding:9px 12px}
+  @media (max-width:640px){nav button{min-height:36px} #bciCard .btn{flex-basis:31%}}
 </style>
 </head>
 <body>
@@ -537,22 +579,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <p>Update found — v100.0 is here. (Version #: 100.0)</p>
       <button class="season-update-btn" id="updateNowBtn">UPDATE NOW</button>
     </div>
-    <div class="card" id="dailyCard"><h2>Daily challenges — today</h2>
-      <p>New challenges every day. Complete them in-game for bonus Outback Coins — in-game only, no real money.</p>
-      <ul id="dailyList"><li>Loading daily challenges…</li></ul>
-      <p class="hint" id="dailyNote">Play a game to track today&apos;s challenges.</p>
-    </div>
-    <div class="card" id="bciCard"><h2>Brain Interface — input your way</h2>
-      <p>Play with keyboard, touch, voice, dwell aiming, a single switch — or a simulated brain interface for testing. <strong>No real brain-signal decoder, no Neuralink, no mind-reading, no medical BCI is in this game.</strong> Bluetooth / Serial below are hooks for a future device only — a real BCI would need an approved medical device, clinical approval and your consent. See <strong>BRAIN_INTERFACE.md</strong>.</p>
-      <label for="bciModeSelect">Brain Interface input mode</label>
-      <select id="bciModeSelect"><option value="off" selected>Off — keyboard + touch (default)</option><option value="simulated">Simulated BCI — focus + dwell to aim, hold to fire</option><option value="voice">Voice commands — say "fire", "reload", "forward"</option><option value="dwell">Dwell aim — stare at a target to fire</option><option value="switch">Single-switch — one button cycles the controls</option></select>
-      <div class="row" style="margin-top:10px">
-        <button class="btn" id="bciVoiceBtn">Start voice commands</button>
-        <button class="btn" id="bciBtBtn">Connect Bluetooth BCI (hook)</button>
-        <button class="btn" id="bciSerialBtn">Connect Serial BCI (hook)</button>
-      </div>
-      <p class="hint" id="bciStatus">Brain Interface: off. Simulated BCI, voice, dwell and single-switch all work today in this file — no device needed. Bluetooth / Serial hooks need a future device and your permission.</p>
-    </div>
     <details class="card" id="aboutDetails"><summary><strong>About this game — story, how to win &amp; what&apos;s new</strong> (tap to expand)</summary><h2>Future Killer — Neo-Outback City, 2077</h2>
       <p>It is 2077. Ned Kelly — reimagined as a futuristic outlaw hero in neon iron armour — patrols the Neo-Outback: red dust, gum trees, sunset skies and outback towns, with a neon sun on the horizon. Outback Ranger police roam the streets and shoot light bolts back at you. You are Ned, the future killer. Tag them with your Neon Blaster, watch your health and ammo, and play the story. Energy cores are bonus targets worth 10 points. No gore, no real weapons, no copied maps or characters. This is fiction — a futuristic reimagining, not history.</p>
       <p><strong>Story missions (5 now):</strong> 1. Reach the hideout &nbsp;|&nbsp; 2. Tag 10 Outback Ranger police &nbsp;|&nbsp; 3. Rescue the trapped local civilian &nbsp;|&nbsp; 4. Defend the hideout — tag the attacking wave &nbsp;|&nbsp; 5. Escape in the vehicle. Or pick <strong>Free Roam</strong> to explore the city, or <strong>Wave Arena</strong> for the original 5-wave game. <strong>Multiplayer:</strong> co-op against ranger waves with a friend — Create / Join a lobby from the Multiplayer page.</p>
@@ -608,6 +634,24 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="set-row set-toggle"><label>AI engine<span class="set-detail">Rangers patrol, chase, take cover; traffic and civilians.</span></label><input type="checkbox" id="aiToggle" checked></div>
       </div>
       </div>
+      <div class="set-group" id="dailyCard"><h3>Daily challenges</h3>
+      <ul class="bci-keys"><li>New challenges every day.</li><li>Complete them in-game for bonus Outback Coins — in-game only, no real money.</li></ul>
+      <ul id="dailyList"><li>Loading daily challenges…</li></ul>
+      <p class="hint" id="dailyNote">Play a game to track today&apos;s challenges.</p></div>
+      <div class="set-group" id="bciCard"><h3>Accessibility — Brain Interface</h3>
+      <ul class="bci-keys">
+        <li>Play your way: keyboard, touch, voice, dwell aim or a single switch.</li>
+        <li><strong>Simulated only</strong> — no real brain-signal decoder, mind-reading or medical BCI in this game.</li>
+        <li>Bluetooth / Serial are future hooks only — a real device would need approval and your consent.</li>
+      </ul>
+      <div class="set-row"><label>Input mode<span class="set-detail">Keyboard + touch (default).</span></label>
+      <select id="bciModeSelect" aria-label="Brain Interface input mode"><option value="off" selected data-detail="Keyboard + touch (default).">Off</option><option value="simulated" data-detail="Focus + dwell to aim, hold to fire — simulated, no device.">Simulated</option><option value="voice" data-detail="Say &quot;fire&quot;, &quot;reload&quot;, &quot;forward&quot;.">Voice</option><option value="dwell" data-detail="Stare at a target to fire.">Dwell aim</option><option value="switch" data-detail="One button cycles the controls.">Single switch</option></select></div>
+      <div class="row">
+        <button class="btn" id="bciVoiceBtn" type="button">Start voice</button>
+        <button class="btn" id="bciBtBtn" type="button">Bluetooth (hook)</button>
+        <button class="btn" id="bciSerialBtn" type="button">Serial (hook)</button>
+      </div>
+      <p class="hint" id="bciStatus">Brain Interface: off. Simulated, voice, dwell and single-switch work today — no device needed.</p></div>
       <p class="set-note">Tip: drag on the game screen to look, tap FIRE to shoot, hold DASH to sprint, press R to reload. If the game ever feels laggy, set Graphics quality to Auto or High.</p>
     </div>
     <details class="card"><summary><strong>How to win &amp; the story</strong> (tap to expand)</summary><h2>How to win</h2>
@@ -5206,5 +5250,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 })();
 </script>
 <!-- ned-kelly-settings-picture-cards-20270101-0046 -->
+<!-- ned-kelly-compact-keypoints-20270101-0052 -->
 </body>
 </html>
