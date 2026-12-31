@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-oilskin-coat-20270101-0015 -->
+<!-- ned-kelly-corrugated-iron-20270101-0025 -->
+<!-- ned-kelly-dirt-ground-20270101-0035 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -3212,8 +3213,79 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       for (var fb=0; fb<9; fb++){ var fx = fb*W/8; ctx.beginPath(); ctx.moveTo(W/2+(fx-W/2)*0.25,H/2); ctx.lineTo(fx,H); ctx.stroke(); }
       ctx.fillStyle = "rgba(255,190,110,0.10)"; ctx.fillRect(0,0,W,H);
     }
-    ctx.strokeStyle = "rgba(255,205,0,0.25)"; ctx.lineWidth = 1;
-    for (var fy = 0; fy < 5; fy++){ var yy = H/2 + (fy + 1) * (H/2) / 6; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+    // Realistic red-dirt ground (1 Jan): the town street is packed earth
+    // like the cover picture, not a flat gradient with arcade lines —
+    // perspective wheel ruts converging to the horizon, dust patches,
+    // scattered stones with sunlit tops, dry grass tufts at the edges
+    // and a warm sun wash. Deterministic hashes, so nothing flickers.
+    if (!_inside && !_beach) {
+      var _hz = H/2, _vpX = W/2 - Math.sin(state.angle)*W*0.06;
+      // Wheel ruts: two dark worn tracks + pale raised centre ridge.
+      for (var _rt=0; _rt<2; _rt++){
+        var _off = (_rt? 1 : -1) * W*0.085;
+        ctx.fillStyle = "rgba(46,28,16,0.34)";
+        ctx.beginPath();
+        ctx.moveTo(_vpX + _off*0.06 - 3, _hz);
+        ctx.lineTo(_vpX + _off*0.06 + 3, _hz);
+        ctx.lineTo(W/2 + _off + W*0.030, H);
+        ctx.lineTo(W/2 + _off - W*0.030, H);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(30,18,10,0.30)";
+        ctx.beginPath();
+        ctx.moveTo(_vpX + _off*0.06 - 1.5, _hz);
+        ctx.lineTo(_vpX + _off*0.06 + 1.5, _hz);
+        ctx.lineTo(W/2 + _off + W*0.013, H);
+        ctx.lineTo(W/2 + _off - W*0.013, H);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(214,164,106,0.13)";
+      ctx.beginPath();
+      ctx.moveTo(_vpX - 4, _hz); ctx.lineTo(_vpX + 4, _hz);
+      ctx.lineTo(W/2 + W*0.045, H); ctx.lineTo(W/2 - W*0.045, H);
+      ctx.closePath(); ctx.fill();
+      // Dust patches + darker damp-earth blotches in perspective rows.
+      for (var _dp=0; _dp<46; _dp++){
+        var _drow = ((_dp*37)%100)/100, _dy = _hz + Math.pow(_drow,1.7)*(H/2);
+        var _dsc = 0.15 + _drow*1.15;
+        var _dx = (((_dp*173)%100)/100)*W;
+        ctx.fillStyle = _dp%3===0 ? "rgba(58,36,20,0.20)" : "rgba(226,176,116,0.13)";
+        ctx.beginPath();
+        ctx.ellipse(_dx, _dy, (26+((_dp*29)%40))*_dsc, (4+((_dp*13)%6))*_dsc, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+      // Scattered stones: dark body, sunlit top edge, tiny shadow.
+      for (var _st2=0; _st2<90; _st2++){
+        var _srow = ((_st2*53)%100)/100, _sy2 = _hz + Math.pow(_srow,1.6)*(H/2);
+        var _ssc = 0.25 + _srow*1.5, _sx2 = (((_st2*211)%100)/100)*W;
+        var _sw = (3+((_st2*17)%6))*_ssc, _sh2 = _sw*0.55;
+        ctx.fillStyle = "rgba(24,14,8,0.35)";
+        ctx.beginPath(); ctx.ellipse(_sx2+_sw*0.25, _sy2+_sh2*0.4, _sw*0.7, _sh2*0.4, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = _st2%4===0 ? "rgba(150,128,104,0.9)" : "rgba(112,88,66,0.9)";
+        ctx.beginPath(); ctx.ellipse(_sx2, _sy2, _sw*0.6, _sh2*0.6, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "rgba(255,214,168,0.55)";
+        ctx.beginPath(); ctx.ellipse(_sx2-_sw*0.12, _sy2-_sh2*0.38, _sw*0.34, _sh2*0.22, -0.3, 0, Math.PI*2); ctx.fill();
+      }
+      // Dry grass tufts near the street edges: thin straw blades.
+      ctx.lineCap = "round";
+      for (var _gt=0; _gt<34; _gt++){
+        var _grow = ((_gt*41)%100)/100, _gy2 = _hz + Math.pow(_grow,1.55)*(H/2);
+        var _gsc = 0.3 + _grow*1.4;
+        var _gx2 = (_gt%2 ? 0.86+((_gt*23)%12)/100 : 0.02+((_gt*29)%12)/100)*W;
+        for (var _bl=0; _bl<6; _bl++){
+          var _lean = ((_bl*37+_gt*11)%21-10)/10;
+          ctx.strokeStyle = _bl%3===0 ? "rgba(196,164,92,0.85)" : "rgba(150,124,66,0.8)";
+          ctx.lineWidth = Math.max(1, 1.6*_gsc);
+          ctx.beginPath(); ctx.moveTo(_gx2, _gy2);
+          ctx.quadraticCurveTo(_gx2+_lean*7*_gsc, _gy2-9*_gsc, _gx2+_lean*13*_gsc, _gy2-14*_gsc);
+          ctx.stroke();
+        }
+      }
+      // Warm low-sun wash across the near ground.
+      var _gw = ctx.createLinearGradient(0,_hz,0,H);
+      _gw.addColorStop(0,"rgba(255,170,90,0)");
+      _gw.addColorStop(1,"rgba(255,150,70,0.10)");
+      ctx.fillStyle = _gw; ctx.fillRect(0,_hz,W,H/2);
+    }
     // Highest-level sky: layered clouds with lit tops and shaded undersides,
     // plus low sun rays. Drawn over the sky, under the walls.
     for (var cl=0; cl<5; cl++){
@@ -3408,6 +3480,63 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         if (_rust < 3) { ctx.fillStyle = "rgba(122,66,32,0.45)"; ctx.fillRect(x, _wt2 - wallH*0.038, rayStep, wallH*0.032); }
         ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
         ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
+      }
+      // Weathered corrugated iron (1 Jan): building walls are real iron
+      // sheets like the cover shed, not flat stripes — per-sheet tone,
+      // vertical sheet seams with a sunlit lip, a horizontal lap seam,
+      // screw heads in rows, rust streaks bleeding down from the screws,
+      // faded paint patches and red-dust grime caked at the base.
+      // Deterministic hashes per sheet, so nothing flickers frame to frame.
+      if ((hitCell==="B"||hitCell==="W") && !_inside) {
+        var _sheet = Math.floor(wallX*4), _sf = (wallX*4) % 1;
+        var _sh = Math.abs(gx*67+gy*131+_sheet*47) % 10;
+        if (_sh < 3) { ctx.fillStyle = "rgba(255,186,124,0.10)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_sh > 7) { ctx.fillStyle = "rgba(18,22,34,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Faded paint patch on some sheets (soft-edged block of old colour).
+        if (_sh === 4 || _sh === 8) {
+          var _py = _wt2 + wallH*(0.14 + (_sh===4?0:0.34));
+          ctx.fillStyle = _sh===4 ? "rgba(122,84,58,0.20)" : "rgba(84,96,104,0.20)";
+          ctx.fillRect(x,_py,rayStep,wallH*0.30);
+          ctx.fillStyle = "rgba(255,214,170,0.08)";
+          ctx.fillRect(x,_py,rayStep,3);
+        }
+        // Corrugation ridge highlight / valley shade over the base stripes.
+        var _cp = (wallX*22) % 1;
+        if (_cp > 0.44 && _cp < 0.56) { ctx.fillStyle = "rgba(255,222,182,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_cp > 0.90) { ctx.fillStyle = "rgba(10,10,16,0.22)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Vertical sheet seam: dark gap with a bright lip on the sun side.
+        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,0.55)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_sf < 0.075) { ctx.fillStyle = "rgba(255,220,178,0.20)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Horizontal lap seam where the upper sheet overlaps the lower.
+        ctx.fillStyle = "rgba(18,12,8,0.42)"; ctx.fillRect(x,_wt2+wallH*0.465,rayStep,Math.max(2,wallH*0.012));
+        ctx.fillStyle = "rgba(255,216,172,0.16)"; ctx.fillRect(x,_wt2+wallH*0.477,rayStep,2);
+        ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fillRect(x,_wt2+wallH*0.44,rayStep,wallH*0.025);
+        // Screw heads in rows + rust bleeding down from some of them.
+        var _screwCol = (_sf > 0.20 && _sf < 0.27) || (_sf > 0.70 && _sf < 0.77);
+        if (_screwCol) {
+          var _rows = [0.10,0.30,0.50,0.68,0.88];
+          for (var _ri=0; _ri<_rows.length; _ri++) {
+            var _sy = _wt2 + wallH*_rows[_ri];
+            ctx.fillStyle = "rgba(24,20,18,0.85)";
+            ctx.fillRect(x,_sy,rayStep,Math.max(3,wallH*0.014));
+            ctx.fillStyle = "rgba(235,225,210,0.55)";
+            ctx.fillRect(x,_sy,rayStep,1.6);
+            var _rh = Math.abs(gx*31+gy*57+_sheet*19+_ri*23+(_sf>0.5?7:0)) % 10;
+            if (_rh < 5) {
+              ctx.fillStyle = "rgba(128,64,30,0.42)"; ctx.fillRect(x,_sy+wallH*0.016,rayStep,wallH*0.055);
+              ctx.fillStyle = "rgba(128,64,30,0.22)"; ctx.fillRect(x,_sy+wallH*0.071,rayStep,wallH*0.06);
+              ctx.fillStyle = "rgba(110,54,26,0.10)"; ctx.fillRect(x,_sy+wallH*0.131,rayStep,wallH*0.07);
+            }
+          }
+        }
+        // Rust bloom near the base + red dust splash, heavier in the valleys.
+        var _bh = Math.abs(gx*83+gy*37+_sheet*29) % 10;
+        if (_bh < 4) {
+          ctx.fillStyle = "rgba(122,60,28,0.30)"; ctx.fillRect(x,_wt2+wallH*0.90,rayStep,wallH*0.10);
+          ctx.fillStyle = "rgba(96,46,22,0.34)"; ctx.fillRect(x,_wt2+wallH*0.955,rayStep,wallH*0.045);
+        }
+        ctx.fillStyle = "rgba(150,84,44,0.16)"; ctx.fillRect(x,_wt2+wallH*0.86,rayStep,wallH*0.14);
+        if (_cp > 0.90) { ctx.fillStyle = "rgba(70,38,20,0.28)"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
       }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
@@ -4965,6 +5094,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   document.getElementById("frontMode").addEventListener("change",function(){var m=document.getElementById("modeSelect"); if(m){m.value=this.value; m.dispatchEvent(new Event("change",{bubbles:true}));}});
 })();
 </script>
+<!-- ned-kelly-movement-dash-20270101-0033 -->
+<!-- ned-kelly-bush-map-20270101-0034 -->
+<!-- ned-kelly-rocks-walls-20270101-0041 -->
 <!-- ned-kelly-front-realistic-20270101-0042 -->
 </body>
 </html>
