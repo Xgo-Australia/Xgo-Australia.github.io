@@ -7,7 +7,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
-<!-- ned-kelly-realistic-20261231-1448 -->
+<!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
+<!-- ned-kelly-realistic-20261231-1535 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -316,6 +317,8 @@
     <label><input type="checkbox" id="frontSound" checked style="width:auto"> Sound on</label>
     <label for="frontDifficulty">Difficulty</label>
     <select id="frontDifficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
+    <label for="frontMap">Map</label>
+    <select id="frontMap"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean, pier, beach huts</option></select>
     <label for="frontMode">Game mode</label>
     <select id="frontMode"><option value="story" selected>Story — 5 missions</option><option value="freeroam">Free Roam</option><option value="waves">Wave Arena</option></select>
     <button class="front-btn" id="frontOptionsBack" type="button" style="margin-top:14px;width:100%">&#8592; Back</button>
@@ -325,6 +328,8 @@
     <ol style="margin:0;padding-left:22px">
       <li>Reach the hideout</li><li>Tag 10 robot outlaws</li><li>Rescue the trapped civilian robot</li><li>Defend the hideout</li><li>Escape in the vehicle</li>
     </ol>
+    <label for="frontMissionMap">Map</label>
+    <select id="frontMissionMap"><option value="town" selected>Outback Town</option><option value="beach">Beach — new map</option></select>
     <button class="front-btn" id="frontMissionsStart" type="button" style="margin-top:14px;width:100%">&#9654; Start Play — Story</button>
     <button class="front-btn" id="frontMissionsBack" type="button" style="margin-top:9px;width:100%">&#8592; Back</button>
   </div>
@@ -428,6 +433,8 @@
     <div class="card" id="settingsCard"><h2>Choose difficulty</h2>
       <label for="difficultySelect">Difficulty</label>
       <select id="difficultySelect"><option value="easy">Easy — robot outlaws slow, 8 damage, 5 lives</option><option value="normal" selected>Normal — robot outlaws medium, 10 damage, 3 lives</option><option value="hard">Hard — robot outlaws fast, 14 damage, 2 lives</option></select>
+      <label for="mapSelect">Map</label>
+      <select id="mapSelect"><option value="town" selected>Outback Town — solid buildings, enter through doors</option><option value="beach">Beach — sand, ocean waves, pier, lifeguard tower, beach huts</option></select>
       <label for="modeSelect">Game mode</label>
       <select id="modeSelect"><option value="story" selected>Story — 3 missions (like a campaign)</option><option value="freeroam">Free Roam — explore the city, no timer</option><option value="waves">Wave Arena — original 5-wave game</option></select>
       <label for="timeSelect">Time of day</label>
@@ -771,7 +778,7 @@
     score:0, hits:0, shots:0, timeLeft:60, wave:1, health:100, lives:3, ammo:MAG, reloading:false, weapon:0, weaponAmmo:[12,6,15,30,60,0,0], unlocked:[true,true,true,true,true,false,false], thirdPerson:true, aimAssist:true, aimAssistStrength:0.6, music:false, musicTimer:null, minimap:true, hudSize:"small", graphicsQuality:"auto", pickupRespawns:[], lastFireAt:0, holdingFire:false,
     angle:0, px:2.5, py:2.5, keys:{}, enemies:[], bonuses:[], markers:[], gameNo:0, best:0, bestWave:0,
     history:[], timer:null, lastX:0, dragging:false, lastEnemyShot:0, sound:true, flash:0,
-    mode:"story", mission:0, missionTags:0, alert:0, wanted:0, inVehicle:false, ambience:"outback", muzzle:0,
+    mode:"story", mapId:"town", mission:0, missionTags:0, alert:0, wanted:0, inVehicle:false, ambience:"outback", muzzle:0,
     recoil:0, reloadStart:0, stepDist:0, lastEngine:0, trees:[],
     vehicle:{ x:VEHICLE_SPOT.x, y:VEHICLE_SPOT.y }, vehicle2:{ x:VEHICLE2_SPOT.x, y:VEHICLE2_SPOT.y }, vehicleActive:null, lastSpawn:0,
     traffic:[], civilians:[], aiOn:true, aiMode:"Patrol", lastShotAt:0,
@@ -785,36 +792,69 @@
     sensitivity:1, volume:0.8, invertLook:false, rain:false, rainDrops:[], moveVel:{x:0,y:0}, lookVel:0,
     bci:{ mode:"off", focus:0, dwellMs:0, scanIdx:0, scanTimer:null, voiceOn:false, rec:null },
     coins:0, rankProgress:1, owned:[], passOwned:[], cryptoCoins:[], cryptoTotal:0, cryptoCollected:0, level:1, streak:0, bestStreak:0, bestCrypto:0, dailyDone:{}, dailyProgress:{ tags:0, crypto:0, wave:0 } };
-  var MAP = [
-    "############################",
-    "#..........................#",
-    "#...##......##......##.....#",
-    "#..........................#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#...##......#.......##.....#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#...##......##......##.....#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#..........................#",
-    "#....#......##......##.....#",
-    "############################"
-  ];
+
+  // ===== Maps (31 Dec 2026): solid enterable buildings + beach map =====
+  // Cell legend: # fence/boundary, B building wall (solid, opaque),
+  // W window wall (solid), D open doorway (walk through), i interior floor,
+  // . ground/sand, , dune grass, s wet sand, ~ ocean (cannot walk in),
+  // P pier planks (walkable), R rocks (solid, low).
+  var TOWN_MAP = ["############################", "#..........................#", "#....BBWBWB....BBBBBB.BBWBB#", "#....BiiiiB....BiiiiB.BiiiB#", "#....DiiiiW.#..WiiiiB.DiiiW#", "#....BiiiiB.#..BiiiiB.BiiiB#", "#....BBBBBB....BWDBWB.BBBBB#", "#..........................#", "#..........................#", "#............#.............#", "#.......................#..#", "#...BBWBBB......BBWBBB..#..#", "#...BiiiiB......BiiiiB.....#", "#...WiiiiD......DiiiiW.....#", "#...BiiiiB......BiiiiB.....#", "#...BBBBBB......BBBBBB.....#", "#..........................#", "#..........................#", "#..........##...........#..#", "#..........................#", "#...BBDBB.......BBDBWB.....#", "#...BiiiB.......BiiiiB.....#", "#...BiiiW.......BiiiiW.....#", "#...BiiiB.......BiiiiB.....#", "#...BWBBB.......BBBBBB.....#", "#..........................#", "#..........................#", "############################"];
+  var BEACH_MAP = ["############################", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "#,..BBWBB...BBBBBB..s~~~~~~#", "#...WiiiD...BiiiiB.Rs~~~~~~#", "#...BiiiB...BiiiiB.Rs~~~~~~#", "#.,.BBBBB...BWDBWB..R~~~~~~#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#.........R....BBWBBs~~~~~~#", "#.,............DiiiWs~~~~~~#", "#,.............BiiiBs~~~~~~#", "#..............BBBBBs~~~~~~#", "#..................PPPPPPPP#", "#.,................PPPPPPPP#", "#,..................s~~~~~~#", "#.........R.........s~~~~~~#", "#..................Rs~~~~~~#", "#.,.BBWBB...........R~~~~~~#", "#,..WiiiD...BBDBWB..s~~~~~~#", "#...BiiiB...BiiiiB..s~~~~~~#", "#...BBBBB...BiiiiW..s~~~~~~#", "#.,.........BiiiiB..s~~~~~~#", "#,..........BBBBBB..s~~~~~~#", "#..................Rs~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "############################"];
+  var MAP_DEFS = {
+    town: { id:"town", name:"Outback Town", grid:TOWN_MAP, spawn:{x:2.5,y:2.5,angle:0},
+      hideout:{x:24.5,y:4.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:25.5},
+      vehicle:{x:13.5,y:13.5}, vehicle2:{x:23.5,y:13.5},
+      route:[{x:2.5,y:8.5},{x:13.5,y:8.5},{x:13.5,y:18.5},{x:2.5,y:18.5}],
+      route2:[{x:13.5,y:8.5},{x:24.5,y:8.5},{x:24.5,y:18.5},{x:13.5,y:18.5}],
+      buildings:[
+        {sign:"PUB", colour:"#6e3a22", x1:5,y1:2,x2:10,y2:6, door:{x:5,y:4}, out:{x:4.4,y:4.5}},
+        {sign:"SHOP", colour:"#8a6d3b", x1:15,y1:2,x2:20,y2:6, door:{x:17,y:6}, out:{x:17.5,y:7.4}},
+        {sign:"HIDEOUT", colour:"#4a5d3a", x1:22,y1:2,x2:26,y2:6, door:{x:22,y:4}, out:{x:21.4,y:4.5}},
+        {sign:"GARAGE", colour:"#4a6a8a", x1:4,y1:11,x2:9,y2:15, door:{x:9,y:13}, out:{x:10.4,y:13.5}},
+        {sign:"HOUSE", colour:"#b2542c", x1:16,y1:11,x2:21,y2:15, door:{x:16,y:13}, out:{x:15.4,y:13.5}},
+        {sign:"SHED", colour:"#7a7a7a", x1:4,y1:20,x2:8,y2:24, door:{x:6,y:20}, out:{x:6.5,y:19.4}},
+        {sign:"BAKERY", colour:"#a06a42", x1:16,y1:20,x2:21,y2:24, door:{x:18,y:20}, out:{x:18.5,y:19.4}}
+      ] },
+    beach: { id:"beach", name:"Beach", grid:BEACH_MAP, spawn:{x:2.5,y:13.5,angle:0},
+      hideout:{x:17.5,y:10.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:13.5},
+      vehicle:{x:3.5,y:9.5}, vehicle2:{x:3.5,y:16.5},
+      route:[{x:2.5,y:8.5},{x:10.5,y:8.5},{x:10.5,y:16.5},{x:2.5,y:16.5}],
+      route2:[{x:10.5,y:8.5},{x:18.5,y:8.5},{x:18.5,y:16.5},{x:10.5,y:16.5}],
+      buildings:[
+        {sign:"BEACH HUT", colour:"#c9a86a", x1:4,y1:3,x2:8,y2:6, door:{x:8,y:4}, out:{x:9.4,y:4.5}},
+        {sign:"SURF SHOP", colour:"#2e7d8a", x1:12,y1:3,x2:17,y2:6, door:{x:14,y:6}, out:{x:14.5,y:7.4}},
+        {sign:"LIFEGUARD", colour:"#c62828", x1:15,y1:9,x2:19,y2:12, door:{x:15,y:10}, out:{x:14.4,y:10.5}},
+        {sign:"BEACH HUT", colour:"#b98d5a", x1:4,y1:18,x2:8,y2:21, door:{x:8,y:19}, out:{x:9.4,y:19.5}},
+        {sign:"CAFE", colour:"#7a5a8a", x1:12,y1:19,x2:17,y2:23, door:{x:14,y:19}, out:{x:14.5,y:18.4}}
+      ] }
+  };
+  var MAP = TOWN_MAP;
+  function mapDef(){ return MAP_DEFS[state.mapId] || MAP_DEFS.town; }
+  function cellAt(x,y){
+    var gx=Math.floor(x), gy=Math.floor(y);
+    if (gy<0||gy>=MAP.length||gx<0||gx>=MAP[0].length) return "#";
+    return MAP[gy][gx];
+  }
+  function buildingAt(gx,gy){
+    var bs=mapDef().buildings;
+    for (var i=0;i<bs.length;i++){ var b=bs[i];
+      if (gx>=b.x1&&gx<=b.x2&&gy>=b.y1&&gy<=b.y2) return b; }
+    return null;
+  }
+  function playerInside(){
+    var c=cellAt(state.px,state.py); return c==="i"||c==="D";
+  }
+  function setMap(id){
+    if (!MAP_DEFS[id]) id="town";
+    state.mapId=id; MAP=MAP_DEFS[id].grid;
+    var d=MAP_DEFS[id];
+    HIDEOUT={x:d.hideout.x,y:d.hideout.y}; ESCAPE={x:d.escape.x,y:d.escape.y};
+    RESCUE_SPOT={x:d.rescue.x,y:d.rescue.y};
+    VEHICLE_SPOT={x:d.vehicle.x,y:d.vehicle.y}; VEHICLE2_SPOT={x:d.vehicle2.x,y:d.vehicle2.y};
+    TRAFFIC_ROUTE=d.route; TRAFFIC_ROUTE2=d.route2;
+    state._gradCache=null; state._wallShade=null; state._miniDrawn=false;
+    return d;
+  }
   function $(id){ return document.getElementById(id); }
   /* Fix (Joel, 13 Dec): every game message goes through showGameMsg — a small toast at
      the top of the canvas that fades out after 4 seconds, never sitting over the gun. */
@@ -916,34 +956,64 @@
     if (name === "play" && !state.playing) { startGame(); }
     if (name === "score") { renderScores(); }
   }
+  // Solid for movement: fences, building/window walls, ocean, rocks.
+  // Doorways (D) and interiors (i) are walkable — enter through the door,
+  // go around every other wall. Buildings are never transparent.
   function isWall(x,y){
-    var gx = Math.floor(x), gy = Math.floor(y);
-    if (gy < 0 || gy >= MAP.length || gx < 0 || gx >= MAP[0].length) return true;
-    return MAP[gy][gx] === "#";
+    var c = cellAt(x,y);
+    return c==="#"||c==="B"||c==="W"||c==="~"||c==="R";
+  }
+  // Solid for sight/rays: only tall walls block the view (ocean/rocks don't).
+  function isRayWall(x,y){
+    var c = cellAt(x,y);
+    return c==="#"||c==="B"||c==="W";
+  }
+  // Player body radius: corners must all be clear, so you cannot clip
+  // through a wall corner — you really have to go around or use the door.
+  function canStand(x,y,r){
+    r = r || 0.22;
+    return !isWall(x-r,y-r)&&!isWall(x+r,y-r)&&!isWall(x-r,y+r)&&!isWall(x+r,y+r);
   }
   function randomOpen(){
     var x, y, tries = 0;
-    do { x = 1.5 + Math.random()*(MAP[0].length - 3); y = 1.5 + Math.random()*(MAP.length - 3); tries++; } while (isWall(x,y) && tries < 50);
+    do { x = 1.5 + Math.random()*(MAP[0].length - 3); y = 1.5 + Math.random()*(MAP.length - 3); tries++; }
+    while ((isWall(x,y) || cellAt(x,y)==="i" || cellAt(x,y)==="D") && tries < 80);
     return {x:x, y:y};
   }
   function spawnTrees(){
-    state.trees = []; state.rocks = []; state.buildings = [];
-    for (var i=0;i<28;i++){
+    state.trees = []; state.rocks = []; state.buildings = []; state.props = [];
+    var beach = state.mapId === "beach";
+    var treeCount = beach ? 16 : 28;
+    for (var i=0;i<treeCount;i++){
       var p = randomOpen();
-      var dx = p.x - 2.5, dy = p.y - 2.5;
+      var dx = p.x - state.px, dy = p.y - state.py;
       if (Math.sqrt(dx*dx+dy*dy) < 3) continue;
-      state.trees.push({ x:p.x, y:p.y, r:0.3, kind:"tree", colour:"#5a7d3a", h: 1.6 + Math.random()*0.9 });
+      state.trees.push({ x:p.x, y:p.y, r:0.3, kind: beach ? "palm" : "tree", colour:"#5a7d3a", h: 1.6 + Math.random()*0.9 });
     }
-    for (var r2=0;r2<18;r2++){ var rp = randomOpen(); state.rocks.push({ x:rp.x, y:rp.y, r:0.4, kind:"rock", colour:"#8d6e63", h: 0.8 + Math.random()*0.7 }); }
-    // v1.8.6 — outback buildings with real types: house / shop / pub / shed / garage.
-    var BTYPES = [
-      { btype:"house",  colour:"#b2542c", roof:"pitched", sign:"",       h:2.4 },
-      { btype:"shop",   colour:"#8a6d3b", roof:"flat",    sign:"SHOP",   h:2.2 },
-      { btype:"pub",    colour:"#6e3a22", roof:"pitched", sign:"PUB",    h:2.8 },
-      { btype:"shed",   colour:"#7a7a7a", roof:"pitched", sign:"",       h:1.8 },
-      { btype:"garage", colour:"#4a6a8a", roof:"flat",    sign:"GARAGE", h:2.0 }
-    ];
-    for (var b2=0;b2<10;b2++){ var bp = randomOpen(); var bt = BTYPES[b2 % BTYPES.length]; state.buildings.push({ x:bp.x, y:bp.y, r:0.5, kind:"building", colour:bt.colour, h: bt.h + Math.random()*0.6, btype:bt.btype, roof:bt.roof, sign:bt.sign, lit:(b2 % 3 !== 0) }); }
+    for (var r2=0;r2<(beach?10:18);r2++){ var rp = randomOpen(); state.rocks.push({ x:rp.x, y:rp.y, r:0.4, kind:"rock", colour: beach ? "#7d7468" : "#8d6e63", h: 0.8 + Math.random()*0.7 }); }
+    // Buildings are real grid walls (solid, opaque) with a door gap.
+    // state.buildings carries sign/door metadata only — no billboard bodies,
+    // so a building can never look transparent or be walked through.
+    var defs = mapDef().buildings;
+    for (var b2=0;b2<defs.length;b2++){ var bd = defs[b2];
+      state.buildings.push({ x:bd.out.x, y:bd.out.y, r:0.5, kind:"sign", sign:bd.sign, colour:bd.colour,
+        doorX:bd.door.x+0.5, doorY:bd.door.y+0.5, x1:bd.x1,y1:bd.y1,x2:bd.x2,y2:bd.y2 });
+      state.props.push({ x:bd.door.x+0.5, y:bd.door.y+0.5, r:0.4, kind:"doorframe", colour:"#3e2723" });
+      // Interior furniture so entering feels like a real room.
+      state.props.push({ x:bd.x1+1.5, y:bd.y1+1.5, r:0.35, kind:"table", colour:"#8d6e63" });
+      state.props.push({ x:bd.x2-0.5, y:bd.y2-0.5, r:0.35, kind:"barrel", colour:"#6d4c41" });
+    }
+    if (beach) {
+      // Pier posts, umbrellas, surfboards, beach grass tufts.
+      for (var px=20;px<=26;px+=2){ state.props.push({x:px+0.15,y:12.85,r:0.2,kind:"post",colour:"#5d4037"});
+        state.props.push({x:px+0.15,y:15.15,r:0.2,kind:"post",colour:"#5d4037"}); }
+      var umb=[[11.5,10.5],[18.5,16.5],[10.5,20.5],[18.5,7.5]];
+      for (var u=0;u<umb.length;u++) state.props.push({x:umb[u][0],y:umb[u][1],r:0.4,kind:"umbrella",colour:u%2?"#ff7043":"#26a69a"});
+      state.props.push({x:14.5,y:8.6,r:0.3,kind:"surfboard",colour:"#ffca28"});
+      state.props.push({x:18.6,y:13.2,r:0.3,kind:"surfboard",colour:"#42a5f5"});
+      for (var gg=0;gg<22;gg++){ var gp=randomOpen();
+        if (cellAt(gp.x,gp.y)===","||gp.x<6) state.props.push({x:gp.x,y:gp.y,r:0.25,kind:"grass",colour:"#7a8a4a"}); }
+    }
   }
   function spawnRobot(){
     var p = randomOpen(), d = diff();
@@ -1116,7 +1186,7 @@
   function hasLOS(ax, ay, bx, by){
     var dx = bx - ax, dy = by - ay, d = Math.sqrt(dx*dx + dy*dy);
     var steps = Math.max(1, Math.ceil(d / 0.25));
-    for (var i=1;i<steps;i++){ if (isWall(ax + dx*i/steps, ay + dy*i/steps)) return false; }
+    for (var i=1;i<steps;i++){ if (isRayWall(ax + dx*i/steps, ay + dy*i/steps)) return false; }
     return true;
   }
   function aiScale(){
@@ -1622,7 +1692,7 @@
     renderMissions();
     state.timeLeft = 420;
     $("missionNow").textContent = MISSIONS[0];
-    showGameMsg("Story (5 missions): reach the green hideout. Follow the mini-map — green is the hideout, teal is the rescue, gold is the vehicle, blue is the escape zone.");
+    showGameMsg("Story (5 missions) on the " + mapDef().name + " map: reach the green hideout. Buildings are solid — enter through the door. Follow the mini-map — green is the hideout, teal is the rescue, gold is the vehicle, blue is the escape zone.");
   }
   function startFreeRoam(){
     state.mission = 0; state.missionTags = 0; state.alert = 0; state.wanted = 0; state.inVehicle = false;
@@ -1634,7 +1704,7 @@
     setMarkers([{x:VEHICLE_SPOT.x,y:VEHICLE_SPOT.y,colour:"#ffcd00"},{x:VEHICLE2_SPOT.x,y:VEHICLE2_SPOT.y,colour:"#ff5252"}]);
     initAI(); spawnPickups();
     state.timeLeft = 9999;
-    $("missionNow").textContent = "Free Roam — explore Neon Outback City. No timer, no fail. Tag robot outlaws, drive the vehicle, watch your wanted level.";
+    $("missionNow").textContent = "Free Roam — explore the " + mapDef().name + " map. No timer, no fail. Buildings are solid: enter through doors, go around walls. Tag robot outlaws, drive the vehicle, watch your wanted level.";
     showGameMsg("Free Roam: explore the city. Press E near the gold vehicle to drive it.");
   }
   function renderMissions(){
@@ -1861,7 +1931,10 @@
     state.score = 0; state.hits = 0; state.shots = 0; state.downed = false; state.jumping = false; state.jumpT = 0; state.crouched = false;
     state.combo = 0; state.comboUntil = 0; state.pickups = []; state.pickupRespawns = []; state.unlocked = [true,true,true,true,true,false,false]; state.vehicleActive = null; state.hitmark = 0; state.shake = 0; state.moveVel = {x:0, y:0}; state.lookVel = 0; state.cryptoCoins = []; state.cryptoTotal = 0; state.cryptoCollected = 0; state.level = 1; state.streak = 0; state.dailyProgress = { tags:0, crypto:0, wave:0 };
     state.wave = 1; state.health = 100; state.lives = d.lives; state.weapon = 0; state.weaponAmmo = WEAPONS.map(function(w, wi){ return state.unlocked[wi] ? w.mag : 0; }); state.ammo = WEAPONS[0].mag; state.lastFireAt = 0; state.holdingFire = false; state.reloading = false;
-    state.px = 2.5; state.py = 2.5; state.angle = 0; state.markers = [];
+    var chosenMap = ($("mapSelect") && $("mapSelect").value) || state.mapId || "town";
+    var mdef = setMap(chosenMap);
+    state.px = mdef.spawn.x; state.py = mdef.spawn.y; state.angle = mdef.spawn.angle; state.markers = [];
+    state.traffic = []; state.civilians = [];
     state.squads = [];
     spawnTrees();
     state.mode = $("modeSelect") ? $("modeSelect").value : "story";
@@ -1957,7 +2030,7 @@
     // v1.8.6: hold FIRE to keep firing an automatic weapon (Machine Gun / LMG).
     if (state.holdingFire && curWeapon().auto) fire();
     if (state.timeMode === "cycle") { state.dayTime = (state.dayTime + 0.001) % 1; }
-    if (state.lookVel) { state.angle += state.lookVel; state.lookVel *= 0.55; if (Math.abs(state.lookVel) < 0.0005) state.lookVel = 0; }
+    if (state.lookVel) { state.angle += state.lookVel; state.lookVel *= 0.72; if (Math.abs(state.lookVel) < 0.0005) state.lookVel = 0; }
     if (state.aiming && state.aimAssist) applyAimAssist(0.08); // gentle pull while aiming
     checkPickups(); respawnPickups(); checkCryptoCoins(); checkDaily(); updateObjective();
     if (state.downed && Date.now() > state.downedUntil) { state.downed = false; var rb2 = $("reviveBtn"); if (rb2) rb2.style.display = "none"; loseLife(); return; }
@@ -1986,36 +2059,57 @@
     }
     updateHud();
   }
+  // Realistic human movement (31 Dec 2026, moelzy: left/right too quick).
+  // Logic tick = 100ms. Forward jog 0.085 cells/tick (0.85/s), strafe is a
+  // slower side-step 0.045/tick (0.45/s), back-pedal 0.05/tick; aiming or
+  // kneeling roughly halves both. Smooth acceleration (lerp 0.16) and
+  // deceleration (lerp 0.22) — no snappy slide. Joystick is analogue.
+  var MOVE_SPEED = { forward:0.085, strafe:0.045, back:0.05,
+                     aimForward:0.045, aimStrafe:0.028, accel:0.16, decel:0.22 };
   function movePlayer(){
     if (state.inVehicle) {
       var k = state.keys;
-      if (k["a"] || k["arrowleft"]) state.angle -= 0.06;
-      if (k["d"] || k["arrowright"]) state.angle += 0.06;
+      if (k["a"] || k["arrowleft"]) state.angle -= 0.035;
+      if (k["d"] || k["arrowright"]) state.angle += 0.035;
       var vdx = 0, vdy = 0;
       if (k["w"] || k["arrowup"]) { vdx += Math.cos(state.angle)*0.22; vdy += Math.sin(state.angle)*0.22; }
       if (k["s"] || k["arrowdown"]) { vdx -= Math.cos(state.angle)*0.12; vdy -= Math.sin(state.angle)*0.12; }
       var vnx = state.px + vdx, vny = state.py + vdy;
-      if (!isWall(vnx, state.py)) state.px = vnx;
-      if (!isWall(state.px, vny)) state.py = vny;
+      if (canStand(vnx, state.py, 0.3)) state.px = vnx;
+      if (canStand(state.px, vny, 0.3)) state.py = vny;
       var av = state.vehicleActive || state.vehicle; av.x = state.px; av.y = state.py;
       return;
     }
-    var sp = (state.aiming || state.crouched) ? 0.06 : 0.12, dx = 0, dy = 0, k = state.keys; // aiming/kneeling: slower, steadier
-    // v1.8.6 LMG: heavy — slower movement while firing.
-    if ((state.weapon || 0) === 4 && Date.now() - (state.lastFireAt || 0) < 600) sp *= 0.55;
-    if (k["w"] || k["arrowup"]) { dx += Math.cos(state.angle)*sp; dy += Math.sin(state.angle)*sp; }
-    if (k["s"] || k["arrowdown"]) { dx -= Math.cos(state.angle)*sp; dy -= Math.sin(state.angle)*sp; }
-    if (k["a"] || k["arrowleft"]) { dx += Math.cos(state.angle - Math.PI/2)*sp; dy += Math.sin(state.angle - Math.PI/2)*sp; }
-    if (k["d"] || k["arrowright"]) { dx += Math.cos(state.angle + Math.PI/2)*sp; dy += Math.sin(state.angle + Math.PI/2)*sp; }
-    // v1.8.5 smoother movement: velocity eases toward the wanted direction, so
-    // starting/stopping is not instant and jerky.
+    var k = state.keys, slow = (state.aiming || state.crouched);
+    var fwdSp = slow ? MOVE_SPEED.aimForward : MOVE_SPEED.forward;
+    var strSp = slow ? MOVE_SPEED.aimStrafe : MOVE_SPEED.strafe;
+    if ((state.weapon || 0) === 4 && Date.now() - (state.lastFireAt || 0) < 600) { fwdSp *= 0.55; strSp *= 0.55; }
+    // Input axes: keyboard is full deflection, joystick is analogue -1..1.
+    var inF = 0, inS = 0;
+    if (k["w"] || k["arrowup"]) inF += 1;
+    if (k["s"] || k["arrowdown"]) inF -= 1;
+    if (k["a"] || k["arrowleft"]) inS -= 1;
+    if (k["d"] || k["arrowright"]) inS += 1;
+    if (state.stickActive) { inF = -state.stickY; inS = state.stickX; }
+    var dx = 0, dy = 0;
+    var fMag = inF >= 0 ? inF * fwdSp : inF * MOVE_SPEED.back * (slow ? 0.6 : 1);
+    var sMag = inS * strSp;
+    dx += Math.cos(state.angle) * fMag + Math.cos(state.angle + Math.PI/2) * sMag;
+    dy += Math.sin(state.angle) * fMag + Math.sin(state.angle + Math.PI/2) * sMag;
+    // Diagonal cannot exceed forward pace.
+    var mag = Math.sqrt(dx*dx + dy*dy);
+    if (mag > fwdSp) { dx *= fwdSp/mag; dy *= fwdSp/mag; }
     if (!state.moveVel) state.moveVel = {x:0, y:0};
-    state.moveVel.x += (dx - state.moveVel.x) * 0.35;
-    state.moveVel.y += (dy - state.moveVel.y) * 0.35;
+    var hasInput = Math.abs(inF) > 0.01 || Math.abs(inS) > 0.01;
+    var ease = hasInput ? MOVE_SPEED.accel : MOVE_SPEED.decel;
+    state.moveVel.x += (dx - state.moveVel.x) * ease;
+    state.moveVel.y += (dy - state.moveVel.y) * ease;
+    if (!hasInput && Math.abs(state.moveVel.x) < 0.0015) state.moveVel.x = 0;
+    if (!hasInput && Math.abs(state.moveVel.y) < 0.0015) state.moveVel.y = 0;
     var nx = state.px + state.moveVel.x, ny = state.py + state.moveVel.y;
     var ox = state.px, oy = state.py;
-    if (!isWall(nx, state.py)) state.px = nx; else state.moveVel.x = 0;
-    if (!isWall(state.px, ny)) state.py = ny; else state.moveVel.y = 0;
+    if (canStand(nx, state.py)) state.px = nx; else state.moveVel.x = 0;
+    if (canStand(state.px, ny)) state.py = ny; else state.moveVel.y = 0;
     state.stepDist = (state.stepDist || 0) + Math.sqrt((state.px-ox)*(state.px-ox)+(state.py-oy)*(state.py-oy));
     if (state.stepDist > 0.9) { state.stepDist = 0; sfx("step"); }
   }
@@ -2554,6 +2648,54 @@
     // Floor: shaded gradient + perspective lines, darker with distance.
     var fl = state._gradCache.fl;
     ctx.fillStyle = fl; ctx.fillRect(0, H/2, W, H/2);
+    var _inside = playerInside(), _beach = state.mapId === "beach";
+    if (_beach && !_inside) {
+      // Beach: sand floor, wet-sand band, ocean with moving surf to the east.
+      var sandG = ctx.createLinearGradient(0,H/2,0,H);
+      sandG.addColorStop(0,"#c8a468"); sandG.addColorStop(0.4,"#dcb87e"); sandG.addColorStop(1,"#a87f4c");
+      ctx.fillStyle = sandG; ctx.fillRect(0,H/2,W,H/2);
+      var east = Math.max(0, Math.cos(state.angle)); // ocean is east
+      if (east > 0.03) {
+        var seaH = H*0.16*east, seaY = H/2 - seaH;
+        var seaG = ctx.createLinearGradient(0,seaY,0,H/2+H*0.05);
+        seaG.addColorStop(0,"#1d5f7a"); seaG.addColorStop(0.55,"#2e8aa8"); seaG.addColorStop(1,"#7fc4c9");
+        ctx.fillStyle = seaG; ctx.fillRect(0,seaY,W,seaH+H*0.05);
+        // Sun glitter path + rolling surf lines (animated, original art).
+        ctx.fillStyle = "rgba(255,214,150,0.35)";
+        ctx.fillRect(W*0.66, seaY, W*0.10*east+8, seaH);
+        var wt = Date.now()/650;
+        for (var wv=0; wv<6; wv++){
+          var wy = seaY + seaH*(wv/6) + Math.sin(wt+wv*1.3)*2;
+          ctx.strokeStyle = "rgba(255,255,255,"+(0.16+wv*0.09)+")"; ctx.lineWidth = 1.6+wv*0.5;
+          ctx.beginPath();
+          for (var wx=0; wx<=W; wx+=26) ctx.lineTo(wx, wy + Math.sin(wx/70+wt+wv)*2.4);
+          ctx.stroke();
+        }
+        // Foam edge on the wet sand.
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fillRect(0, H/2+H*0.045+Math.sin(wt)*2, W, 3);
+        ctx.fillStyle = "rgba(160,120,80,0.35)"; ctx.fillRect(0,H/2+H*0.05,W,H*0.05);
+      }
+      // Sand detail: speckles, shells, dune-grass shadows.
+      ctx.fillStyle = "rgba(120,90,55,0.35)";
+      for (var sdp=0; sdp<90; sdp++) ctx.fillRect((sdp*173)%W, H/2+((sdp*97)%(H/2)), 3, 2);
+      ctx.fillStyle = "rgba(255,244,220,0.7)";
+      for (var sh=0; sh<16; sh++){ ctx.beginPath(); ctx.arc((sh*269)%W, H/2+((sh*151)%(H/2)), 2.6, 0, Math.PI*2); ctx.fill(); }
+    }
+    if (_inside) {
+      // Interior: timber ceiling + warm floorboards instead of sky/ground.
+      var ceilG = ctx.createLinearGradient(0,0,0,H/2);
+      ceilG.addColorStop(0,"#2e1f16"); ceilG.addColorStop(1,"#57402c");
+      ctx.fillStyle = ceilG; ctx.fillRect(0,0,W,H/2);
+      ctx.strokeStyle = "rgba(20,12,7,0.6)"; ctx.lineWidth = 3;
+      for (var bm=0; bm<7; bm++){ var by2 = (bm+1)*H/16; ctx.beginPath(); ctx.moveTo(0,by2); ctx.lineTo(W,by2); ctx.stroke(); }
+      var flrG = ctx.createLinearGradient(0,H/2,0,H);
+      flrG.addColorStop(0,"#7a5a38"); flrG.addColorStop(1,"#46301c");
+      ctx.fillStyle = flrG; ctx.fillRect(0,H/2,W,H/2);
+      ctx.strokeStyle = "rgba(30,18,9,0.45)"; ctx.lineWidth = 2;
+      for (var fb=0; fb<9; fb++){ var fx = fb*W/8; ctx.beginPath(); ctx.moveTo(W/2+(fx-W/2)*0.25,H/2); ctx.lineTo(fx,H); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,190,110,0.10)"; ctx.fillRect(0,0,W,H);
+    }
     ctx.strokeStyle = "rgba(255,205,0,0.25)"; ctx.lineWidth = 1;
     for (var fy = 0; fy < 5; fy++){ var yy = H/2 + (fy + 1) * (H/2) / 6; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
     // Highest-level sky: layered clouds with lit tops and shaded undersides,
@@ -2634,11 +2776,16 @@
       var rayAngle = state.angle + camX * (0.5 - 0.22 * (state.aimBlend || 0)); // iron sights: view eases narrower
       var rx = Math.cos(rayAngle), ry = Math.sin(rayAngle);
       var dist = 0, hit = false, gx = 0, gy = 0;
-      while (!hit && dist < 12) { dist += 0.05; gx = Math.floor(ox + rx*dist); gy = Math.floor(oy + ry*dist); if (isWall(ox + rx*dist, oy + ry*dist)) hit = true; }
-      var wallH = Math.min(H * 1.15, 960 / Math.max(dist, 0.2));
+      while (!hit && dist < 14) { dist += 0.05; gx = Math.floor(ox + rx*dist); gy = Math.floor(oy + ry*dist); if (isRayWall(ox + rx*dist, oy + ry*dist)) hit = true; }
+      if (!state._zbuf || state._zbuf.length < Math.ceil(W/rayStep)+1) state._zbuf = new Array(Math.ceil(W/rayStep)+1);
+      state._zbuf[Math.floor(x/rayStep)] = hit ? dist : 99;
+      var hitCell = hit ? cellAt(ox + rx*dist, oy + ry*dist) : "#";
+      var hitBld = hit ? buildingAt(gx, gy) : null;
+      var wallH = Math.min(H * 1.3, 960 / Math.max(dist, 0.2)) * ((hitCell==="B"||hitCell==="W") ? 1.28 : 1);
       var wallX = Math.abs(rx) > Math.abs(ry) ? (oy + ry*dist) % 1 : (ox + rx*dist) % 1;
       var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.82;
-      var base = pal.wall[Math.abs(gx + gy) % 3];
+      var base = hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
+      if (_inside && hitBld) base = "#8a6a4a";
       var bright = Math.max(0.22, 1 - dist / 11) * stripe;
       // v1.8.1 realism: time-of-day light level, corrugated-iron ridges and a top shadow band on walls.
       var lightF = (state.timeMode === "night" || (state.timeMode === "cycle" && (state.dayTime > 0.75 || state.dayTime < 0.2))) ? 0.55 : (state.timeMode === "dawn" || (state.timeMode === "cycle" && state.dayTime < 0.2)) ? 0.75 : state.timeMode === "sunset" ? 0.9 : 1;
@@ -2684,6 +2831,76 @@
       // Distance fog: pale overlay grows with distance; dust storm makes it much thicker.
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
       if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      // Solid opaque building finish: corrugated-iron roof cap outside,
+      // realistic lit windows in W cells (31 Dec detail pass).
+      var _wt2 = (H-wallH)/2;
+      if ((hitCell==="B"||hitCell==="W") && !_inside) {
+        // Corrugated iron: ridge/valley stripes, rust patches, sunlit top
+        // edge and a fascia shadow where the roof meets the wall.
+        var _corr = (wallX*22) % 1;
+        ctx.fillStyle = shade(_corr < 0.5 ? "#6b5847" : "#46342a", Math.max(0.25, bright));
+        ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05);
+        if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.28)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05); }
+        var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
+        if (_rust < 3) { ctx.fillStyle = "rgba(122,66,32,0.45)"; ctx.fillRect(x, _wt2 - wallH*0.038, rayStep, wallH*0.032); }
+        ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
+        ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
+      }
+      if (hitCell === "W") {
+        var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
+        var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
+        if (_frac > 0.22 && _frac < 0.78) {
+          // Per-window character: most windows lamplit at dusk, some dark.
+          var _wh = Math.abs(gx*41+gy*97) % 10, _lit = _wh < 7;
+          var _wy0 = _wt2 + wallH*0.20, _wh2 = wallH*0.34;
+          // Painted timber frame with a shaded reveal for depth.
+          ctx.fillStyle = shade("#e8e2d4", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy0, rayStep, _wh2);
+          if (_frac < 0.26 || _frac > 0.74) { ctx.fillStyle = "rgba(60,45,30,0.45)"; ctx.fillRect(x, _wy0, rayStep, _wh2); }
+          if (_frac > 0.26 && _frac < 0.74) {
+            var _gy0 = _wy0 + wallH*0.03, _gh = wallH*0.28;
+            if (_lit) {
+              // Warm lamp gradient: bright top, amber middle, deep base,
+              // with a brighter glow where the lamp sits inside.
+              ctx.fillStyle = "#ffedae"; ctx.fillRect(x, _gy0, rayStep, _gh*0.34);
+              ctx.fillStyle = "#ffd76a"; ctx.fillRect(x, _gy0+_gh*0.34, rayStep, _gh*0.36);
+              ctx.fillStyle = "#efa63e"; ctx.fillRect(x, _gy0+_gh*0.70, rayStep, _gh*0.30);
+              if (_frac > 0.40 && _frac < 0.60) { ctx.fillStyle = "rgba(255,250,220,0.55)"; ctx.fillRect(x, _gy0+_gh*0.42, rayStep, _gh*0.4); }
+              // Curtain drapes with fold shading at both sides.
+              if (_frac < 0.345 || _frac > 0.655) {
+                var _fold = ((_frac*40) % 1) < 0.5;
+                ctx.fillStyle = _fold ? "rgba(96,42,36,0.88)" : "rgba(64,26,24,0.92)";
+                ctx.fillRect(x, _gy0, rayStep, _gh);
+                ctx.fillStyle = "rgba(255,190,120,0.18)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.2);
+              }
+              // A dark interior silhouette (lamp stand / plant) in some rooms.
+              if (_wh === 2 && _frac > 0.565 && _frac < 0.60) { ctx.fillStyle = "rgba(50,28,14,0.8)"; ctx.fillRect(x, _gy0+_gh*0.3, rayStep, _gh*0.7); }
+              if (_wh === 5 && _frac > 0.36 && _frac < 0.42) { ctx.fillStyle = "rgba(44,52,26,0.75)"; ctx.fillRect(x, _gy0+_gh*0.45, rayStep, _gh*0.55); }
+            } else {
+              // Unlit glass: dark blue-grey with a diagonal sky shine.
+              ctx.fillStyle = "#2b3a46"; ctx.fillRect(x, _gy0, rayStep, _gh*0.5);
+              ctx.fillStyle = "#1d2831"; ctx.fillRect(x, _gy0+_gh*0.5, rayStep, _gh*0.5);
+              if (_frac > 0.33 && _frac < 0.45) { ctx.fillStyle = "rgba(190,215,235,0.35)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.62); }
+              if (_frac > 0.58 && _frac < 0.64) { ctx.fillStyle = "rgba(190,215,235,0.16)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.4); }
+            }
+            // Muntins: centre stile + meeting rail.
+            if (_frac > 0.482 && _frac < 0.518) { ctx.fillStyle = "rgba(52,38,24,0.9)"; ctx.fillRect(x, _wy0, rayStep, _wh2); }
+            ctx.fillStyle = "rgba(52,38,24,0.85)"; ctx.fillRect(x, _wt2 + wallH*0.36, rayStep, Math.max(2,wallH*0.018));
+            ctx.fillStyle = "rgba(255,230,190,0.25)"; ctx.fillRect(x, _gy0, rayStep, 2);
+          }
+          // Sill: sunlit top ledge, shadow beneath, warm light spill on the
+          // wall below a lit window fading down the boards.
+          ctx.fillStyle = shade("#f2ecdc", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy0+_wh2, rayStep, Math.max(2, wallH*0.014));
+          ctx.fillStyle = "rgba(20,12,6,0.4)";
+          ctx.fillRect(x, _wy0+_wh2+Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.02));
+          if (_lit && _frac > 0.28 && _frac < 0.72) {
+            ctx.fillStyle = "rgba(255,190,100,0.20)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.034, rayStep, wallH*0.07);
+            ctx.fillStyle = "rgba(255,190,100,0.10)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.104, rayStep, wallH*0.07);
+            ctx.fillStyle = "rgba(255,190,100,0.05)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.174, rayStep, wallH*0.08);
+          }
+        }
+      }
     }
     // Wall finish: warm dusk light across the middle, shadow top/bottom,
     // so corrugated walls read with depth instead of flat stripes.
@@ -2695,7 +2912,7 @@
       state._wallShade = _ws; state._wallShadeH = H;
     }
     ctx.fillStyle = state._wallShade; ctx.fillRect(0, 0, W, H);
-    var list = state.enemies.concat(state.bonuses).concat(state.markers || []).concat(state.pickups || []).concat(state.cryptoCoins || []).concat(state.trees || []).concat(state.rocks || []).concat(state.buildings || []).concat(state.traffic).concat(state.civilians).concat(state.mp && state.mp.peers ? state.mp.peers : []).slice().sort(function(a,b){
+    var list = state.enemies.concat(state.bonuses).concat(state.markers || []).concat(state.pickups || []).concat(state.cryptoCoins || []).concat(state.trees || []).concat(state.rocks || []).concat(state.buildings || []).concat(state.props || []).concat(state.traffic).concat(state.civilians).concat(state.mp && state.mp.peers ? state.mp.peers : []).slice().sort(function(a,b){
       var da = (a.x-ox)*(a.x-ox)+(a.y-oy)*(a.y-oy);
       var db = (b.x-ox)*(b.x-ox)+(b.y-oy)*(b.y-oy);
       return db-da;
@@ -2709,8 +2926,13 @@
       if (Math.abs(diffAng) > 0.6 || dist < 0.3) continue;
       var sx = W/2 + (diffAng/(0.5 - 0.22 * (state.aimBlend || 0)))*(W/2);
       var size = Math.max(18, 420/dist);
+      if (/^(pickup|bonus|crypto|marker)/.test(t.kind||"")) size = Math.min(size, 150);
       var fogB = Math.max(0.25, 1 - dist / 12);
-      ctx.globalAlpha = fogB;
+      // Opaque sprites, hidden behind solid walls (z-buffer): buildings and
+      // everything else can never look transparent/ghosted through a wall.
+      var _zc = Math.max(0, Math.min((state._zbuf||[]).length-1, Math.floor(sx/rayStep)));
+      if (state._zbuf && dist > state._zbuf[_zc] + 0.35) continue;
+      ctx.globalAlpha = 1;
       if (t.kind === "peer") {
         ctx.fillStyle = "#00e5a0"; ctx.fillRect(sx - size*0.4, H/2 - size*0.3, size*0.8, size*0.9);
         ctx.fillStyle = "#004d40"; ctx.beginPath(); ctx.arc(sx, H/2 - size*0.35, size*0.4, Math.PI, 0); ctx.fill();
@@ -2731,7 +2953,7 @@
         var pkTxt = t.kind === "pickup-health" ? "+" : t.kind === "pickup-gun" ? "G" : "A";
         // Boxes, not dots: a white box with a coloured lid and a big letter.
         ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2 + size*0.5, size*0.45, size*0.1, 0, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = pkCol; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(sx, H/2, size*0.75*pulse2, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = fogB;
+        ctx.fillStyle = pkCol; ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.arc(sx, H/2, Math.min(size,150)*0.62*pulse2, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
         ctx.fillStyle = "#ffffff"; ctx.fillRect(sx - size*0.4*pulse2, H/2 - size*0.4*pulse2, size*0.8*pulse2, size*0.8*pulse2);
         ctx.fillStyle = pkCol; ctx.fillRect(sx - size*0.4*pulse2, H/2 - size*0.4*pulse2, size*0.8*pulse2, size*0.22*pulse2);
         ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.fillRect(sx - size*0.4*pulse2, H/2 + size*0.28*pulse2, size*0.8*pulse2, size*0.12*pulse2);
@@ -2771,18 +2993,100 @@
         ctx.fillStyle = "#ff1744"; ctx.beginPath(); ctx.arc(sx, H/2 - size*1.18 + bob, size*0.08, 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "bonus") {
         var pulse = 1 + 0.2 * Math.sin(Date.now()/250);
-        ctx.fillStyle = "rgba(255,205,0,0.3)"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.9*pulse, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(255,205,0,0.18)"; ctx.beginPath(); ctx.arc(sx, H/2, Math.min(size,140)*0.8*pulse, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.55, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.25, 0, Math.PI*2); ctx.fill();
       } else if (t.kind && t.kind.indexOf("crypto-") === 0) {
         // v100.0 — in-game crypto coin: coloured spinning disc with its symbol.
         var spin = 1 + 0.15 * Math.sin(Date.now()/200 + t.x);
-        ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.7*spin, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.beginPath(); ctx.arc(sx, H/2, Math.min(size,130)*0.65*spin, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = t.colour || "#f7931a"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.5, 0, Math.PI*2); ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, H/2, size*0.5, -2.4, -1.2); ctx.stroke();
         ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.arc(sx, H/2 + size*0.28, size*0.3, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.max(12, size*0.45) + "px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(t.sym || "C", sx, H/2 + 1);
+      } else if (t.kind === "sign") {
+        // Opaque sign board above the door (PUB / SHOP / LIFEGUARD ...).
+        var sw2 = Math.min(size*1.6, 220), sh2 = sw2*0.24, sy2 = H/2 - size*0.98;
+        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(sx-sw2/2+4, sy2+5, sw2, sh2);
+        ctx.fillStyle = "#1a1a22"; ctx.fillRect(sx-sw2/2, sy2, sw2, sh2);
+        ctx.strokeStyle = "#ffcd00"; ctx.lineWidth = Math.max(2, sh2*0.06); ctx.strokeRect(sx-sw2/2, sy2, sw2, sh2);
+        ctx.fillStyle = "#ffcd00"; ctx.font = "bold " + Math.max(11, sh2*0.58) + "px Arial"; ctx.textAlign = "center";
+        ctx.fillText(t.sign || "", sx, sy2 + sh2*0.72);
+      } else if (t.kind === "doorframe") {
+        // Open doorway: solid timber posts + lintel, dark opening between.
+        var dw = size*0.62, dh = size*1.05, dtop = H/2 - dh*0.42, dbot = H/2 + dh*0.58;
+        ctx.fillStyle = "rgba(18,10,6,0.92)"; ctx.fillRect(sx-dw/2, dtop, dw, dbot-dtop);
+        ctx.fillStyle = shade("#5d4037", fogB);
+        ctx.fillRect(sx-dw/2-size*0.07, dtop-size*0.05, size*0.11, dbot-dtop+size*0.05);
+        ctx.fillRect(sx+dw/2-size*0.04, dtop-size*0.05, size*0.11, dbot-dtop+size*0.05);
+        ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, size*0.13);
+        ctx.fillStyle = "rgba(255,205,150,0.35)"; ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, 2);
+        // Open door leaf swung inside.
+        ctx.fillStyle = shade("#4e342e", fogB);
+        ctx.beginPath(); ctx.moveTo(sx-dw/2, dtop); ctx.lineTo(sx-dw*0.16, dtop+dh*0.07);
+        ctx.lineTo(sx-dw*0.16, dbot-dh*0.04); ctx.lineTo(sx-dw/2, dbot); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(sx-dw*0.22, H/2+dh*0.08, Math.max(2,size*0.028), 0, Math.PI*2); ctx.fill();
+      } else if (t.kind === "table" || t.kind === "barrel") {
+        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2+size*0.52, size*0.55, size*0.1, 0, 0, Math.PI*2); ctx.fill();
+        if (t.kind === "table") {
+          ctx.fillStyle = shade("#8d6e63", fogB); ctx.fillRect(sx-size*0.55, H/2+size*0.08, size*1.1, size*0.1);
+          ctx.fillStyle = shade("#5d4037", fogB);
+          ctx.fillRect(sx-size*0.48, H/2+size*0.18, size*0.09, size*0.34);
+          ctx.fillRect(sx+size*0.39, H/2+size*0.18, size*0.09, size*0.34);
+          ctx.fillStyle = "#ffd76a"; ctx.fillRect(sx-size*0.06, H/2-size*0.06, size*0.12, size*0.14);
+        } else {
+          ctx.fillStyle = shade("#6d4c41", fogB); ctx.fillRect(sx-size*0.3, H/2-size*0.05, size*0.6, size*0.57);
+          ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(sx-size*0.3, H/2+size*0.08, size*0.6, size*0.05);
+          ctx.fillRect(sx-size*0.3, H/2+size*0.36, size*0.6, size*0.05);
+          ctx.fillStyle = "rgba(255,220,180,0.18)"; ctx.fillRect(sx-size*0.18, H/2-size*0.05, size*0.1, size*0.57);
+        }
+      } else if (t.kind === "palm") {
+        var ph = size*(t.h||1.9), lean2 = Math.sin(t.x*3.1)*size*0.22;
+        ctx.fillStyle = "rgba(0,0,0,0.32)"; ctx.beginPath(); ctx.ellipse(sx+size*0.3,H/2+ph*0.56,size*0.8,size*0.1,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#8a7358"; ctx.lineCap = "round";
+        for (var seg=0; seg<7; seg++){
+          ctx.lineWidth = Math.max(2, size*(0.11-seg*0.011));
+          ctx.beginPath();
+          ctx.moveTo(sx+lean2*(seg/7)*(seg/7), H/2+ph*0.56-ph*0.9*(seg/7));
+          ctx.lineTo(sx+lean2*((seg+1)/7)*((seg+1)/7), H/2+ph*0.56-ph*0.9*((seg+1)/7));
+          ctx.stroke();
+        }
+        var ptx = sx+lean2, pty = H/2+ph*0.56-ph*0.9;
+        for (var fr=0; fr<9; fr++){
+          var fa = (fr/9)*Math.PI*2 + t.x;
+          ctx.strokeStyle = fr%2 ? "#3e6b34" : "#55803e"; ctx.lineWidth = Math.max(2,size*0.035);
+          ctx.beginPath(); ctx.moveTo(ptx,pty);
+          ctx.quadraticCurveTo(ptx+Math.cos(fa)*size*0.55, pty-size*0.34+Math.sin(fa)*size*0.1,
+                               ptx+Math.cos(fa)*size*0.95, pty-size*0.05+Math.sin(fa)*size*0.22);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#6d4c41";
+        ctx.beginPath(); ctx.arc(ptx-size*0.07,pty+size*0.07,size*0.07,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ptx+size*0.07,pty+size*0.09,size*0.06,0,Math.PI*2); ctx.fill();
+      } else if (t.kind === "umbrella") {
+        ctx.strokeStyle = "#eceff1"; ctx.lineWidth = Math.max(2,size*0.04);
+        ctx.beginPath(); ctx.moveTo(sx,H/2+size*0.55); ctx.lineTo(sx+size*0.12,H/2-size*0.42); ctx.stroke();
+        for (var up=0; up<6; up++){
+          ctx.fillStyle = up%2 ? "#ffffff" : shade(t.colour||"#ff7043", fogB);
+          ctx.beginPath(); ctx.moveTo(sx+size*0.12,H/2-size*0.48);
+          ctx.lineTo(sx-size*0.85+up*size*0.32, H/2-size*0.08);
+          ctx.lineTo(sx-size*0.53+up*size*0.32, H/2-size*0.08);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(sx+size*0.2,H/2+size*0.57,size*0.7,size*0.09,0,0,Math.PI*2); ctx.fill();
+      } else if (t.kind === "surfboard") {
+        ctx.fillStyle = shade(t.colour||"#ffca28", fogB);
+        ctx.beginPath(); ctx.ellipse(sx,H/2,size*0.16,size*0.62,0.16,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.beginPath(); ctx.ellipse(sx,H/2,size*0.055,size*0.58,0.16,0,Math.PI*2); ctx.fill();
+      } else if (t.kind === "post") {
+        ctx.fillStyle = shade("#5d4037", fogB); ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.14,size*0.85);
+        ctx.fillStyle = "rgba(255,220,180,0.25)"; ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.045,size*0.85);
+      } else if (t.kind === "grass") {
+        ctx.strokeStyle = "#7a8a4a"; ctx.lineWidth = Math.max(1.4,size*0.02);
+        for (var gb=0; gb<7; gb++){ ctx.beginPath(); ctx.moveTo(sx+(gb-3)*size*0.045,H/2+size*0.5);
+          ctx.quadraticCurveTo(sx+(gb-3)*size*0.07,H/2+size*0.24,sx+(gb-3)*size*0.11,H/2+size*0.08); ctx.stroke(); }
       } else if (t.kind === "tree") {
         // Realistic gum tree: tapered bark trunk, branches, layered canopy.
         var th = size * (t.h || 1.8), seed = Math.abs(Math.sin(t.x*12.9898+t.y*78.233))*100;
@@ -3152,7 +3456,10 @@
     var cell = 200 / MAP.length;
     ctx.fillStyle = "#111"; ctx.fillRect(0,0,200,200);
     for (var y=0;y<MAP.length;y++) for (var x=0;x<MAP[y].length;x++){
-      ctx.fillStyle = MAP[y][x] === "#" ? "#5a2f14" : "#e8a34c";
+      var mc = MAP[y][x];
+      ctx.fillStyle = mc==="#" ? "#5a2f14" : mc==="B"||mc==="W" ? "#8d5a33" : mc==="D" ? "#ffcd00" :
+        mc==="i" ? "#c9a06a" : mc==="~" ? "#1d7a9e" : mc==="P" ? "#a67c52" : mc==="R" ? "#777" :
+        mc==="s" ? "#e8cf9e" : mc==="," ? "#9aa05e" : (state.mapId==="beach" ? "#e3c184" : "#e8a34c");
       ctx.fillRect(x*cell, y*cell, cell-1, cell-1);
     }
     function dot(px, py, colour, r){
@@ -3725,18 +4032,25 @@
         var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         var t = (e.touches && e.touches[0]) || e;
         var dx = (t.clientX - cx) / (r.width / 2), dy = (t.clientY - cy) / (r.height / 2);
-        var len = Math.sqrt(dx*dx + dy*dy); if (len > 1) { dx /= len; dy /= len; len = 1; }
-        if (nub) nub.style.transform = "translate(" + (dx * 26) + "px," + (dy * 26) + "px)";
-        state.keys["w"] = dy < -0.25; state.keys["s"] = dy > 0.25;
-        state.keys["a"] = dx < -0.25; state.keys["d"] = dx > 0.25;
+        var len = Math.sqrt(dx*dx + dy*dy);
+        if (len > 1) { dx /= len; dy /= len; len = 1; }
+        if (nub) nub.style.transform = "translate(" + (dx * r.width * 0.32) + "px," + (dy * r.height * 0.32) + "px)";
+        // Analogue with a dead zone: a small push = a slow realistic step,
+        // full push left/right = the capped side-step pace, never a slide.
+        var dz = 0.18;
+        var ax = Math.abs(dx) < dz ? 0 : (dx - Math.sign(dx)*dz) / (1-dz);
+        var ay = Math.abs(dy) < dz ? 0 : (dy - Math.sign(dy)*dz) / (1-dz);
+        state.stickX = Math.max(-1, Math.min(1, ax));
+        state.stickY = Math.max(-1, Math.min(1, ay));
+        state.stickActive = true;
+        state.keys["w"] = state.keys["s"] = state.keys["a"] = state.keys["d"] = false;
       }
-      function endStick(){ active = false; state.keys["w"] = state.keys["s"] = state.keys["a"] = state.keys["d"] = false; if (nub) nub.style.transform = ""; }
+      function endStick(){ active = false; state.stickActive = false; state.stickX = 0; state.stickY = 0;
+        state.keys["w"] = state.keys["s"] = state.keys["a"] = state.keys["d"] = false; if (nub) nub.style.transform = ""; }
       stick.addEventListener("pointerdown", function(e){ active = true; if (stick.setPointerCapture) stick.setPointerCapture(e.pointerId); setFromEvent(e); });
       stick.addEventListener("pointermove", function(e){ if (active) setFromEvent(e); });
-      stick.addEventListener("pointerup", endStick); stick.addEventListener("pointercancel", endStick);
-      stick.addEventListener("touchstart", function(e){ active = true; setFromEvent(e); }, {passive:true});
-      stick.addEventListener("touchmove", function(e){ if (active) setFromEvent(e); }, {passive:true});
-      stick.addEventListener("touchend", endStick); stick.addEventListener("touchcancel", endStick);
+      stick.addEventListener("pointerup", endStick);
+      stick.addEventListener("pointercancel", endStick);
     })();
     drawSeasonBanner();
     seasonTimer = setInterval(function(){ seasonGo(seasonSlide + 1); }, 6000);
@@ -3759,7 +4073,7 @@
     document.addEventListener("mousemove", function(e){
       if (!state.dragging) return;
       var dirM = state.invertLook ? -1 : 1;
-      state.lookVel += (e.clientX - state.lastX) * 0.005 * (state.sensitivity || 1) * dirM;
+      state.lookVel = Math.max(-0.055, Math.min(0.055, state.lookVel + (e.clientX - state.lastX) * 0.0022 * (state.sensitivity || 1) * dirM));
       state.lastX = e.clientX;
       draw();
     });
@@ -3767,7 +4081,7 @@
     canvas.addEventListener("touchmove", function(e){
       if (!state.dragging) return;
       var dirT = state.invertLook ? -1 : 1;
-      state.lookVel += (e.touches[0].clientX - state.lastX) * 0.008 * (state.sensitivity || 1) * dirT;
+      state.lookVel = Math.max(-0.055, Math.min(0.055, state.lookVel + (e.touches[0].clientX - state.lastX) * 0.0032 * (state.sensitivity || 1) * dirT));
       state.lastX = e.touches[0].clientX;
       draw();
     }, {passive:true});
@@ -3798,7 +4112,7 @@
   window.__nedKellyTest = { state: state, startGame: startGame, fire: fire,
     toggleVehicle: toggleVehicle, checkMission: checkMission, updateWanted: updateWanted,
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
-    spawnRobot: spawnRobot, MAP: MAP, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
+    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
@@ -3821,7 +4135,9 @@
   function showFront(){front.classList.remove("hidden"); back.style.display="none"; window.scrollTo(0,0);}
   function startPlay(){leaveFront(); var s=document.getElementById("startBtnBig"); if(s)s.click(); else nav("play");}
   document.getElementById("frontStart").addEventListener("click",startPlay);
-  document.getElementById("frontMissionsStart").addEventListener("click",function(){var m=document.getElementById("modeSelect"); if(m)m.value="story"; startPlay();});
+  document.getElementById("frontMissionsStart").addEventListener("click",function(){var m=document.getElementById("modeSelect"); if(m)m.value="story"; var fm=document.getElementById("frontMissionMap"),ms=document.getElementById("mapSelect"); if(fm&&ms)ms.value=fm.value; startPlay();});
+  document.getElementById("frontMap").addEventListener("change",function(){var ms=document.getElementById("mapSelect"); if(ms)ms.value=this.value; var mm=document.getElementById("frontMissionMap"); if(mm)mm.value=this.value;});
+  document.getElementById("frontMissionMap").addEventListener("change",function(){var ms=document.getElementById("mapSelect"); if(ms)ms.value=this.value; var fm=document.getElementById("frontMap"); if(fm)fm.value=this.value;});
   var opt=document.getElementById("frontOptionsPanel"), mis=document.getElementById("frontMissionsPanel");
   document.getElementById("frontOptions").addEventListener("click",function(){mis.classList.remove("open"); opt.classList.toggle("open"); syncFromGame();});
   document.getElementById("frontMissions").addEventListener("click",function(){opt.classList.remove("open"); mis.classList.toggle("open");});
