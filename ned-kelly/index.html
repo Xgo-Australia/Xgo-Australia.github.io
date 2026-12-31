@@ -13,6 +13,7 @@
 <!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
 <!-- ned-kelly-muzzle-flash-20270101-0055 -->
 <!-- ned-kelly-compact-about-specs-20270101-0055 -->
+<!-- ned-kelly-render-makeover-opaque-20270101-0100 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -1759,7 +1760,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     else if (q === "low") target = [1280, 720];
     else target = [1280, 720]; /* Auto capped at 720p internal: phone display is smaller, so this stays crisp and much smoother; High/2K settings still available */
     try { if (c.width !== target[0] || c.height !== target[1]) { c.width = target[0]; c.height = target[1]; } } catch (e) {}
-    state.rayStep = c.width >= 2560 ? 4 : 3; state._rayBase = state.rayStep; // fewer rays at high res; adaptive step in draw() if fps dips
+    state.rayStep = c.width >= 2560 ? 3 : 2; // fixed finer columns, stable texture state._rayBase = state.rayStep; // fewer rays at high res; adaptive step in draw() if fps dips
     state.graphicsW = c.width; state.graphicsH = c.height;
   }
   function syncSettingsUI(){
@@ -2893,7 +2894,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.fillStyle = "#eceff1"; ctx.fillRect(wx - 2, winY - 2, winW + 4, winH + 4);
       ctx.fillStyle = lit ? "#ffd76a" : "#16233d"; ctx.fillRect(wx, winY, winW, winH);
       ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(wx + winW/2 - 1, winY, 2, winH); ctx.fillRect(wx, winY + winH/2 - 1, winW, 2);
-      if (lit) { ctx.fillStyle = "rgba(255,215,106,0.25)"; ctx.fillRect(wx - size*0.08, winY - size*0.06, winW + size*0.16, winH + size*0.12); }
       // Glass reflection: a diagonal shine across every window.
       ctx.fillStyle = "rgba(255,255,255,0.28)";
       ctx.beginPath(); ctx.moveTo(wx, winY + winH); ctx.lineTo(wx + winW*0.45, winY); ctx.lineTo(wx + winW*0.7, winY); ctx.lineTo(wx + winW*0.25, winY + winH); ctx.closePath(); ctx.fill();
@@ -3254,8 +3254,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (nowF - state.fpsLast >= 1000) { state.fps = Math.round(state.fpsFrames * 1000 / (nowF - state.fpsLast)); state.fpsFrames = 0; state.fpsLast = nowF; var fp2 = $("fpsNow"); if (fp2) fp2.textContent = state.fps;
       // Adaptive detail: if a phone dips, widen ray columns; recover when smooth.
       if ((state.graphicsQuality || "auto") === "auto") {
-        if (state.fps < 45 && state.rayStep < 5) state.rayStep++;
-        else if (state.fps > 57 && state.rayStep > (state._rayBase || 3)) state.rayStep--;
+        // Render makeover (1 Jan): ray column width NEVER changes while
+        // playing — widening/narrowing columns made walls flicker/shimmer.
+        state.rayStep = state._rayBase || state.rayStep || 3;
         // Dynamic resolution: sustained low fps in Auto drops internal
         // render size one step (display size unchanged) to hold smoothness.
         if (state.fps < 30 && W > 960 && nowF - (state._dynAt || 0) > 3000) {
@@ -3265,7 +3266,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       } }
     // v1.8.5 screen shake on hits (decays fast).
     var shook = false;
-    if (state.shake > 0.5) { ctx.save(); shook = true; ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake); state.shake *= 0.7; }
+    if (state.shake > 0.5) { ctx.save(); shook = true; ctx.translate(Math.sin(nowF/28) * state.shake * 0.5, Math.cos(nowF/34) * state.shake * 0.5); state.shake *= 0.7; }
     // Ceiling: neon sky gradient, stars, distant skyline silhouette.
     var gk = W+"x"+H+"|"+pal.skyTop+"|"+pal.skyBot+"|"+pal.groundTop+"|"+pal.groundBot;
     if (!state._gradCache || state._gradCache.k !== gk) {
@@ -3279,9 +3280,16 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     }
     var sky = state._gradCache.sky;
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H/2);
+    // Render makeover: backdrop is anchored to world headings. _projX maps
+    // a world direction to screen x with the same FOV as the raycaster, so
+    // sun, mesas, horizon trees and clouds move smoothly and continuously
+    // when turning — no screen-glued backdrop, no wrap-around popping.
+    var _fov = 0.5 - 0.22 * (state.aimBlend || 0);
+    var _rel = function(a){ return ((a - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI; };
+    var _projX = function(a){ return W/2 + (_rel(a)/_fov)*(W/2); };
     if (state.ambience === "outback") {
       // Outback sky: low neon sun, distant red mesas, gum-tree line on the horizon.
-      var sunX = W*0.72, sunY = H*0.30;
+      var sunX = _projX(0.22), sunY = H*0.30; // sun fixed east in the world
       // Realistic dusk sun + horizon (1 Jan): no flat cartoon disc or
       // hard-edged mesa rectangles like a kids' drawing. The sun is a
       // soft photographic glow — white-hot core fading through gold to
@@ -3321,10 +3329,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       for (var _layer=0; _layer<2; _layer++){
         for (var m=0;m<7;m++){
           var mw = W*(0.13 + ((m*37+_layer*19)%5)*0.022);
-          var mx = ((m*0.155 + _layer*0.07 + 0.01) % 1.05)*W - W*0.03;
+          var mx = _projX(-1.05 + m*0.34 + _layer*0.17) - mw/2;
+          if (mx + mw < -40 || mx > W + 40) continue;
           var mh = H*((_layer? 0.045:0.075) + ((m*53+_layer*29)%4)*0.016);
           var _top = H/2 - mh, _slope = mw*0.16;
-          ctx.fillStyle = _layer ? "rgba(110,44,28,0.92)" : "rgba(156,82,62,0.55)";
+          ctx.fillStyle = _layer ? "#6e2c1c" : "#9c5240"; // opaque mesas
           ctx.beginPath();
           ctx.moveTo(mx, H/2); ctx.lineTo(mx+_slope, _top+mh*0.18);
           ctx.lineTo(mx+_slope*1.5, _top); ctx.lineTo(mx+mw-_slope*1.5, _top);
@@ -3341,9 +3350,10 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           }
         }
       }
-      for (var g=0;g<26;g++){ var gx = ((g*97)%100)/100*W, gh2 = 22+((g*37)%20);
+      for (var g=0;g<26;g++){ var gx = _projX(-1.25 + g*0.1), gh2 = 22+((g*37)%20);
+        if (gx < -60 || gx > W + 60) continue;
         ctx.strokeStyle="rgba(58,42,30,.9)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(gx,H/2); ctx.quadraticCurveTo(gx+3,H/2-gh2*.6,gx+7,H/2-gh2); ctx.stroke();
-        for (var gc=0;gc<5;gc++){ ctx.fillStyle = gc%2?"rgba(62,84,44,.88)":"rgba(84,104,54,.82)";
+        for (var gc=0;gc<5;gc++){ ctx.fillStyle = gc%2?"#3e542c":"#546836"; // opaque horizon canopy
           ctx.beginPath(); ctx.ellipse(gx+7+((gc*23+g*7)%29)-14, H/2-gh2-6-((gc*13)%14), 15+((gc*7+g)%10), 8+((gc*5)%6), (gc-2)*.18, 0, Math.PI*2); ctx.fill(); } }
     } else {
       ctx.fillStyle = "rgba(255,255,255,0.8)";
@@ -3456,7 +3466,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       for (var _dp=0; _dp<46; _dp++){
         var _drow = ((_dp*37)%100)/100, _dy = _hz + Math.pow(_drow,1.7)*(H/2);
         var _dsc = 0.15 + _drow*1.15;
-        var _dx = (((_dp*173)%100)/100)*W;
+        var _dx = ((((_dp*173)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
         ctx.fillStyle = _dp%3===0 ? "rgba(58,36,20,0.20)" : "rgba(226,176,116,0.13)";
         ctx.beginPath();
         ctx.ellipse(_dx, _dy, (26+((_dp*29)%40))*_dsc, (4+((_dp*13)%6))*_dsc, 0, 0, Math.PI*2);
@@ -3465,7 +3475,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // Scattered stones: dark body, sunlit top edge, tiny shadow.
       for (var _st2=0; _st2<90; _st2++){
         var _srow = ((_st2*53)%100)/100, _sy2 = _hz + Math.pow(_srow,1.6)*(H/2);
-        var _ssc = 0.25 + _srow*1.5, _sx2 = (((_st2*211)%100)/100)*W;
+        var _ssc = 0.25 + _srow*1.5, _sx2 = ((((_st2*211)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
         var _sw = (3+((_st2*17)%6))*_ssc, _sh2 = _sw*0.55;
         ctx.fillStyle = "rgba(24,14,8,0.35)";
         ctx.beginPath(); ctx.ellipse(_sx2+_sw*0.25, _sy2+_sh2*0.4, _sw*0.7, _sh2*0.4, 0, 0, Math.PI*2); ctx.fill();
@@ -3498,7 +3508,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     // Highest-level sky: layered clouds with lit tops and shaded undersides,
     // plus low sun rays. Drawn over the sky, under the walls.
     for (var cl=0; cl<5; cl++){
-      var cx2 = ((cl*521 + 90) % W), cy2 = H*0.07 + cl*H*0.055, cw = 200 + (cl%3)*70, ch2 = 22 + (cl%2)*10;
+      var cx2 = _projX(-0.9 + cl*0.45 + Date.now()/900000), cy2 = H*0.07 + cl*H*0.055, cw = 200 + (cl%3)*70, ch2 = 22 + (cl%2)*10;
       for (var cp=0;cp<7;cp++){ var cpx=cx2-cw*.7+cp*cw*.23, cpy=cy2+((cp*17+cl*9)%13)-6, cpw=cw*(.22+((cp*7)%4)*.05);
         ctx.fillStyle="rgba(74,44,66,0.20)"; ctx.beginPath(); ctx.ellipse(cpx,cpy+ch2*.42,cpw,ch2*.52,0,0,Math.PI*2); ctx.fill();
         ctx.fillStyle="rgba(255,214,178,0.20)"; ctx.beginPath(); ctx.ellipse(cpx,cpy,cpw,ch2*.62,0,0,Math.PI*2); ctx.fill();
@@ -3511,13 +3521,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.restore();
     }
     // Cover-picture look: gum tree silhouettes + misty hills.
-    ctx.fillStyle = "rgba(10,20,40,0.55)";
+    ctx.fillStyle = "#2a3049"; // opaque distant hills
     for (var hl=0; hl<3; hl++){ ctx.beginPath(); ctx.ellipse(W*(0.2+hl*0.3), H/2, W*0.28, H*(0.05+hl*0.015), 0, Math.PI, 0); ctx.fill(); }
     for (var gt2=0; gt2<7; gt2++){
-      var par = ((gt2*0.17 - state.angle*0.035) % 1.19 + 1.19) % 1.19 - 0.09;
-      var tx = W*par, th3 = H*(0.30+((gt2*29)%10)/100), lean = (gt2%3-1)*W*0.012;
+      var tx = _projX(-0.95 + gt2*0.31), th3 = H*(0.30+((gt2*29)%10)/100), lean = (gt2%3-1)*W*0.012;
+      if (tx < -W*0.2 || tx > W*1.2) continue;
       // Tapered trunk with pale bark patches and dark fissures.
-      ctx.fillStyle="rgba(96,78,62,0.95)"; ctx.beginPath();
+      ctx.fillStyle="#604e3e"; ctx.beginPath();
       ctx.moveTo(tx-7,H/2); ctx.quadraticCurveTo(tx-3,H/2-th3*.55,tx+lean-2,H/2-th3);
       ctx.lineTo(tx+lean+3,H/2-th3); ctx.quadraticCurveTo(tx+5,H/2-th3*.5,tx+8,H/2); ctx.closePath(); ctx.fill();
       ctx.fillStyle="rgba(216,204,186,0.5)";
@@ -3530,7 +3540,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.beginPath(); ctx.moveTo(tx+lean,H/2-th3*.88); ctx.quadraticCurveTo(tx+lean+(br2-1.5)*W*0.014,H/2-th3*.98,bx4,by4); ctx.stroke(); }
       for (var cc=0;cc<16;cc++){ var cxx=tx+lean+(((cc*37+gt2*53)%97)/97-0.5)*W*0.105;
         var cyy=H/2-th3-8-(((cc*29+gt2*17)%61)/61)*H*0.075;
-        ctx.fillStyle = cc%3===0?"rgba(96,116,62,0.78)":(cc%3===1?"rgba(62,84,46,0.86)":"rgba(44,64,38,0.9)");
+        ctx.fillStyle = cc%3===0?"#60743e":(cc%3===1?"#3e542e":"#2c4026"); // opaque canopy
         ctx.beginPath(); ctx.ellipse(cxx,cyy,W*(0.016+((cc*7)%5)*0.004),H*(0.012+((cc*5)%4)*0.004),(cc%5-2)*.22,0,Math.PI*2); ctx.fill(); }
       ctx.fillStyle="rgba(255,190,120,0.16)";
       ctx.beginPath(); ctx.ellipse(tx+lean+W*0.028,H/2-th3-H*0.045,W*0.035,H*0.02,-.3,0,Math.PI*2); ctx.fill();
@@ -3562,32 +3572,15 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.beginPath(); ctx.moveTo(hsx,hsy);
         ctx.quadraticCurveTo(hsx+4,hsy+hlen*0.6,hsx+((hs%5)-2)*2,hsy+hlen); ctx.stroke(); }
     }
-    ctx.fillStyle = "rgba(220,230,245,0.10)"; ctx.fillRect(0, H*0.44, W, H*0.06);
-    // Extra cover detail: second mist band, warm horizon glow, distant birds
-    // drifting slowly (time-based, no per-frame allocation).
-    ctx.fillStyle = "rgba(255,190,130,0.08)"; ctx.fillRect(0, H*0.47, W, H*0.03);
-    ctx.fillStyle = "rgba(200,215,240,0.06)"; ctx.fillRect(0, H*0.40, W, H*0.035);
+    // Render makeover: no translucent mist bands across the view — they
+    // made solid walls/trees look transparent. Birds only.
     ctx.strokeStyle = "rgba(10,14,28,0.75)"; ctx.lineWidth = Math.max(2, W/640);
     var bt = Date.now()/90;
     for (var bd=0; bd<5; bd++){ var bx3 = ((bd*317 + bt*(1+bd*0.13)) % (W+120)) - 60;
       var by3 = H*(0.12+bd*0.035) + Math.sin(Date.now()/700+bd)*4, bw3 = 10+bd*2;
       ctx.beginPath(); ctx.moveTo(bx3-bw3, by3); ctx.quadraticCurveTo(bx3-bw3*0.4, by3-bw3*0.55, bx3, by3);
       ctx.quadraticCurveTo(bx3+bw3*0.4, by3-bw3*0.55, bx3+bw3, by3); ctx.stroke(); }
-    // Ground texture: red-dust speckles, tyre tracks, grass tufts, small stones.
-    for (var dp2=0; dp2<16; dp2++){ ctx.fillStyle = dp2%2?"rgba(60,38,20,0.20)":"rgba(214,164,104,0.13)";
-      ctx.beginPath(); ctx.ellipse((dp2*271)%W, H/2+((dp2*113)%(H/2)), 40+((dp2*37)%90), 7+((dp2*11)%12), 0, 0, Math.PI*2); ctx.fill(); }
-    ctx.fillStyle = "rgba(255,220,160,0.16)";
-    for (var sp=0; sp<110; sp++){ ctx.fillRect((sp*173)%W, H/2 + ((sp*97)%(H/2)), 3, 2); }
-    ctx.fillStyle = "rgba(40,24,14,0.28)";
-    for (var sp2=0; sp2<70; sp2++){ ctx.fillRect((sp2*211)%W, H/2 + ((sp2*131)%(H/2)), 4, 2); }
-    ctx.fillStyle = "rgba(0,0,0,0.20)";
-    for (var tt=0; tt<2; tt++){ ctx.beginPath(); ctx.moveTo(W*(0.30+tt*0.06), H); ctx.lineTo(W*(0.47+tt*0.02), H/2); ctx.lineTo(W*(0.49+tt*0.02), H/2); ctx.lineTo(W*(0.36+tt*0.06), H); ctx.closePath(); ctx.fill(); }
-    for (var gt=0; gt<34; gt++){ var gx2 = ((gt*211)%100)/100*W, gy2 = H*0.60 + ((gt*89)%36)/100*H, gs2 = 0.5+((gt*13)%10)/9;
-      ctx.strokeStyle = gt%3?"rgba(150,132,74,0.75)":"rgba(104,124,66,0.8)"; ctx.lineWidth = 1.4;
-      for (var bl=0;bl<5;bl++){ ctx.beginPath(); ctx.moveTo(gx2+(bl-2)*2, gy2);
-        ctx.quadraticCurveTo(gx2+(bl-2)*3.4, gy2-9*gs2, gx2+(bl-2)*5.2, gy2-(13+((bl*7+gt)%7))*gs2); ctx.stroke(); } }
-    ctx.fillStyle = "rgba(120,90,70,0.55)";
-    for (var stn=0; stn<14; stn++){ ctx.beginPath(); ctx.arc((stn*269)%W, H/2 + ((stn*151)%(H/2)), 3 + (stn%3), 0, Math.PI*2); ctx.fill(); }
+    // (Screen-fixed ground speckles removed in render makeover: they swam while moving.)
     // Ground shading: warm light pool centre-frame, darker foreground edges.
     ctx.fillStyle = "rgba(255,170,90,0.06)";
     ctx.beginPath(); ctx.ellipse(W/2, H*0.78, W*0.34, H*0.16, 0, 0, Math.PI*2); ctx.fill();
@@ -3596,7 +3589,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     // v1.8.1 performance: 2px columns (960 rays instead of 1920) — same look, ~2x faster on a phone.
     var rayStep = state.rayStep || 2;
     for (var x=0;x<W;x+=rayStep){
-      var camX = 2*x/W - 1;
+      var camX = 2*(x + rayStep/2)/W - 1; // centre-sampled columns: stable texture
       var rayAngle = state.angle + camX * (0.5 - 0.22 * (state.aimBlend || 0)); // iron sights: view eases narrower
       var rx = Math.cos(rayAngle), ry = Math.sin(rayAngle);
       // Exact DDA grid traversal (1 Jan 2027): precise hit distance and
@@ -3627,7 +3620,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       state._zBot[Math.floor(x/rayStep)] = (H+wallH)/2;
       var wallX = side===0 ? (oy + ry*dist) : (ox + rx*dist);
       wallX = wallX - Math.floor(wallX);
-      var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.82;
+      wallX = Math.floor(wallX*48)/48; // stable texel grid, no swimming
+      var _detail = Math.max(0, Math.min(1, 1.7 - perpDist/3.2)); // 1 near, 0 far
+      var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.93;
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
       if (_inside && hitBld) base = "#8a6a4a";
       var bright = Math.round(Math.max(0.22, 1 - perpDist / 11) * stripe * (side===1?0.86:1) * 50) / 50;
@@ -3635,11 +3630,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var lightF = (state.timeMode === "night" || (state.timeMode === "cycle" && (state.dayTime > 0.75 || state.dayTime < 0.2))) ? 0.55 : (state.timeMode === "dawn" || (state.timeMode === "cycle" && state.dayTime < 0.2)) ? 0.75 : state.timeMode === "sunset" ? 0.9 : 1;
       bright = bright * lightF;
       ctx.fillStyle = shade(base, bright);
-      ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH);
-      if ((wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
+      ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
+      if (_detail > 0.25 && (wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,"+(0.18*_detail).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       var plank = (wallX * 6) % 1;
-      if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.55)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
-      else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
+      if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.30)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       // Weathered timber detail (31 Dec): per-plank tone, wood grain, knots,
       // rust streaks under the rails, nail heads and dirt splash at the base,
       // so close walls read like real weathered boards, not flat stripes.
@@ -3647,7 +3642,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var _ph=((Math.abs(gx*73+gy*149+_pi*37))%10)/10;
       if (_ph<0.3){ ctx.fillStyle="rgba(255,190,130,0.09)"; ctx.fillRect(x,_wt,rayStep,wallH); }
       else if (_ph>0.75){ ctx.fillStyle="rgba(0,0,0,0.15)"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      var _gr=(wallX*48+_ph*0.7)%1;
+      var _gr=_detail>0.35 ? (wallX*48+_ph*0.7)%1 : 0.3; // grain fades out far away
       if (_gr<0.07){ ctx.fillStyle="rgba(40,24,12,0.32)"; ctx.fillRect(x,_wt,rayStep,wallH); }
       else if (_gr>0.5&&_gr<0.57){ ctx.fillStyle="rgba(255,220,175,0.12)"; ctx.fillRect(x,_wt,rayStep,wallH); }
       if (plank>0.42&&plank<0.58){
@@ -3674,7 +3669,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, (H-wallH)/2, rayStep, Math.min(8, wallH * 0.08));
       // Distance fog: pale overlay grows with distance; dust storm makes it much thicker.
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
-      if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep+1, wallH); }
+      if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       // Solid opaque building finish: corrugated-iron roof cap outside,
       // realistic lit windows in W cells (31 Dec detail pass).
       var _wt2 = (H-wallH)/2;
@@ -3710,18 +3705,18 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.fillRect(x,_py,rayStep,3);
         }
         // Corrugation ridge highlight / valley shade over the base stripes.
-        var _cp = (wallX*22) % 1;
+        var _cp = _detail>0.3 ? (wallX*22) % 1 : 0.7; // corrugation fades far away
         if (_cp > 0.44 && _cp < 0.56) { ctx.fillStyle = "rgba(255,222,182,0.16)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         else if (_cp > 0.90) { ctx.fillStyle = "rgba(10,10,16,0.22)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         // Vertical sheet seam: dark gap with a bright lip on the sun side.
-        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,0.55)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,0.32)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         else if (_sf < 0.075) { ctx.fillStyle = "rgba(255,220,178,0.20)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         // Horizontal lap seam where the upper sheet overlaps the lower.
         ctx.fillStyle = "rgba(18,12,8,0.42)"; ctx.fillRect(x,_wt2+wallH*0.465,rayStep,Math.max(2,wallH*0.012));
         ctx.fillStyle = "rgba(255,216,172,0.16)"; ctx.fillRect(x,_wt2+wallH*0.477,rayStep,2);
         ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fillRect(x,_wt2+wallH*0.44,rayStep,wallH*0.025);
         // Screw heads in rows + rust bleeding down from some of them.
-        var _screwCol = (_sf > 0.20 && _sf < 0.27) || (_sf > 0.70 && _sf < 0.77);
+        var _screwCol = _detail>0.45 && ((_sf > 0.20 && _sf < 0.27) || (_sf > 0.70 && _sf < 0.77));
         if (_screwCol) {
           var _rows = [0.10,0.30,0.50,0.68,0.88];
           for (var _ri=0; _ri<_rows.length; _ri++) {
@@ -3803,20 +3798,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         }
       }
     }
-    // Wall finish: warm dusk light across the middle, shadow top/bottom,
-    // so corrugated walls read with depth instead of flat stripes.
-    if (!state._wallShade || state._wallShadeH !== H) {
-      var _ws = ctx.createLinearGradient(0, 0, 0, H);
-      _ws.addColorStop(0, "rgba(0,0,0,0.28)"); _ws.addColorStop(0.32, "rgba(255,170,90,0.07)");
-      _ws.addColorStop(0.55, "rgba(255,190,110,0.10)"); _ws.addColorStop(0.78, "rgba(0,0,0,0.10)");
-      _ws.addColorStop(1, "rgba(0,0,0,0.34)");
-      state._wallShade = _ws; state._wallShadeH = H;
-    }
-    ctx.fillStyle = state._wallShade; ctx.fillRect(0, 0, W, H);
+    // Render makeover: no full-screen translucent overlay over walls.
     var list = state.enemies.concat(state.bonuses).concat(state.markers || []).concat(state.pickups || []).concat(state.cryptoCoins || []).concat(state.trees || []).concat(state.rocks || []).concat(state.buildings || []).concat(state.props || []).concat(state.traffic).concat(state.civilians).concat(state.mp && state.mp.peers ? state.mp.peers : []).slice().sort(function(a,b){
       var da = (a.x-ox)*(a.x-ox)+(a.y-oy)*(a.y-oy);
       var db = (b.x-ox)*(b.x-ox)+(b.y-oy)*(b.y-oy);
-      return db-da;
+      if (db !== da) return db-da;
+      return (a.x-b.x) || (a.y-b.y) || String(a.kind||"").localeCompare(String(b.kind||""));
     });
     for (var i=0;i<list.length;i++){
       var t = list[i];
@@ -3841,13 +3828,21 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (t.kind==="sign") _halfW = Math.min(size*1.6,220)/2 + 6;
       else if ((t.kind||"").indexOf("crypto-")===0) _halfW = 34;
       else if (/^(pickup|bonus)/.test(t.kind||"")) _halfW = size*0.6;
+      // Perpendicular depth (same measure as the wall z-buffer — comparing
+      // Euclidean sprite distance against perpendicular wall distance
+      // clipped sprites in flickering strips at screen edges). Facades
+      // (building/sign/doorframe) sit on their wall, so they get a depth
+      // bias in front of that wall but stay occluded by nearer walls.
+      var _perp = dist * Math.cos(diffAng);
+      var _bias = (t.kind==="building"||t.kind==="sign"||t.kind==="doorframe") ? 0.95
+                : (t.kind==="tree"||t.kind==="palm") ? 0.25 : 0.12;
       ctx.save(); ctx.beginPath();
       var _zlen = (state._zbuf||[]).length;
       for (var _cx = Math.floor((sx-_halfW)/rayStep)*rayStep; _cx < sx+_halfW; _cx += rayStep){
-        var _ci = Math.max(0, Math.min(_zlen-1, Math.floor(_cx/rayStep)));
-        if (!_zlen || dist <= state._zbuf[_ci] + 0.08) ctx.rect(_cx, 0, rayStep+1, H);
-        else { ctx.rect(_cx, 0, rayStep+1, Math.max(0,state._zTop[_ci]));
-               ctx.rect(_cx, state._zBot[_ci], rayStep+1, Math.max(0,H-state._zBot[_ci])); }
+        var _ci = Math.max(0, Math.min(_zlen-1, Math.floor((_cx+rayStep/2)/rayStep)));
+        if (!_zlen || _perp - _bias <= state._zbuf[_ci]) ctx.rect(_cx, 0, rayStep+0.5, H);
+        else { ctx.rect(_cx, 0, rayStep+0.5, Math.max(0,state._zTop[_ci]));
+               ctx.rect(_cx, state._zBot[_ci], rayStep+0.5, Math.max(0,H-state._zBot[_ci])); }
       }
       ctx.clip();
       ctx.globalAlpha = 1;
@@ -4050,7 +4045,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.quadraticCurveTo(sx+Math.sin(bang)*blen*0.55,H/2-th*0.3-Math.cos(bang)*blen*0.55,sx+Math.sin(bang)*blen,H/2-th*0.3-Math.cos(bang)*blen); ctx.stroke(); }
         for (var cn=0;cn<26;cn++){ var ca2=((cn*137+seed*7)%360)*Math.PI/180, cr=((cn*53+seed)%70)/70;
           var cnx=sx+Math.cos(ca2)*size*0.72*cr, cny=H/2-th*0.52+Math.sin(ca2)*size*0.34*cr;
-          ctx.fillStyle = cn%4===0?"rgba(112,130,72,0.82)":(cn%4===1?"rgba(76,98,54,0.88)":(cn%4===2?"rgba(54,76,44,0.92)":"rgba(40,60,38,0.94)"));
+          ctx.fillStyle = cn%4===0?"#708248":(cn%4===1?"#4c6236":(cn%4===2?"#364c2c":"#283c26")); // opaque canopy
           ctx.beginPath(); ctx.ellipse(cnx,cny,size*(0.17+((cn*7)%5)*0.035),size*(0.1+((cn*5)%4)*0.025),(cn%5-2)*0.24,0,Math.PI*2); ctx.fill(); }
         ctx.fillStyle="rgba(255,196,128,0.20)";
         ctx.beginPath(); ctx.ellipse(sx+size*0.34,H/2-th*0.62,size*0.34,size*0.13,-0.35,0,Math.PI*2); ctx.fill();
@@ -4131,14 +4126,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var hx = W/2, hy = H/2, hs = 18;
       ctx.beginPath(); ctx.moveTo(hx-hs, hy-hs); ctx.lineTo(hx-hs/2, hy-hs/2); ctx.moveTo(hx+hs, hy-hs); ctx.lineTo(hx+hs/2, hy-hs/2); ctx.moveTo(hx-hs, hy+hs); ctx.lineTo(hx-hs/2, hy+hs/2); ctx.moveTo(hx+hs, hy+hs); ctx.lineTo(hx+hs/2, hy+hs/2); ctx.stroke();
     }
-    // Highest-level finish: warm dusk light wash + soft vignette so the
-    // centre stays bright and the edges fall away like a real camera.
-    try {
-      var vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.42, W/2, H/2, Math.max(W,H)*0.72);
-      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(12,4,24,0.34)");
-      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(255,140,60,0.05)"; ctx.fillRect(0, 0, W, H);
-    } catch (e) {}
     drawMini();
     if (!state.inVehicle) drawNedThirdPerson(ctx, W, H);
     // Realistic film grade: warm dusk wash + vignette (original Xgo art).
