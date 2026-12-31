@@ -15,6 +15,7 @@
 <!-- ned-kelly-compact-about-specs-20270101-0055 -->
 <!-- ned-kelly-render-makeover-opaque-20270101-0100 -->
 <!-- ned-kelly-fps-realism-20270101-0111 -->
+<!-- ned-kelly-detailed-ute-small-e-20270101-0117 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -104,7 +105,8 @@
   #page-play.active #missionTracker li{padding:3px 6px;margin:2px 0;font-size:12px}
   #page-play.active #missionsBtn{position:absolute;top:6px;left:6px;z-index:8;min-height:28px;padding:2px 8px;font-size:11px;font-weight:bold;background:#1c0a2e;color:#ffcd00;border:2px solid #ffcd00;border-radius:8px;cursor:pointer}
   #doorBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:122px;z-index:9;display:none;min-height:48px;max-width:86vw;padding:10px 16px;font-size:16px;text-align:center;font-weight:bold;background:#2e7d32;color:#fff;border:3px solid #fff;border-radius:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-  #enterVehicleBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:120px;z-index:9;display:none;min-height:52px;padding:12px 22px;font-size:18px;font-weight:bold;background:#ffcd00;color:#1c0a2e;border:3px solid #fff;border-radius:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+  #enterVehicleBtn{position:absolute;right:14px;bottom:196px;z-index:9;display:none;width:44px;height:44px;padding:2px;font-size:15px;font-weight:bold;line-height:1;background:radial-gradient(circle at 35% 30%,#ffe082,#ffcd00 65%,#c99700);color:#1c0a2e;border:2px solid rgba(255,255,255,.55);border-radius:50%;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);touch-action:manipulation}
+  #enterVehicleBtn .ev-action{display:block;font-size:6.5px;font-weight:bold;letter-spacing:.4px;line-height:1.2}
   #menuBgCanvas{width:100%;max-width:900px;height:auto;border-radius:12px;display:block;margin:0 auto 10px}
   /* Fix (Joel, 13 Dec): event/message text is a small toast at the TOP of the canvas,
      never in the middle over the gun. It fades out after a few seconds (see showGameMsg). */
@@ -838,7 +840,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="barwrap">Ammo: <span id="ammoNow">12</span>/12<div id="ammoBar"><div id="ammoFill"></div></div><div id="reloadBar" style="display:none"><div id="reloadFill"></div></div></div>
       <button class="btn" id="weaponBtn" type="button" style="min-width:150px">Weapon: Pistol (1–5)</button>
     </div>
-    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button">ENTER VEHICLE — tap or press E</button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
+    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button" aria-label="Enter vehicle — tap or press E" title="Enter vehicle (E)">E<span class="ev-action">ENTER</span></button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
     <p class="hint" id="missionNow">Mission: —</p>
     <div class="row minimap-row" style="align-items:center"><canvas id="miniCanvas" width="200" height="200"></canvas><p style="flex:1">Mini-map: white dot is you, red dots are Outback Ranger police, green is the hideout, gold and red are the vehicles, blue is the escape zone.</p></div>
     <div id="wheelMenu" role="menu" aria-label="More options">
@@ -2781,12 +2783,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     // Big ENTER VEHICLE prompt: shows only when you are near a car (or driving).
     var evb = $("enterVehicleBtn");
     if (evb) {
-      if (state.playing && !state.paused && state.inVehicle) { evb.style.display = "block"; evb.textContent = "GET OUT — tap or press E"; }
+      if (state.playing && !state.paused && state.inVehicle) { evb.style.display = "block"; evb.innerHTML = "E<span class=\"ev-action\">EXIT</span>"; evb.setAttribute("aria-label","Get out of vehicle — tap or press E"); }
       else if (state.playing && !state.paused) {
         var nv2 = nearestVehicle();
         if (nv2.car && nv2.d < 2.5) {
-          evb.style.display = "block"; evb.textContent = "ENTER VEHICLE — tap or press E";
-          if (!state.vehicleHintShown) { state.vehicleHintShown = true; showGameMsg("Near a car — tap ENTER VEHICLE (or press E) to get in!"); }
+          evb.style.display = "block"; evb.innerHTML = "E<span class=\"ev-action\">ENTER</span>"; evb.setAttribute("aria-label","Enter vehicle — tap or press E");
+          if (!state.vehicleHintShown) { state.vehicleHintShown = true; showGameMsg("Near a ute — tap the small E button (or press E) to get in!"); }
         } else { evb.style.display = "none"; state.vehicleHintShown = false; }
       } else { evb.style.display = "none"; }
     }
@@ -2916,70 +2918,160 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.fillText(t.sign, sx, top + size*0.22);
     }
   }
-  // Cars: ute / sedan / truck / police — wheels with hubs, windows, headlights
-  // and taillights, bumpers, grille, number plate, shading and reflections.
+
+  // Vehicles (1 Jan detailed ute, original Xgo): shaped body panels with
+  // metallic gradient paint, glasshouse with tinted reflective windows,
+  // tray + roll bar on utes, bull bar, grille, detailed headlights,
+  // mirrors, door seams/handles, side steps, mud flaps, treaded wheels
+  // with alloy spokes, red-dust film and contact shadow. No flat cartoon box.
   function drawCar(ctx, sx, size, car, fogB, H){
     var type = car.carType || "sedan";
-    var bodyC = shade(car.colour || "#29b6f6", fogB);
-    var darkC = shade(car.colour || "#29b6f6", fogB * 0.55);
-    var cy = H/2;
+    var base = car.colour || "#29b6f6";
+    var bodyC = shade(base, fogB), darkC = shade(base, fogB*0.5), lightC = shade(base, Math.min(1.25, fogB*1.18));
+    var cy = H/2, u = size;
+    function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+      ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
     function wheel(wx){
-      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(wx, cy + size*0.42, size*0.26, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(wx, cy + size*0.42, size*0.21, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = "#555"; ctx.lineWidth = Math.max(1, size*0.03);
-      for (var wsp=0; wsp<5; wsp++){ var wa = wsp * Math.PI*2/5; ctx.beginPath(); ctx.moveTo(wx, cy + size*0.42); ctx.lineTo(wx + Math.cos(wa)*size*0.2, cy + size*0.42 + Math.sin(wa)*size*0.2); ctx.stroke(); }
-      ctx.fillStyle = "#9aa0a6"; ctx.beginPath(); ctx.arc(wx, cy + size*0.42, size*0.13, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(wx - size*0.04, cy + size*0.38, size*0.04, 0, Math.PI*2); ctx.fill();
+      var wy = cy + u*0.44, wr = u*0.27;
+      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(wx, wy+wr*0.92, wr*1.05, wr*0.22, 0, 0, Math.PI*2); ctx.fill();
+      var tyre = ctx.createRadialGradient(wx-wr*0.3, wy-wr*0.35, wr*0.2, wx, wy, wr);
+      tyre.addColorStop(0,"#3a3a40"); tyre.addColorStop(0.7,"#17171b"); tyre.addColorStop(1,"#08080a");
+      ctx.fillStyle = tyre; ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "rgba(210,190,170,0.35)"; ctx.lineWidth = Math.max(1.5,u*0.025);
+      for (var tr=0; tr<18; tr++){ var ta=tr*Math.PI/9;
+        ctx.beginPath(); ctx.moveTo(wx+Math.cos(ta)*wr*0.82, wy+Math.sin(ta)*wr*0.82);
+        ctx.lineTo(wx+Math.cos(ta+0.16)*wr*0.98, wy+Math.sin(ta+0.16)*wr*0.98); ctx.stroke(); }
+      var alloy = ctx.createRadialGradient(wx-wr*0.2, wy-wr*0.25, 2, wx, wy, wr*0.58);
+      alloy.addColorStop(0,"#e8ebef"); alloy.addColorStop(0.55,"#9aa1ab"); alloy.addColorStop(1,"#565d68");
+      ctx.fillStyle = alloy; ctx.beginPath(); ctx.arc(wx, wy, wr*0.56, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#22252b";
+      for (var sp=0; sp<5; sp++){ var sa=sp*Math.PI*2/5+0.5;
+        ctx.beginPath(); ctx.ellipse(wx+Math.cos(sa)*wr*0.34, wy+Math.sin(sa)*wr*0.34, wr*0.15, wr*0.1, sa, 0, Math.PI*2); ctx.fill(); }
+      ctx.fillStyle = "#d7dbe1"; ctx.beginPath(); ctx.arc(wx, wy, wr*0.16, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#33373f"; ctx.beginPath(); ctx.arc(wx, wy, wr*0.07, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(255,225,190,0.5)"; ctx.beginPath(); ctx.arc(wx-wr*0.34, wy-wr*0.4, wr*0.09, 0, Math.PI*2); ctx.fill();
     }
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(sx, cy + size*0.55, size*1.0, size*0.14, 0, 0, Math.PI*2); ctx.fill();
+    // contact shadow + dust kicked around tyres
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(sx, cy+u*0.68, u*1.08, u*0.15, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgba(190,130,80,0.20)"; ctx.beginPath(); ctx.ellipse(sx, cy+u*0.64, u*1.15, u*0.13, 0, 0, Math.PI*2); ctx.fill();
     if (type === "truck") {
-      ctx.fillStyle = shade("#eceff1", fogB); ctx.fillRect(sx - size*1.1, cy - size*0.75, size*1.3, size*0.95);
-      ctx.fillStyle = "rgba(0,0,0,0.15)";
-      for (var i=0;i<4;i++) ctx.fillRect(sx - size*1.1 + i*size*0.33, cy - size*0.75, size*0.04, size*0.95);
-      ctx.fillStyle = "#455a64"; ctx.fillRect(sx - size*1.1, cy - size*0.75, size*1.3, size*0.08);
-      ctx.fillStyle = bodyC; ctx.fillRect(sx + size*0.25, cy - size*0.55, size*0.75, size*0.75);
-      ctx.fillStyle = "#263238"; ctx.fillRect(sx + size*0.45, cy - size*0.5, size*0.4, size*0.35);
-      ctx.fillStyle = "#b3e5fc"; ctx.fillRect(sx + size*0.5, cy - size*0.46, size*0.3, size*0.25);
-      wheel(sx - size*0.7); wheel(sx - size*0.25); wheel(sx + size*0.65);
-    } else {
-      var bodyH = size*0.55, bodyY = cy - size*0.05;
-      ctx.fillStyle = bodyC; ctx.fillRect(sx - size*0.95, bodyY, size*1.9, bodyH);
-      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(sx - size*0.95, bodyY, size*1.9, size*0.08);
-      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(sx - size*0.95, bodyY + bodyH - size*0.1, size*1.9, size*0.1);
-      if (type === "ute") {
-        ctx.fillStyle = bodyC; ctx.fillRect(sx - size*0.85, cy - size*0.55, size*0.8, size*0.5);
-        ctx.fillStyle = "#263238"; ctx.fillRect(sx - size*0.7, cy - size*0.48, size*0.5, size*0.32);
-        ctx.fillStyle = "#b3e5fc"; ctx.fillRect(sx - size*0.66, cy - size*0.45, size*0.42, size*0.24);
-        ctx.strokeStyle = "#37474f"; ctx.lineWidth = Math.max(2, size*0.06);
-        ctx.beginPath(); ctx.moveTo(sx + size*0.05, cy - size*0.05); ctx.lineTo(sx + size*0.05, cy - size*0.45); ctx.lineTo(sx + size*0.55, cy - size*0.45); ctx.stroke();
-        ctx.fillStyle = darkC; ctx.fillRect(sx + size*0.1, cy - size*0.05, size*0.8, size*0.12);
-      } else {
-        ctx.fillStyle = bodyC; ctx.beginPath(); ctx.moveTo(sx - size*0.55, bodyY); ctx.lineTo(sx - size*0.35, cy - size*0.55); ctx.lineTo(sx + size*0.4, cy - size*0.55); ctx.lineTo(sx + size*0.6, bodyY); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#263238"; ctx.fillRect(sx - size*0.28, cy - size*0.5, size*0.6, size*0.34);
-        ctx.fillStyle = "#b3e5fc"; ctx.fillRect(sx - size*0.24, cy - size*0.47, size*0.24, size*0.26); ctx.fillRect(sx + size*0.08, cy - size*0.47, size*0.24, size*0.26);
-        if (type === "police") {
-          ctx.fillStyle = "#111"; ctx.fillRect(sx - size*0.2, cy - size*0.68, size*0.4, size*0.12);
-          var blink = (Date.now() % 1000) < 500;
-          ctx.fillStyle = blink ? "#ff1744" : "#2979ff"; ctx.beginPath(); ctx.arc(sx - size*0.1, cy - size*0.62, size*0.09, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = blink ? "#2979ff" : "#ff1744"; ctx.beginPath(); ctx.arc(sx + size*0.1, cy - size*0.62, size*0.09, 0, Math.PI*2); ctx.fill();
-          if (size > 60) { ctx.fillStyle = "#111"; ctx.font = "bold " + Math.max(12, size*0.16) + "px Arial"; ctx.textAlign = "center"; ctx.fillText("POLICE", sx, bodyY + size*0.32); }
-        }
-      }
-      // Door seam, handle and window shine — the car reads as one vehicle, not a flat box.
-      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = Math.max(1, size*0.03);
-      ctx.beginPath(); ctx.moveTo(sx + size*0.15, cy - size*0.5); ctx.lineTo(sx + size*0.15, bodyY + bodyH); ctx.stroke();
-      ctx.fillStyle = "#222"; ctx.fillRect(sx + size*0.28, bodyY + size*0.28, size*0.16, size*0.05);
-      ctx.fillStyle = "rgba(255,255,255,0.30)";
-      ctx.beginPath(); ctx.moveTo(sx - size*0.24, cy - size*0.2); ctx.lineTo(sx - size*0.05, cy - size*0.5); ctx.lineTo(sx + size*0.05, cy - size*0.5); ctx.lineTo(sx - size*0.14, cy - size*0.2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#cfd8dc"; ctx.fillRect(sx + size*0.88, bodyY + size*0.18, size*0.12, size*0.18);
-      ctx.fillStyle = "#37474f"; ctx.fillRect(sx + size*0.8, bodyY + size*0.3, size*0.14, size*0.08);
-      ctx.fillStyle = "#fff59d"; ctx.beginPath(); ctx.arc(sx + size*0.92, bodyY + size*0.12, size*0.1, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#ff1744"; ctx.beginPath(); ctx.arc(sx - size*0.92, bodyY + size*0.12, size*0.09, 0, Math.PI*2); ctx.fill();
-      wheel(sx - size*0.55); wheel(sx + size*0.55);
+      var tg = ctx.createLinearGradient(0, cy-u*0.8, 0, cy+u*0.25);
+      tg.addColorStop(0, shade("#f4f6f8",fogB)); tg.addColorStop(0.6, shade("#c9ced4",fogB)); tg.addColorStop(1, shade("#8f979f",fogB));
+      ctx.fillStyle = tg; rr(sx-u*1.12, cy-u*0.78, u*1.32, u*1.0, u*0.05); ctx.fill();
+      ctx.strokeStyle = "rgba(60,70,80,0.45)"; ctx.lineWidth = Math.max(1,u*0.02);
+      for (var i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(sx-u*1.12+i*u*0.33, cy-u*0.78); ctx.lineTo(sx-u*1.12+i*u*0.33, cy+u*0.22); ctx.stroke(); }
+      ctx.fillStyle = "rgba(170,110,65,0.35)"; ctx.fillRect(sx-u*1.12, cy+u*0.1, u*1.32, u*0.12);
     }
-    ctx.fillStyle = "#fff"; ctx.fillRect(sx + size*0.55, cy + size*0.28, size*0.5, size*0.16);
-    if (size > 70 && car.plate) { ctx.fillStyle = "#111"; ctx.font = "bold " + Math.max(10, size*0.11) + "px Arial"; ctx.textAlign = "center"; ctx.fillText(car.plate, sx + size*0.8, cy + size*0.41); }
-    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(sx - size*0.3, cy - size*0.02, size*0.12, size*0.4);
+    // main body: shaped silhouette, metallic paint gradient
+    var paint = ctx.createLinearGradient(0, cy-u*0.62, 0, cy+u*0.55);
+    paint.addColorStop(0, lightC); paint.addColorStop(0.32, bodyC);
+    paint.addColorStop(0.72, darkC); paint.addColorStop(1, shade(base, fogB*0.34));
+    ctx.fillStyle = paint; ctx.beginPath();
+    if (type === "ute" || type === "truck") {
+      var cabX = type==="truck" ? sx+u*0.22 : sx-u*0.92;
+      ctx.moveTo(sx-u*1.02, cy+u*0.42);
+      ctx.lineTo(sx-u*1.02, cy-u*0.08); ctx.quadraticCurveTo(sx-u*1.02, cy-u*0.2, sx-u*0.9, cy-u*0.22);
+      ctx.lineTo(cabX, cy-u*0.22); ctx.lineTo(cabX+u*0.08, cy-u*0.62);
+      ctx.quadraticCurveTo(cabX+u*0.12, cy-u*0.72, cabX+u*0.3, cy-u*0.72);
+      ctx.lineTo(cabX+u*0.72, cy-u*0.72); ctx.quadraticCurveTo(cabX+u*0.92, cy-u*0.7, cabX+u*1.02, cy-u*0.42);
+      ctx.lineTo(sx+u*1.04, cy-u*0.16); ctx.quadraticCurveTo(sx+u*1.1, cy-u*0.05, sx+u*1.08, cy+u*0.2);
+      ctx.lineTo(sx+u*1.04, cy+u*0.42); ctx.closePath();
+    } else {
+      ctx.moveTo(sx-u*1.02, cy+u*0.42); ctx.lineTo(sx-u*1.0, cy-u*0.05);
+      ctx.quadraticCurveTo(sx-u*0.98, cy-u*0.2, sx-u*0.78, cy-u*0.24);
+      ctx.lineTo(sx-u*0.42, cy-u*0.6); ctx.quadraticCurveTo(sx-u*0.3, cy-u*0.72, sx-u*0.05, cy-u*0.72);
+      ctx.lineTo(sx+u*0.38, cy-u*0.72); ctx.quadraticCurveTo(sx+u*0.62, cy-u*0.7, sx+u*0.78, cy-u*0.34);
+      ctx.lineTo(sx+u*1.02, cy-u*0.14); ctx.quadraticCurveTo(sx+u*1.1, cy, sx+u*1.06, cy+u*0.42);
+      ctx.closePath();
+    }
+    ctx.fill();
+    // sun highlight along shoulder + lower dust film
+    ctx.strokeStyle = "rgba(255,230,200,0.55)"; ctx.lineWidth = Math.max(1.5,u*0.035);
+    ctx.beginPath(); ctx.moveTo(sx-u*0.98, cy-u*0.14); ctx.quadraticCurveTo(sx, cy-u*0.26, sx+u*1.02, cy-u*0.12); ctx.stroke();
+    var dust = ctx.createLinearGradient(0, cy+u*0.12, 0, cy+u*0.46);
+    dust.addColorStop(0,"rgba(185,120,70,0)"); dust.addColorStop(1,"rgba(185,120,70,0.5)");
+    ctx.fillStyle = dust; ctx.fillRect(sx-u*1.02, cy+u*0.12, u*2.1, u*0.34);
+    for (var ds=0; ds<70; ds++){ ctx.fillStyle = ds%3?"rgba(120,75,40,0.35)":"rgba(230,190,150,0.25)";
+      ctx.fillRect(sx-u*0.98+((ds*61)%Math.max(10,u*1.95)), cy+u*0.14+((ds*37)%Math.max(6,u*0.28)), Math.max(1.5,u*0.03), Math.max(1,u*0.018)); }
+    // glasshouse: tinted reflective windows, pillars, interior hint
+    function glass(x,y,w,h,slant){
+      var gg = ctx.createLinearGradient(x, y, x+w, y+h);
+      gg.addColorStop(0,"#d9ecf2"); gg.addColorStop(0.28,"#5f8296");
+      gg.addColorStop(0.55,"#22343f"); gg.addColorStop(1,"#101c24");
+      ctx.fillStyle = gg; ctx.beginPath();
+      ctx.moveTo(x+slant, y); ctx.lineTo(x+w, y); ctx.lineTo(x+w-slant*0.4, y+h); ctx.lineTo(x, y+h);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath();
+      ctx.moveTo(x+w*0.18, y+h); ctx.lineTo(x+w*0.48, y); ctx.lineTo(x+w*0.66, y); ctx.lineTo(x+w*0.36, y+h);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(10,14,18,0.7)"; ctx.lineWidth = Math.max(1,u*0.022); ctx.stroke();
+    }
+    if (type === "ute") {
+      glass(sx-u*0.78, cy-u*0.64, u*0.52, u*0.36, u*0.1);
+      glass(sx-u*0.2, cy-u*0.64, u*0.42, u*0.36, -u*0.16);
+      // tray: walls, floor ribs, roll bar, spare hint
+      ctx.fillStyle = shade(base, fogB*0.42); ctx.fillRect(sx+u*0.3, cy-u*0.24, u*0.72, u*0.1);
+      ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = Math.max(1,u*0.02);
+      for (var tb=0; tb<6; tb++){ ctx.beginPath(); ctx.moveTo(sx+u*0.34+tb*u*0.12, cy-u*0.24); ctx.lineTo(sx+u*0.34+tb*u*0.12, cy-u*0.14); ctx.stroke(); }
+      ctx.strokeStyle = "#2b2f36"; ctx.lineWidth = Math.max(2.5,u*0.07); ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(sx+u*0.34, cy-u*0.2); ctx.lineTo(sx+u*0.34, cy-u*0.62);
+      ctx.quadraticCurveTo(sx+u*0.34, cy-u*0.72, sx+u*0.5, cy-u*0.72); ctx.lineTo(sx+u*0.78, cy-u*0.72);
+      ctx.quadraticCurveTo(sx+u*0.92, cy-u*0.72, sx+u*0.92, cy-u*0.58); ctx.lineTo(sx+u*0.92, cy-u*0.2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,225,190,0.5)"; ctx.lineWidth = Math.max(1,u*0.02);
+      ctx.beginPath(); ctx.moveTo(sx+u*0.36, cy-u*0.68); ctx.lineTo(sx+u*0.88, cy-u*0.68); ctx.stroke();
+    } else if (type === "truck") {
+      glass(sx+u*0.42, cy-u*0.62, u*0.44, u*0.34, -u*0.12);
+    } else {
+      glass(sx-u*0.36, cy-u*0.64, u*0.44, u*0.36, u*0.14);
+      glass(sx+u*0.14, cy-u*0.64, u*0.44, u*0.36, -u*0.14);
+      if (type === "police") {
+        ctx.fillStyle = "#14161c"; rr(sx-u*0.22, cy-u*0.84, u*0.46, u*0.13, u*0.04); ctx.fill();
+        var blink = (Date.now() % 1000) < 500;
+        ctx.fillStyle = blink ? "#ff2a3c" : "#7a1420"; rr(sx-u*0.2, cy-u*0.82, u*0.2, u*0.09, u*0.03); ctx.fill();
+        ctx.fillStyle = blink ? "#17457a" : "#2a7fff"; rr(sx+u*0.02, cy-u*0.82, u*0.2, u*0.09, u*0.03); ctx.fill();
+        if (u > 55) { ctx.fillStyle = "rgba(15,20,35,0.9)"; ctx.font = "bold " + Math.max(11,u*0.15) + "px Arial"; ctx.textAlign="center"; ctx.fillText("RANGER", sx-u*0.05, cy+u*0.14); }
+      }
+    }
+    // door seams, handles, mirror, side step, fuel flap
+    ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = Math.max(1,u*0.025);
+    var doorX = type==="ute" ? sx-u*0.18 : sx+u*0.08;
+    ctx.beginPath(); ctx.moveTo(doorX, cy-u*0.66); ctx.lineTo(doorX, cy+u*0.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(doorX-u*0.58, cy-u*0.2); ctx.lineTo(doorX-u*0.58, cy+u*0.4); ctx.stroke();
+    ctx.fillStyle = "#1d2026"; rr(doorX+u*0.07, cy-u*0.08, u*0.17, u*0.045, u*0.02); ctx.fill();
+    ctx.fillStyle = darkC; rr(doorX+u*0.3, cy-u*0.52, u*0.16, u*0.13, u*0.04); ctx.fill();
+    ctx.fillStyle = "#b9d2dc"; ctx.fillRect(doorX+u*0.33, cy-u*0.5, u*0.1, u*0.09);
+    ctx.fillStyle = "#262a31"; ctx.fillRect(sx-u*0.72, cy+u*0.4, u*1.15, u*0.07);
+    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = Math.max(1,u*0.015);
+    ctx.beginPath(); ctx.moveTo(sx-u*0.72, cy+u*0.41); ctx.lineTo(sx+u*0.43, cy+u*0.41); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.arc(sx-u*0.86, cy+u*0.02, u*0.07, 0, Math.PI*2); ctx.stroke();
+    // wheel arches (dark wells) then wheels
+    ctx.fillStyle = "#0c0d10";
+    [sx-u*0.62, sx+u*0.62].forEach(function(ax){ ctx.beginPath(); ctx.arc(ax, cy+u*0.44, u*0.33, Math.PI, 0); ctx.lineTo(ax+u*0.33, cy+u*0.46); ctx.lineTo(ax-u*0.33, cy+u*0.46); ctx.closePath(); ctx.fill(); });
+    wheel(sx-u*0.62); wheel(sx+u*0.62);
+    // mud flaps
+    ctx.fillStyle = "#191b1f"; ctx.fillRect(sx-u*0.98, cy+u*0.42, u*0.1, u*0.24); ctx.fillRect(sx+u*0.9, cy+u*0.42, u*0.1, u*0.24);
+    // front: bull bar, grille, detailed headlight; rear light cluster
+    ctx.strokeStyle = "#3a3f47"; ctx.lineWidth = Math.max(2.5,u*0.07); ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(sx+u*1.0, cy+u*0.36); ctx.lineTo(sx+u*1.12, cy+u*0.3); ctx.lineTo(sx+u*1.12, cy-u*0.14); ctx.lineTo(sx+u*1.0, cy-u*0.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx+u*1.12, cy+u*0.08); ctx.lineTo(sx+u*1.02, cy+u*0.06); ctx.stroke();
+    ctx.fillStyle = "#14161c"; rr(sx+u*0.9, cy-u*0.06, u*0.16, u*0.24, u*0.03); ctx.fill();
+    ctx.strokeStyle = "rgba(200,210,220,0.5)"; ctx.lineWidth = Math.max(1,u*0.018);
+    for (var gr=0; gr<4; gr++){ ctx.beginPath(); ctx.moveTo(sx+u*0.92, cy-u*0.02+gr*u*0.055); ctx.lineTo(sx+u*1.04, cy-u*0.02+gr*u*0.055); ctx.stroke(); }
+    var hl = ctx.createRadialGradient(sx+u*0.94, cy-u*0.16, 2, sx+u*0.94, cy-u*0.16, u*0.14);
+    hl.addColorStop(0,"#fffbe8"); hl.addColorStop(0.5,"#ffe9a8"); hl.addColorStop(1,"#c9a24d");
+    ctx.fillStyle = hl; rr(sx+u*0.84, cy-u*0.24, u*0.2, u*0.15, u*0.05); ctx.fill();
+    ctx.strokeStyle = "rgba(90,70,30,0.7)"; ctx.lineWidth = Math.max(1,u*0.02); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx+u*0.9, cy-u*0.17, u*0.035, 0, Math.PI*2); ctx.arc(sx+u*0.98, cy-u*0.17, u*0.035, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#ff8f1f"; ctx.fillRect(sx+u*0.84, cy-u*0.08, u*0.2, u*0.04);
+    ctx.fillStyle = "#8f1220"; rr(sx-u*1.04, cy-u*0.2, u*0.09, u*0.22, u*0.03); ctx.fill();
+    ctx.fillStyle = "#ff2a3c"; ctx.fillRect(sx-u*1.03, cy-u*0.18, u*0.07, u*0.09);
+    ctx.fillStyle = "#ffb43a"; ctx.fillRect(sx-u*1.03, cy-u*0.07, u*0.07, u*0.05);
+    // bumpers + plate
+    ctx.fillStyle = "#23262d"; rr(sx+u*0.92, cy+u*0.3, u*0.2, u*0.13, u*0.04); ctx.fill();
+    rr(sx-u*1.08, cy+u*0.3, u*0.16, u*0.13, u*0.04); ctx.fill();
+    ctx.fillStyle = "#f2f3f0"; rr(sx+u*0.58, cy+u*0.3, u*0.34, u*0.13, u*0.02); ctx.fill();
+    ctx.strokeStyle = "#8a9099"; ctx.lineWidth = Math.max(1,u*0.015); ctx.stroke();
+    if (u > 60 && car.plate) { ctx.fillStyle = "#141a24"; ctx.font = "bold " + Math.max(9,u*0.09) + "px Arial"; ctx.textAlign="center"; ctx.fillText(car.plate, sx+u*0.75, cy+u*0.4); }
   }
 
   // Outback Ranger police NPCs (31 Dec, moelzy): human-realistic proportions —
