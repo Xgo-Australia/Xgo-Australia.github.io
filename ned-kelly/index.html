@@ -11,6 +11,7 @@
 <!-- ned-kelly-corrugated-iron-20270101-0025 -->
 <!-- ned-kelly-dirt-ground-20270101-0035 -->
 <!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
+<!-- ned-kelly-compact-about-specs-20270101-0055 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -482,6 +483,24 @@
   .setting-card{font-size:12.5px;padding:9px 12px}
   @media (max-width:640px){nav button{min-height:36px} #bciCard .btn{flex-basis:31%}}
 </style>
+<style id="nk-compact-about">
+/* Compact About / Specs / Honest limits (1 Jan): smaller readable
+   professional type, key points, like a PlayStation game info page. */
+footer{font-size:12.5px;line-height:1.5;padding:12px 16px;max-width:860px;margin:0 auto;color:#c9a6e8}
+#aboutDetails,#aboutNedCard{padding:12px 14px}
+#aboutDetails summary{font-size:14px;line-height:1.4;cursor:pointer}
+#aboutDetails h2,#aboutNedCard h2{font-size:16px;margin:10px 0 6px}
+#aboutDetails p,#aboutDetails li,#aboutNedCard p,#aboutNedCard li{font-size:13.5px;line-height:1.5;margin:6px 0}
+#aboutDetails ul,#aboutDetails ol,#aboutNedCard ul{margin:6px 0;padding-left:18px}
+#xgo-specs{margin:16px auto;max-width:860px;padding:14px 16px;border:1px solid #2b4a7a;border-radius:12px;background:#0b1220;color:#dbe7f7;font-family:system-ui;font-size:13.5px;line-height:1.5}
+#xgo-specs h2{font-size:16px;margin:0 0 8px;color:#fff}
+#xgo-specs h3{font-size:14px;margin:12px 0 6px;color:#ffd75e}
+#xgo-specs p{font-size:13.5px;line-height:1.5;margin:6px 0}
+#xgo-specs ul{margin:6px 0;padding-left:18px}
+#xgo-specs li{font-size:13.5px;line-height:1.5;margin:3px 0}
+#xgo-specs .nk-copy{font-size:12px;color:#9fb4cc;margin-top:10px}
+@media (max-width:480px){#xgo-specs{margin:12px;padding:12px 14px}footer{padding:10px 14px}}
+</style>
 </head>
 <body>
 <div id="frontScreen" role="dialog" aria-label="Ned Kelly Future Killer front screen">
@@ -523,7 +542,7 @@ Outback Rangers patrol three maps: <b>Outback Town</b>, <b>Beach</b> and the new
 </div>
 <button id="frontBackBtn" type="button">&#8592; Front screen</button>
 
-<header><h1>NED KELLY: FUTURE KILLER</h1><span class="badge">v100.0 &bull; US$19 one-off &bull; 2077 &bull; AI engine</span></header>
+<header><h1>NED KELLY: FUTURE KILLER</h1><span class="badge">v1000.0 &bull; Web A$4/month &bull; 2077 Neo-Outback</span></header>
 <nav>
   <button data-page="menu">Menu</button>
   <button data-page="play">Play</button>
@@ -866,7 +885,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         <li><strong>Wanted level:</strong> rangers that spot you raise your wanted level (0–5 stars). Higher wanted means more rangers appear and they shoot faster. Break line of sight and stay away from robots to cool down.</li>
       </ol>
       <p class="hint">This is a friendly futuristic game. There is no blood, no gore, and no real weapon. Outback Ranger police simply pop in a flash of light and a new wave appears.</p>
-    <div class="card"><h2>About Ned Kelly — a fictional futuristic reimagining</h2>
+    <div class="card" id="aboutNedCard"><h2>About Ned Kelly — a fictional futuristic reimagining</h2>
       <p>The real Ned Kelly (1855–1880) was an Australian bushranger in the 1870s, famous for the iron helmet and armour his gang made. This game is <strong>not</strong> history: it reimagines Ned Kelly as a fictional futuristic outlaw hero in 2077, in neon iron armour, fighting Outback Ranger police in a made-up neon city. It is not a likeness of a real person, it does not glorify crime, and nothing here is a true account of Ned Kelly's life. The enemies are fictional Outback Ranger police characters with a generic RANGER badge — no real police insignia, logos or likenesses.</p>
     </div>
       <button class="btn" id="howStartBtn">Start game</button>
@@ -912,7 +931,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     </div>
   </section>
 </main>
-<footer>Ned Kelly: Future Killer v100.0 — a real single-player open-world game in code with a GTA-style AI engine. More realistic v1.6.0: textured shaded walls, distance fog, shaded floor and ceiling, night / sunset / dawn ambience, detailed Outback Ranger police and vehicle, richer sound. US$19 web / US$2.99 Google Play. A fictional futuristic reimagining of Ned Kelly in 2077, in Neon Outback City. Original — not a copy of any other game. Single-player works offline; multiplayer is peer-to-peer only (WebRTC, no server, no matchmaking). No real military training, no real weapons.</footer>
+<footer><strong>Ned Kelly: Future Killer v1000.0</strong> — fictional 2077 Neo-Outback reimagining, original Xgo game (not history, not a copy of any other game). Town, beach &amp; bush maps · Outback Ranger police · single-player offline · multiplayer peer-to-peer only (WebRTC, no server/matchmaking). Web games A$4/month · Google Play AUD $3 coming (not public yet). No gore, no real weapons, no real military training.</footer>
 <script>
 (function(){
   "use strict";
@@ -5251,7 +5270,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 </script>
 
 <!-- xgo-new-specs-v1000 -->
-<section id="xgo-specs" style="margin:24px auto;max-width:860px;padding:18px;border:1px solid #2563eb;border-radius:14px;background:#0b1220;color:#e5eefc;font-family:system-ui"><h2>Xgo v1000.0 — New Specifications</h2><p>Phone-first, dark terminal, left icon rail, everything in line. Local/offline-first where relevant: your data stays on your device unless this app clearly links out to an official service.</p><h3 id="xgo-limits">Honest limits</h3><p>Demo/starter tool. It does not claim live tracking, real-money trading, real carriers, audited security, or replacing professional advice. Check important decisions with a qualified professional / official source.</p><p>© Joel Garland / Xgo — All Rights Reserved. Ask first before coding: open an issue, pull request only, at least 1 approval, moelzy merges.</p></section>
+<section id="xgo-specs"><h2>Xgo v1000.0 — Specifications</h2><ul><li><strong>Phone-first:</strong> full-screen portrait &amp; landscape, smaller PlayStation-style controls.</li><li><strong>Maps:</strong> Outback Town, Beach &amp; Bush Forest — solid enterable buildings, interactive doors.</li><li><strong>Play:</strong> Story (5 missions), Free Roam, Wave Arena; Dash, Jump &amp; Kneel.</li><li><strong>Privacy:</strong> local/offline-first — your data stays on your device unless a link clearly goes to an official service.</li></ul><h3 id="xgo-limits">Honest limits</h3><ul><li>Fictional game — not history, no gore, no real weapons or military training.</li><li>Outback Ranger police are fictional/generic — not real police.</li><li>Multiplayer is peer-to-peer only; no game server or matchmaking.</li><li>Realistic pictures are AI-generated — not photographs.</li><li>No live tracking, real-money trading, real carriers or audited security claims.</li></ul><p class="nk-copy">© Joel Garland / Xgo — All Rights Reserved. Ask first before coding: open an issue, pull request only, at least 1 approval, moelzy merges.</p></section>
 
 <script>
 (function(){
