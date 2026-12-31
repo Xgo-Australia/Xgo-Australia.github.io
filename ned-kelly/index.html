@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
-<!-- ned-kelly-hammered-iron-20261231-1830 -->
+<!-- ned-kelly-oilskin-coat-20270101-0015 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -3605,6 +3605,47 @@
     ctx.fillRect(-60, -320, 5, 350); ctx.fillRect(-12, -320, 4, 350); ctx.fillRect(38, -320, 5, 350);
     ctx.fillStyle = "rgba(255,255,255,0.08)";
     ctx.fillRect(-52, -320, 2, 350); ctx.fillRect(46, -320, 2, 350);
+    // Worn oilskin coat (1 Jan): the cover coat is heavy weathered cloth,
+    // not a flat black shape. Clipped to the coat outline: curved fold
+    // shading that follows the flare, woven fabric speckle, dust/rain
+    // streaks, stitched panel seams and red outback dust caked into the
+    // hem, with a warm sun wash down the right side.
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-95,-330); ctx.quadraticCurveTo(-108,-140,-130,40);
+    ctx.lineTo(130,40); ctx.quadraticCurveTo(108,-140,95,-330); ctx.closePath(); ctx.clip();
+    for (var cf=0;cf<7;cf++){ var cfx=-84+cf*28;
+      var foldG=ctx.createLinearGradient(cfx-13,0,cfx+13,0);
+      foldG.addColorStop(0,"rgba(0,0,0,0.34)"); foldG.addColorStop(0.5,"rgba(210,200,190,0.07)");
+      foldG.addColorStop(1,"rgba(0,0,0,0.30)");
+      ctx.fillStyle=foldG; ctx.beginPath();
+      ctx.moveTo(cfx-11,-332); ctx.quadraticCurveTo(cfx-16,-140,cfx*1.28-13,42);
+      ctx.lineTo(cfx*1.28+13,42); ctx.quadraticCurveTo(cfx+16,-140,cfx+11,-332);
+      ctx.closePath(); ctx.fill(); }
+    for (var cw=0;cw<420;cw++){
+      var cwx=-126+((cw*67)%252), cwy=-326+((cw*113)%362);
+      ctx.fillStyle=cw%3?"rgba(0,0,0,0.20)":"rgba(225,215,200,0.06)";
+      ctx.fillRect(cwx,cwy,3.2,1.4); }
+    ctx.lineCap="round";
+    for (var cs=0;cs<30;cs++){ var csx=-118+((cs*53)%236);
+      ctx.strokeStyle=cs%4?"rgba(12,10,10,0.30)":"rgba(150,105,70,0.26)"; ctx.lineWidth=2.6;
+      ctx.beginPath(); ctx.moveTo(csx,-318+((cs*37)%70));
+      ctx.quadraticCurveTo(csx+4,-150,csx*1.14,34); ctx.stroke(); }
+    ctx.strokeStyle="rgba(215,190,155,0.38)"; ctx.lineWidth=1.8; ctx.setLineDash([6,5]);
+    [-72,-24,24,72].forEach(function(sx2){ ctx.beginPath();
+      ctx.moveTo(sx2,-326); ctx.quadraticCurveTo(sx2*1.1,-140,sx2*1.3,36); ctx.stroke(); });
+    ctx.setLineDash([]);
+    var dustG=ctx.createLinearGradient(0,-70,0,42);
+    dustG.addColorStop(0,"rgba(150,84,44,0)"); dustG.addColorStop(0.65,"rgba(150,84,44,0.22)");
+    dustG.addColorStop(1,"rgba(128,68,36,0.52)");
+    ctx.fillStyle=dustG; ctx.fillRect(-132,-70,264,112);
+    for (var cd=0;cd<70;cd++){
+      var cdx=-126+((cd*61)%252), cdy=-46+((cd*41)%84), cdr=3+((cd*7)%9);
+      ctx.fillStyle=cd%3?"rgba(140,78,40,0.30)":"rgba(96,54,30,0.38)";
+      ctx.beginPath(); ctx.ellipse(cdx,cdy,cdr,cdr*0.45,0.2,0,Math.PI*2); ctx.fill(); }
+    var coatSun=ctx.createLinearGradient(46,0,132,0);
+    coatSun.addColorStop(0,"rgba(255,170,90,0)"); coatSun.addColorStop(1,"rgba(255,170,90,0.20)");
+    ctx.fillStyle=coatSun; ctx.fillRect(46,-332,86,374);
+    ctx.restore();
     // Belt with brass buckle and a holster on the hip.
     ctx.fillStyle = "#3a2416"; ctx.fillRect(-130, -180, 260, 22);
     ctx.fillStyle = "#ffcd00"; ctx.fillRect(-14, -182, 28, 26);
