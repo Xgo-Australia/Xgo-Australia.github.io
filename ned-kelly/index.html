@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#c1440e">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
+<!-- ned-kelly-realistic-20261231-1535 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -2830,21 +2831,74 @@
       // Distance fog: pale overlay grows with distance; dust storm makes it much thicker.
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
       if (fogA > 0){ ctx.fillStyle = "rgba(" + (pal.fogRgb || "10,0,20") + "," + fogA.toFixed(2) + ")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
-      // Solid opaque building finish: roof cap outside, lit window in W cells.
+      // Solid opaque building finish: corrugated-iron roof cap outside,
+      // realistic lit windows in W cells (31 Dec detail pass).
       var _wt2 = (H-wallH)/2;
       if ((hitCell==="B"||hitCell==="W") && !_inside) {
-        ctx.fillStyle = shade("#4a3428", Math.max(0.25, bright));
+        // Corrugated iron: ridge/valley stripes, rust patches, sunlit top
+        // edge and a fascia shadow where the roof meets the wall.
+        var _corr = (wallX*22) % 1;
+        ctx.fillStyle = shade(_corr < 0.5 ? "#6b5847" : "#46342a", Math.max(0.25, bright));
         ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05);
-        ctx.fillStyle = "rgba(255,205,150,0.22)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
+        if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.28)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05); }
+        var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
+        if (_rust < 3) { ctx.fillStyle = "rgba(122,66,32,0.45)"; ctx.fillRect(x, _wt2 - wallH*0.038, rayStep, wallH*0.032); }
+        ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
+        ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
       }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
-        if (_frac > 0.24 && _frac < 0.76) {
-          ctx.fillStyle = "#eceff1"; ctx.fillRect(x, _wt2 + wallH*0.20, rayStep, wallH*0.34);
-          ctx.fillStyle = "#ffd76a"; ctx.fillRect(x, _wt2 + wallH*0.23, rayStep, wallH*0.28);
-          if (_frac > 0.47 && _frac < 0.53) { ctx.fillStyle = "rgba(60,40,20,0.8)"; ctx.fillRect(x, _wt2 + wallH*0.20, rayStep, wallH*0.34); }
-          ctx.fillStyle = "rgba(60,40,20,0.8)"; ctx.fillRect(x, _wt2 + wallH*0.36, rayStep, Math.max(2,wallH*0.02));
+        if (_frac > 0.22 && _frac < 0.78) {
+          // Per-window character: most windows lamplit at dusk, some dark.
+          var _wh = Math.abs(gx*41+gy*97) % 10, _lit = _wh < 7;
+          var _wy0 = _wt2 + wallH*0.20, _wh2 = wallH*0.34;
+          // Painted timber frame with a shaded reveal for depth.
+          ctx.fillStyle = shade("#e8e2d4", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy0, rayStep, _wh2);
+          if (_frac < 0.26 || _frac > 0.74) { ctx.fillStyle = "rgba(60,45,30,0.45)"; ctx.fillRect(x, _wy0, rayStep, _wh2); }
+          if (_frac > 0.26 && _frac < 0.74) {
+            var _gy0 = _wy0 + wallH*0.03, _gh = wallH*0.28;
+            if (_lit) {
+              // Warm lamp gradient: bright top, amber middle, deep base,
+              // with a brighter glow where the lamp sits inside.
+              ctx.fillStyle = "#ffedae"; ctx.fillRect(x, _gy0, rayStep, _gh*0.34);
+              ctx.fillStyle = "#ffd76a"; ctx.fillRect(x, _gy0+_gh*0.34, rayStep, _gh*0.36);
+              ctx.fillStyle = "#efa63e"; ctx.fillRect(x, _gy0+_gh*0.70, rayStep, _gh*0.30);
+              if (_frac > 0.40 && _frac < 0.60) { ctx.fillStyle = "rgba(255,250,220,0.55)"; ctx.fillRect(x, _gy0+_gh*0.42, rayStep, _gh*0.4); }
+              // Curtain drapes with fold shading at both sides.
+              if (_frac < 0.345 || _frac > 0.655) {
+                var _fold = ((_frac*40) % 1) < 0.5;
+                ctx.fillStyle = _fold ? "rgba(96,42,36,0.88)" : "rgba(64,26,24,0.92)";
+                ctx.fillRect(x, _gy0, rayStep, _gh);
+                ctx.fillStyle = "rgba(255,190,120,0.18)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.2);
+              }
+              // A dark interior silhouette (lamp stand / plant) in some rooms.
+              if (_wh === 2 && _frac > 0.565 && _frac < 0.60) { ctx.fillStyle = "rgba(50,28,14,0.8)"; ctx.fillRect(x, _gy0+_gh*0.3, rayStep, _gh*0.7); }
+              if (_wh === 5 && _frac > 0.36 && _frac < 0.42) { ctx.fillStyle = "rgba(44,52,26,0.75)"; ctx.fillRect(x, _gy0+_gh*0.45, rayStep, _gh*0.55); }
+            } else {
+              // Unlit glass: dark blue-grey with a diagonal sky shine.
+              ctx.fillStyle = "#2b3a46"; ctx.fillRect(x, _gy0, rayStep, _gh*0.5);
+              ctx.fillStyle = "#1d2831"; ctx.fillRect(x, _gy0+_gh*0.5, rayStep, _gh*0.5);
+              if (_frac > 0.33 && _frac < 0.45) { ctx.fillStyle = "rgba(190,215,235,0.35)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.62); }
+              if (_frac > 0.58 && _frac < 0.64) { ctx.fillStyle = "rgba(190,215,235,0.16)"; ctx.fillRect(x, _gy0, rayStep, _gh*0.4); }
+            }
+            // Muntins: centre stile + meeting rail.
+            if (_frac > 0.482 && _frac < 0.518) { ctx.fillStyle = "rgba(52,38,24,0.9)"; ctx.fillRect(x, _wy0, rayStep, _wh2); }
+            ctx.fillStyle = "rgba(52,38,24,0.85)"; ctx.fillRect(x, _wt2 + wallH*0.36, rayStep, Math.max(2,wallH*0.018));
+            ctx.fillStyle = "rgba(255,230,190,0.25)"; ctx.fillRect(x, _gy0, rayStep, 2);
+          }
+          // Sill: sunlit top ledge, shadow beneath, warm light spill on the
+          // wall below a lit window fading down the boards.
+          ctx.fillStyle = shade("#f2ecdc", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy0+_wh2, rayStep, Math.max(2, wallH*0.014));
+          ctx.fillStyle = "rgba(20,12,6,0.4)";
+          ctx.fillRect(x, _wy0+_wh2+Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.02));
+          if (_lit && _frac > 0.28 && _frac < 0.72) {
+            ctx.fillStyle = "rgba(255,190,100,0.20)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.034, rayStep, wallH*0.07);
+            ctx.fillStyle = "rgba(255,190,100,0.10)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.104, rayStep, wallH*0.07);
+            ctx.fillStyle = "rgba(255,190,100,0.05)"; ctx.fillRect(x, _wy0+_wh2+wallH*0.174, rayStep, wallH*0.08);
+          }
         }
       }
     }
