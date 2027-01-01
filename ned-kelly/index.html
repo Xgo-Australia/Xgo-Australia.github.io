@@ -4047,12 +4047,84 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     }
     // Render makeover: no translucent mist bands across the view — they
     // made solid walls/trees look transparent. Birds only.
-    ctx.strokeStyle = "rgba(10,14,28,0.75)"; ctx.lineWidth = Math.max(2, W/640);
+    // Realistic dusk birds (ned-kelly-dusk-birds-20270101-1717): no longer
+    // two-stroke "M" squiggles — each bird is a proper silhouette with a
+    // teardrop body, head and pointed beak, a fanned tail, and long tapered
+    // wings that flap on their own phase, the wingtips slotted into primary
+    // feathers, far wing paler for depth and a warm dusk rim along the
+    // leading edges. Same five flight paths as before, sizes capped so it
+    // stays smooth on a phone in portrait and landscape.
     var bt = Date.now()/90;
-    for (var bd=0; bd<5; bd++){ var bx3 = ((bd*317 + bt*(1+bd*0.13)) % (W+120)) - 60;
-      var by3 = H*(0.12+bd*0.035) + Math.sin(Date.now()/700+bd)*4, bw3 = 10+bd*2;
-      ctx.beginPath(); ctx.moveTo(bx3-bw3, by3); ctx.quadraticCurveTo(bx3-bw3*0.4, by3-bw3*0.55, bx3, by3);
-      ctx.quadraticCurveTo(bx3+bw3*0.4, by3-bw3*0.55, bx3+bw3, by3); ctx.stroke(); }
+    for (var bd=0; bd<5; bd++){
+      var bx3 = ((bd*317 + bt*(1+bd*0.13)) % (W+120)) - 60;
+      var by3 = H*(0.12+bd*0.035) + Math.sin(Date.now()/700+bd)*4;
+      var bs = Math.min(20, (10+bd*2) * Math.max(0.8, Math.min(1.25, H/560))); // half wingspan
+      var flap = Math.sin(Date.now()/(105+bd*17) + bd*1.9);        // -1..1 wingbeat
+      var tipY = -flap*bs*0.62 - bs*0.10;                          // wingtip height
+      var bank = Math.sin(Date.now()/1400 + bd*2.3) * bs*0.10;     // gentle banking
+      var bodyL = bs*0.62, bodyW = bs*0.16;
+      // One tapered wing from shoulder (sx,sy) to tip (tx,ty), with a
+      // curved leading edge, a scalloped trailing edge and three slotted
+      // primary feathers at the tip, like a real bird against the sky.
+      var wing = function(sx, sy, tx, ty, chord, fill){
+        var mx = (sx+tx)/2, my = (sy+ty)/2;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - chord*0.35);
+        ctx.quadraticCurveTo(mx, my - chord*0.75, tx, ty);                 // leading edge
+        // slotted primaries: three feather tips stepping back inboard
+        for (var pf=1; pf<=3; pf++){
+          var fx = tx + (sx-tx)*(pf*0.13), fy = ty + (sy-ty)*(pf*0.13);
+          ctx.lineTo(fx + (sx>tx?1:-1)*chord*0.16, fy + chord*(0.34+pf*0.10));
+          ctx.lineTo(fx, fy + chord*0.30);
+        }
+        ctx.quadraticCurveTo(mx, my + chord*0.55, sx, sy + chord*0.45);   // trailing edge
+        ctx.closePath(); ctx.fill();
+        // warm dusk rim along the leading edge
+        ctx.strokeStyle = "rgba(255,182,110,0.45)";
+        ctx.lineWidth = Math.max(0.8, bs*0.045); ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - chord*0.35);
+        ctx.quadraticCurveTo(mx, my - chord*0.75, tx, ty);
+        ctx.stroke();
+      };
+      // Far wing first (paler, slightly higher), then tail, body, near wing.
+      wing(bx3 - bs*0.06, by3 - bodyW*0.5, bx3 - bs*0.92, by3 + tipY*0.92 - bs*0.06, bs*0.30, "rgba(38,44,64,0.80)");
+      // Fanned tail: wedge with a notched, feathered trailing edge.
+      ctx.fillStyle = "rgba(18,22,38,0.90)";
+      ctx.beginPath();
+      ctx.moveTo(bx3 - bodyL*0.55, by3 - bodyW*0.4);
+      ctx.lineTo(bx3 - bodyL*1.05, by3 - bs*0.20 + bank*0.4);
+      ctx.lineTo(bx3 - bodyL*0.92, by3 + bank*0.4);
+      ctx.lineTo(bx3 - bodyL*1.08, by3 + bs*0.16 + bank*0.4);
+      ctx.lineTo(bx3 - bodyL*0.55, by3 + bodyW*0.5);
+      ctx.closePath(); ctx.fill();
+      // Teardrop body, breast forward, tapering to the tail.
+      ctx.beginPath();
+      ctx.moveTo(bx3 - bodyL*0.62, by3);
+      ctx.quadraticCurveTo(bx3 - bodyL*0.1, by3 - bodyW*1.15, bx3 + bodyL*0.42, by3 - bodyW*0.55);
+      ctx.quadraticCurveTo(bx3 + bodyL*0.72, by3, bx3 + bodyL*0.42, by3 + bodyW*0.75);
+      ctx.quadraticCurveTo(bx3 - bodyL*0.1, by3 + bodyW*1.05, bx3 - bodyL*0.62, by3);
+      ctx.closePath(); ctx.fill();
+      // Head with a short pointed beak, held into the line of flight.
+      ctx.beginPath();
+      ctx.ellipse(bx3 + bodyL*0.58, by3 - bodyW*0.55, bs*0.13, bs*0.115, -0.15, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx3 + bodyL*0.68, by3 - bodyW*0.72);
+      ctx.lineTo(bx3 + bodyL*0.98, by3 - bodyW*0.38);
+      ctx.lineTo(bx3 + bodyL*0.66, by3 - bodyW*0.18);
+      ctx.closePath(); ctx.fill();
+      // Near wing over the body, full dark silhouette.
+      wing(bx3 + bs*0.04, by3 - bodyW*0.3, bx3 + bs, by3 + tipY + bank, bs*0.34, "rgba(14,18,32,0.92)");
+      // Soft warm sheen along the back where the last light catches it.
+      ctx.strokeStyle = "rgba(255,196,130,0.35)";
+      ctx.lineWidth = Math.max(0.8, bs*0.05);
+      ctx.beginPath();
+      ctx.moveTo(bx3 - bodyL*0.4, by3 - bodyW*0.7);
+      ctx.quadraticCurveTo(bx3 + bodyL*0.1, by3 - bodyW*1.2, bx3 + bodyL*0.55, by3 - bodyW*0.8);
+      ctx.stroke();
+    }
     // (Screen-fixed ground speckles removed in render makeover: they swam while moving.)
     // Ground shading: warm light pool centre-frame, darker foreground edges.
     ctx.fillStyle = "rgba(255,170,90,0.06)";
