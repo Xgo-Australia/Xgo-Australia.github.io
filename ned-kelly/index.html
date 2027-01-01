@@ -1027,6 +1027,16 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 #page-how #aboutNedCard summary{cursor:pointer;font-size:13px;font-weight:bold;color:#ffd166}
 #page-how #aboutNedCard p{font-size:12px;line-height:1.5}
 #page-how #howStartBtn{margin-top:12px}
+/* ned-kelly-voice-howto-20270101-2326: reserve a clear lane for the fixed
+   Front screen pill so it never sits over a How to Play row while scrolling */
+html{scroll-padding-bottom:112px}
+#page-how{padding-bottom:112px}
+#page-how .how-grid{padding-bottom:8px}
+/* rows scroll inside their own box that ends above the pill lane */
+#page-how.active{height:calc(100dvh - 238px);min-height:320px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:58px;padding-bottom:28px;scroll-padding-bottom:28px}
+body:has(#page-how.active) main{padding-bottom:64px}
+body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));min-height:36px;padding:6px 12px;font-size:13px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+@media (orientation:landscape){#page-how.active{height:calc(100dvh - 196px);min-height:240px;padding-bottom:24px}html{scroll-padding-bottom:88px}}
 @media (orientation:landscape) and (min-width:640px){
  #page-how .how-grid{grid-template-columns:1fr 1fr}
  #page-how .how-pic{flex-basis:46px;width:46px;height:46px}
@@ -1047,6 +1057,29 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 <ellipse cx="28" cy="23" rx="4" ry="2.6" fill="rgba(255,255,255,.75)"/>
 <path d="M32 4 l4 6 h-8 Z M32 60 l-4-6 h8 Z M4 32 l6-4 v8 Z M60 32 l-6 4 v-8 Z" fill="#ffcd00"/>
 </svg></div><div class="how-txt"><b>Move &amp; look</b><span>Push the <b>left thumbstick</b> (or <b>W A S D</b>) to walk. <b>Drag the screen</b> to look around.</span></div></div>
+        <!-- ned-kelly-voice-howto-20270101-2326: voice + simulated brain interface, added rows only -->
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of a microphone with sound waves for voice control" focusable="false">
+<defs><linearGradient id="hwMic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8ff"/><stop offset=".55" stop-color="#2b6cb0"/><stop offset="1" stop-color="#123a63"/></linearGradient></defs>
+<rect x="26" y="6" width="12" height="26" rx="6" fill="url(#hwMic)" stroke="#cfe9ff" stroke-width="1.6"/>
+<path d="M26 14h12M26 20h12M26 26h12" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/>
+<path d="M18 26a14 14 0 0 0 28 0" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+<path d="M32 42v10M22 56h20" stroke="#ffd166" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M10 18a16 16 0 0 0 0 18M54 18a16 16 0 0 1 0 18" fill="none" stroke="#7ee0a3" stroke-width="2.6" stroke-linecap="round"/>
+</svg></div><div class="how-txt"><b>Move with your voice</b><span>First turn it on: <b>Settings</b> → <b>Brain Interface</b> → <b>Input mode: Voice</b> (or tap <b>Start voice</b>), then tap <b>Allow</b> for the microphone. The mic only listens after you tap and allow it. To stop, set Input mode back to <b>Off</b>.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of speech bubbles showing the words you can say" focusable="false">
+<path d="M6 10h34a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H20l-9 8v-8H6a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z" fill="#173a63" stroke="#9fd8ff" stroke-width="1.8"/>
+<text x="23" y="25" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="bold" fill="#ffd166">FORWARD</text>
+<path d="M58 34H34a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6l8 7v-7h10a4 4 0 0 0 4-4V38a4 4 0 0 0-4-4Z" fill="#3a2a10" stroke="#ffd166" stroke-width="1.8"/>
+<text x="46" y="47" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="bold" fill="#9fd8ff">FIRE!</text>
+</svg></div><div class="how-txt"><b>Say these words</b><span>Say <b>“forward”</b>, <b>“back”</b>, <b>“left”</b> or <b>“right”</b> — Ned takes a short step, so say it again to keep walking. Also try <b>“fire”</b>, <b>“jump”</b>, <b>“kneel”</b>, <b>“reload”</b>, <b>“aim”</b>, <b>“drive”</b> and <b>“pause”</b>. To <b>look</b> around, still drag the screen — voice moves Ned, your finger turns his head. Thumbstick always works too.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of a pretend brain interface headset with glowing pads" focusable="false">
+<path d="M14 40a18 16 0 0 1 36 0" fill="none" stroke="#b388ff" stroke-width="4" stroke-linecap="round"/>
+<circle cx="14" cy="42" r="5" fill="#7c4dff" stroke="#e3d5ff" stroke-width="1.6"/>
+<circle cx="50" cy="42" r="5" fill="#7c4dff" stroke="#e3d5ff" stroke-width="1.6"/>
+<circle cx="32" cy="24" r="5" fill="#00e5ff" stroke="#d9fbff" stroke-width="1.6"/>
+<path d="M22 36c3-5 7-3 10-6 3 3 7 1 10 6-3 4-7 2-10 5-3-3-7-1-10-5Z" fill="#ff9ecb" stroke="#ffd6ec" stroke-width="1.4"/>
+<path d="M10 54h12l4-6 5 10 4-4h19" fill="none" stroke="#7ee0a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div><div class="how-txt"><b>Brain interface machine</b><span>This is a <b>pretend / simulated</b> brain machine for fun and accessibility — it does <b>not</b> read your mind or brain signals, and no real headset is needed. <b>Simulated</b> mode: keep the crosshair on a Ranger for about a second and it fires. Voice needs a browser that supports it (Chrome works best); if voice won’t start, thumbstick, touch and keyboard still play the whole game.</span></div></div>
         <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the blaster and target for tagging Rangers" focusable="false">
 <defs><linearGradient id="hwGun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dee8"/><stop offset=".5" stop-color="#7c8a9c"/><stop offset="1" stop-color="#3c4656"/></linearGradient></defs>
 <circle cx="47" cy="17" r="11" fill="none" stroke="#ff4757" stroke-width="2.5"/>
