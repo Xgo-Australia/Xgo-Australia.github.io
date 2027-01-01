@@ -3683,9 +3683,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var skinD=shade(skin,0.78), skinL=shade(skin,1.12);
     var feetY=H/2+u*1.51, hipY=feetY-u*0.98-bob, shoY=feetY-u*1.74-bob;
     var cx=sx+lean, headCY=feetY-u*2.0-bob, headRX=u*0.185, headRY=u*0.23;
-    // ground shadow
-    ctx.fillStyle="rgba(0,0,0,0.45)"; ctx.beginPath();
-    ctx.ellipse(sx+u*0.08,feetY+u*0.02,u*0.52,u*0.1,0,0,Math.PI*2); ctx.fill();
+    // soft long dusk ground shadow (2107): feathered layers, no hard disc
+    ctx.fillStyle="rgba(18,10,8,0.10)"; ctx.beginPath();
+    ctx.ellipse(sx-u*0.22,feetY+u*0.03,u*0.72,u*0.11,-0.05,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="rgba(18,10,8,0.16)"; ctx.beginPath();
+    ctx.ellipse(sx-u*0.10,feetY+u*0.025,u*0.55,u*0.09,-0.04,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="rgba(12,7,6,0.24)"; ctx.beginPath();
+    ctx.ellipse(sx,feetY+u*0.02,u*0.38,u*0.07,0,0,Math.PI*2); ctx.fill();
     if(isRanger){
       if(t.hp<(t.maxHp||2)){ctx.fillStyle="#111";ctx.fillRect(sx-u*0.42,headCY-u*0.52,u*0.84,u*0.09);
         ctx.fillStyle="#ff5252";ctx.fillRect(sx-u*0.42,headCY-u*0.52,u*0.84*(t.hp/(t.maxHp||2)),u*0.09);}
@@ -4114,7 +4118,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var _flow = ((state.px*Math.cos(state.angle)+state.py*Math.sin(state.angle))%1+1)%1;
       for (var _gb=0;_gb<12;_gb++){
         var _gt2=(_gb+_flow)/12, _gy3=H/2+Math.pow(_gt2,2.1)*(H/2), _gh3=Math.max(1,(H/2)*0.012*(0.3+_gt2*2.2));
-        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.035)":"rgba(255,220,180,0.02)"; // seamless dirt: faint tone only, no tile bands
+        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.016)":"rgba(255,220,180,0.010)"; // seamless dirt: faint tone only, no tile bands
         ctx.fillRect(0,_gy3,W,_gh3);
       }
       // No converging lines: with the bands they made square tile boxes
@@ -4200,14 +4204,14 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // Wheel ruts: two dark worn tracks + pale raised centre ridge.
       for (var _rt=0; _rt<2; _rt++){
         var _off = (_rt? 1 : -1) * W*0.085;
-        ctx.fillStyle = "rgba(46,28,16,0.34)";
+        ctx.fillStyle = "rgba(46,28,16,0.15)"; // 2107 soft ruts, no stripey shadow
         ctx.beginPath();
         ctx.moveTo(_vpX + _off*0.06 - 3, _hz);
         ctx.lineTo(_vpX + _off*0.06 + 3, _hz);
         ctx.lineTo(W/2 + _off + W*0.030, H);
         ctx.lineTo(W/2 + _off - W*0.030, H);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(30,18,10,0.30)";
+        ctx.fillStyle = "rgba(30,18,10,0.13)";
         ctx.beginPath();
         ctx.moveTo(_vpX + _off*0.06 - 1.5, _hz);
         ctx.lineTo(_vpX + _off*0.06 + 1.5, _hz);
@@ -4215,7 +4219,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.lineTo(W/2 + _off - W*0.013, H);
         ctx.closePath(); ctx.fill();
       }
-      ctx.fillStyle = "rgba(214,164,106,0.13)";
+      ctx.fillStyle = "rgba(214,164,106,0.07)";
       ctx.beginPath();
       ctx.moveTo(_vpX - 4, _hz); ctx.lineTo(_vpX + 4, _hz);
       ctx.lineTo(W/2 + W*0.045, H); ctx.lineTo(W/2 - W*0.045, H);
@@ -4458,7 +4462,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       wallX = wallX - Math.floor(wallX);
       wallX = Math.floor(wallX*48)/48; // stable texel grid, no swimming
       var _detail = Math.max(0, Math.min(1, 1.55 - perpDist/2.6)); // 1 near, 0 far (priority fix: less far shimmer/paint)
-      var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.93;
+      var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.972; // 2107: gentle, no stripey walls
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
       if (_inside && hitBld) base = "#8a6a4a";
       var bright = Math.round(Math.max(0.22, 1 - perpDist / 11) * stripe * (side===1?0.86:1) * 50) / 50;
@@ -4466,7 +4470,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       bright = bright * _lightF;
       ctx.fillStyle = shade(base, bright);
       ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
-      if (_detail > 0.25 && (wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,"+(0.18*_detail).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      if (_detail > 0.25 && (wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,"+(0.08*_detail).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       var plank = (wallX * 6) % 1;
       var _timberWall = !_inside && _bKind!=="brick" && _bKind!=="board";
       if (!_timberWall) plank = 0.3;
@@ -7079,6 +7083,23 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var hx = W/2, hy = H/2, hs = 18;
       ctx.beginPath(); ctx.moveTo(hx-hs, hy-hs); ctx.lineTo(hx-hs/2, hy-hs/2); ctx.moveTo(hx+hs, hy-hs); ctx.lineTo(hx+hs/2, hy-hs/2); ctx.moveTo(hx-hs, hy+hs); ctx.lineTo(hx-hs/2, hy+hs/2); ctx.moveTo(hx+hs, hy+hs); ctx.lineTo(hx+hs/2, hy+hs/2); ctx.stroke();
     }
+    // Fine detail pass (ned-kelly-detail-20270101-2107): dust motes
+    // drifting in the low light + grit sparkle on the near ground.
+    // Deterministic hashes + slow drift, so nothing flickers or swims.
+    if (!playerInside()) {
+      var _dt = Date.now()/2600;
+      ctx.fillStyle = "rgba(255,214,160,0.20)";
+      for (var _dm=0; _dm<26; _dm++){
+        var _mx = (((_dm*197)%100)/100 + Math.sin(_dt+_dm*1.7)*0.006) * W;
+        var _my = H*(0.34+((_dm*89)%46)/100) + Math.cos(_dt*0.8+_dm)*3;
+        ctx.beginPath(); ctx.arc(_mx,_my,1.1+(_dm%3)*0.5,0,Math.PI*2); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,226,190,0.28)";
+      for (var _gr2=0; _gr2<16; _gr2++){
+        var _grow2 = ((_gr2*61)%100)/100;
+        ctx.fillRect(((_gr2*173)%100)/100*W, H/2+Math.pow(_grow2,1.6)*(H/2), 2.2, 1.4);
+      }
+    }
     drawMini();
     drawAtmosphere(ctx, W, H);
     if (!state.inVehicle) { if (state.thirdPerson) drawNedThirdPerson(ctx, W, H); else drawViewmodel(ctx, W, H); }
@@ -7112,8 +7133,20 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.save();
     ctx.translate(cx, base - kick - jumpHop);
     ctx.scale(s, s * (1 - 0.24 * (state.crouchBlend != null ? state.crouchBlend : (state.crouched ? 1 : 0))));
-    // Ground shadow under Ned's boots.
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(0, 44, 115, 18, 0, 0, Math.PI*2); ctx.fill();
+    // Soft long dusk shadow (ned-kelly-soft-shadow-20270101-2107): moelzy
+    // saw a big stripey shadow coming off Ned. One smooth feathered shadow
+    // stretching left from the low sun — radial-gradient core + contact
+    // pool under the boots, no hard edge, no stripes/banding.
+    ctx.save(); ctx.translate(-95, 46); ctx.rotate(-0.055); ctx.scale(1, 0.16);
+    var _nsh = ctx.createRadialGradient(0,0,8,0,0,235);
+    _nsh.addColorStop(0,"rgba(18,10,8,0.42)"); _nsh.addColorStop(0.45,"rgba(18,10,8,0.26)");
+    _nsh.addColorStop(0.78,"rgba(18,10,8,0.10)"); _nsh.addColorStop(1,"rgba(18,10,8,0)");
+    ctx.fillStyle=_nsh; ctx.beginPath(); ctx.arc(0,0,235,0,Math.PI*2); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(0,45); ctx.scale(1,0.15);
+    var _nct = ctx.createRadialGradient(0,0,6,0,0,118);
+    _nct.addColorStop(0,"rgba(12,7,6,0.40)"); _nct.addColorStop(0.7,"rgba(12,7,6,0.18)");
+    _nct.addColorStop(1,"rgba(12,7,6,0)");
+    ctx.fillStyle=_nct; ctx.beginPath(); ctx.arc(0,0,118,0,Math.PI*2); ctx.fill(); ctx.restore();
     // Long coat (back view): dark, flares to the ground.
     var coatG = ctx.createLinearGradient(-130,0,130,0);
     coatG.addColorStop(0,"#14141c"); coatG.addColorStop(0.38,"#2e2e3a"); coatG.addColorStop(0.62,"#23232e"); coatG.addColorStop(1,"#3a2c28");
@@ -7123,7 +7156,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.beginPath(); ctx.moveTo(95,-330); ctx.quadraticCurveTo(108,-140,130,40); ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(-95, -330, 14, 370);
     // Coat folds: dark vertical seams and stitching down the back.
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
     ctx.fillRect(-60, -320, 5, 350); ctx.fillRect(-12, -320, 4, 350); ctx.fillRect(38, -320, 5, 350);
     ctx.fillStyle = "rgba(255,255,255,0.08)";
     ctx.fillRect(-52, -320, 2, 350); ctx.fillRect(46, -320, 2, 350);
@@ -7137,8 +7170,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.lineTo(130,40); ctx.quadraticCurveTo(108,-140,95,-330); ctx.closePath(); ctx.clip();
     for (var cf=0;cf<7;cf++){ var cfx=-84+cf*28;
       var foldG=ctx.createLinearGradient(cfx-13,0,cfx+13,0);
-      foldG.addColorStop(0,"rgba(0,0,0,0.34)"); foldG.addColorStop(0.5,"rgba(210,200,190,0.07)");
-      foldG.addColorStop(1,"rgba(0,0,0,0.30)");
+      foldG.addColorStop(0,"rgba(0,0,0,0.16)"); foldG.addColorStop(0.5,"rgba(210,200,190,0.05)");
+      foldG.addColorStop(1,"rgba(0,0,0,0.14)");
       ctx.fillStyle=foldG; ctx.beginPath();
       ctx.moveTo(cfx-11,-332); ctx.quadraticCurveTo(cfx-16,-140,cfx*1.28-13,42);
       ctx.lineTo(cfx*1.28+13,42); ctx.quadraticCurveTo(cfx+16,-140,cfx+11,-332);
