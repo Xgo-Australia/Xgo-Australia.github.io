@@ -30,6 +30,7 @@
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <!-- ned-kelly-real-buildings-20270101-1938 -->
+<!-- ned-kelly-priority-fix-20270101-2007: lag/flicker/NPC-in-walls/tutorial/movement -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -504,6 +505,17 @@
   #updateBar .season-update-btn{min-height:38px;font-size:13.5px;padding:7px 14px}
   .setting-card{font-size:12.5px;padding:9px 12px}
   @media (max-width:640px){nav button{min-height:36px} #bciCard .btn{flex-basis:31%}}
+#objectivePill{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:7;background:rgba(8,10,24,.82);color:#ffe9a8;border:1px solid rgba(255,205,0,.65);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:bold;pointer-events:none;white-space:nowrap;max-width:92%}
+#tutorialCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(360px,92vw);background:rgba(8,12,28,.96);border:2px solid #ffcd00;border-radius:16px;padding:16px;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#tutorialCard h2{margin:0 0 10px;font-size:20px;color:#ffcd00;text-align:center}
+.tut-row{display:flex;gap:12px;align-items:center;margin:10px 0}.tut-row p{margin:0;font-size:15px;line-height:1.35}
+.tut-ic{flex:0 0 44px;width:44px;height:44px;border-radius:12px;background:#16224a;border:1px solid rgba(255,205,0,.5);position:relative}
+.tut-move::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c89212);transform:translate(-50%,-50%)}
+.tut-fire::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:bold;color:#ff5252}
+.tut-marker::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;background:#ffd54f;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 12px #ffd54f}
+.tut-tin::after{content:"+";position:absolute;inset:6px;background:#f5f0e6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#c62828}
+.tut-btns{display:flex;gap:10px;margin-top:14px}.tut-btns button{flex:1;padding:12px;border-radius:12px;font-size:16px;font-weight:bold;border:0;cursor:pointer}
+#tutSkip{background:#26335e;color:#fff}#tutGo{background:#ffcd00;color:#1a1400}
 </style>
 <style id="nk-compact-about">
 /* Compact About / Specs / Honest limits (1 Jan): smaller readable
@@ -900,7 +912,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="barwrap">Ammo: <span id="ammoNow">12</span>/12<div id="ammoBar"><div id="ammoFill"></div></div><div id="reloadBar" style="display:none"><div id="reloadFill"></div></div></div>
       <button class="btn" id="weaponBtn" type="button" style="min-width:150px">Weapon: Pistol (1–5)</button>
     </div>
-    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button" aria-label="Enter vehicle — tap or press E" title="Enter vehicle (E)">E<span class="ev-action">ENTER</span></button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
+    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button" aria-label="Enter vehicle — tap or press E" title="Enter vehicle (E)">E<span class="ev-action">ENTER</span></button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><div id="objectivePill" role="status"></div><div id="tutorialCard" hidden><h2>How to play</h2><div class="tut-row"><span class="tut-ic tut-move"></span><p><b>Move</b> with the round stick. Drag the screen to look around.</p></div><div class="tut-row"><span class="tut-ic tut-fire"></span><p><b>Tag the Rangers</b> — aim the + at them and tap <b>FIRE</b>.</p></div><div class="tut-row"><span class="tut-ic tut-marker"></span><p><b>Follow the glowing marker</b> and the goal at the top of the screen.</p></div><div class="tut-row"><span class="tut-ic tut-tin"></span><p><b>Pick up tins</b> — red cross fixes health, green tin gives ammo.</p></div><div class="tut-btns"><button id="tutSkip" type="button">Skip</button><button id="tutGo" type="button">Got it — play!</button></div></div><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
     <p class="hint" id="missionNow">Mission: —</p>
     <div class="row minimap-row" style="align-items:center"><canvas id="miniCanvas" width="200" height="200"></canvas><p style="flex:1">Mini-map: white dot is you, red dots are Outback Ranger police, green is the hideout, gold and red are the vehicles, blue is the escape zone.</p></div>
     <div id="wheelMenu" role="menu" aria-label="More options">
@@ -1656,18 +1668,40 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // buildings when line of sight is blocked, and an unstick sidestep if an
   // NPC ever makes no progress — they route around corners to the player.
   var NPC_R = 0.22;
+  // Priority fix (1 Jan 2027 screenshot): a civilian was inside the pub
+  // wall. NPCs wandered through open doors into interiors ('i' cells)
+  // and the sprite depth bias then drew them through the wall. Now NPCs
+  // can NEVER stand on an interior or doorway cell, and any NPC found
+  // inside a wall/interior is pushed out to the nearest street spot.
+  function npcCanStand(x, y){
+    if (!canStand(x, y, NPC_R)) return false;
+    var pts = [[x,y],[x-NPC_R,y-NPC_R],[x+NPC_R,y-NPC_R],[x-NPC_R,y+NPC_R],[x+NPC_R,y+NPC_R]];
+    for (var i=0;i<pts.length;i++){ var c = cellAt(pts[i][0], pts[i][1]); if (c === "i" || c === "D") return false; }
+    return true;
+  }
+  function npcPushOut(t){
+    if (npcCanStand(t.x, t.y)) return false;
+    for (var r=0.3;r<=4.2;r+=0.3){
+      for (var a=0;a<16;a++){
+        var nx=t.x+Math.cos(a/16*Math.PI*2)*r, ny=t.y+Math.sin(a/16*Math.PI*2)*r;
+        if (npcCanStand(nx,ny)){ t.x=nx; t.y=ny; t._path=null; return true; }
+      }
+    }
+    var p=randomOpen(); t.x=p.x; t.y=p.y; t._path=null; return true;
+  }
   function npcStep(t, dx, dy){
+    npcPushOut(t);
     var steps = 3, moved = 0;
     for (var i = 0; i < steps; i++){
       var sx = dx / steps, sy = dy / steps, ox = t.x, oy = t.y;
-      if (canStand(t.x + sx, t.y + sy, NPC_R)) { t.x += sx; t.y += sy; }
-      else if (canStand(t.x + sx, t.y, NPC_R)) { t.x += sx; }
-      else if (canStand(t.x, t.y + sy, NPC_R)) { t.y += sy; }
+      if (npcCanStand(t.x + sx, t.y + sy, NPC_R)) { t.x += sx; t.y += sy; }
+      else if (npcCanStand(t.x + sx, t.y, NPC_R)) { t.x += sx; }
+      else if (npcCanStand(t.x, t.y + sy, NPC_R)) { t.y += sy; }
       else {
         var pl = Math.sqrt(sx*sx + sy*sy) || 1;
         var pxn = -sy / pl * Math.abs(sx || sy) * 0.7, pyn = sx / pl * Math.abs(sx || sy) * 0.7;
-        if (canStand(t.x + pxn, t.y + pyn, NPC_R)) { t.x += pxn; t.y += pyn; }
-        else if (canStand(t.x - pxn, t.y - pyn, NPC_R)) { t.x -= pxn; t.y -= pyn; }
+        if (npcCanStand(t.x + pxn, t.y + pyn, NPC_R)) { t.x += pxn; t.y += pyn; }
+        else if (npcCanStand(t.x - pxn, t.y - pyn, NPC_R)) { t.x -= pxn; t.y -= pyn; }
       }
       moved += Math.sqrt((t.x-ox)*(t.x-ox) + (t.y-oy)*(t.y-oy));
     }
@@ -1694,7 +1728,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       for (var i = 0; i < 4; i++){
         var nx = cx + DIRS[i][0], ny = cy + DIRS[i][1], key = nx + "," + ny;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[key]) continue;
-        if (!canStand(nx + 0.5, ny + 0.5, NPC_R)) continue;
+        if (!npcCanStand(nx + 0.5, ny + 0.5)) continue;
         seen[key] = 1; prev[key] = cx + "," + cy; queue.push([nx, ny]);
       }
     }
@@ -2060,8 +2094,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var target, step;
     if (q === "2k") { target = [2560, 1440]; step = 3; }
     else if (q === "high") { target = [1920, 1080]; step = 2; }
-    else if (q === "low") { target = [854, 480]; step = 3; }
-    else if (_phone) { target = [960, 540]; step = 3; }
+    else if (q === "low") { target = [640, 360]; step = 4; }
+    else if (_phone) { target = [800, 450]; step = 4; } // priority fix: still lagging at 960/3, cut again
     else { target = [1280, 720]; step = 2; }
     state._perfTier = _phone && q === "auto" ? 1 : 0; // index into dyn tiers in draw()
     state._perfGood = 0;
@@ -2263,6 +2297,29 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     } else if (state.mode === "waves") txt = "Clear wave " + state.wave + "/5";
     else txt = "Explore — no fail";
     el.textContent = txt;
+    var pill = $("objectivePill");
+    if (pill) {
+      var kid = txt;
+      if (state.mode === "waves") kid = "Tag all the Rangers — " + state.enemies.length + " left (wave " + state.wave + "/5)";
+      else if (state.mode === "story" && state.mission === 1) kid = "Tag the Rangers " + state.missionTags + "/10";
+      else if (state.mode === "story" && state.mission === 0) kid = "Follow the marker to the hideout";
+      else if (state.mode === "freeroam") kid = "Explore the town — tag Rangers, grab tins";
+      pill.textContent = "\u25C6 " + kid;
+    }
+  }
+  // First-time tutorial (1 Jan 2027, My Boy: "confusing, I don't know
+  // what to do"): simple picture steps, shown once, remembered.
+  function maybeTutorial(){
+    var card = $("tutorialCard"); if (!card) return;
+    var done = false;
+    try { done = !!(window.localStorage && window.localStorage.getItem("nedKellyTutorialDone")); } catch (e) {}
+    if (done) { card.hidden = true; return; }
+    card.hidden = false; state.paused = true;
+    var finish = function(){ card.hidden = true; state.paused = false;
+      try { if (window.localStorage) window.localStorage.setItem("nedKellyTutorialDone", "1"); } catch (e) {} };
+    var go = $("tutGo"), sk = $("tutSkip");
+    if (go) go.onclick = finish;
+    if (sk) sk.onclick = finish;
   }
   function drawNedLogo(){
     var cv = $("nedLogoCanvas"); if (!cv || !cv.getContext) return;
@@ -2558,7 +2615,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     state.squads = [];
     spawnTrees();
     state.mode = $("modeSelect") ? $("modeSelect").value : "story";
-    state.playing = true; state.paused = false; state.won = false; state.over = false; state.gameNo++;
+    state.playing = true; state.paused = false; maybeTutorial(); state.won = false; state.over = false; state.gameNo++;
     state.sound = $("soundToggle").checked;
     state.aiOn = $("aiToggle") ? $("aiToggle").checked : true;
     state.ambience = $("ambienceSelect") ? $("ambienceSelect").value : "outback";
@@ -2689,8 +2746,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // slower side-step, back-pedal slower again, aiming/kneeling halves
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
-  var MOVE_SPEED = { forward:0.24, walk:0.11, strafe:0.14, back:0.145, dash:0.37,
-                     aimForward:0.105, aimStrafe:0.072, accel:0.48, brake:0.55, decel:0.48 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
+  var MOVE_SPEED = { forward:0.27, walk:0.12, strafe:0.155, back:0.16, dash:0.40,
+                     aimForward:0.115, aimStrafe:0.08, accel:0.62, brake:0.6, decel:0.55 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
     var steps = 4, movedX = 0, movedY = 0;
@@ -2798,8 +2855,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (d>0.001 && d<minD){
         var push=(minD-d), ux=dx/d, uy=dy/d;
         var nx=t.x+ux*push, ny=t.y+uy*push;
-        if (canStand(nx,t.y,NPC_R)) t.x=nx;
-        if (canStand(t.x,ny,NPC_R)) t.y=ny;
+        if (npcCanStand(nx,t.y)) t.x=nx;
+        if (npcCanStand(t.x,ny)) t.y=ny;
         // Pinned against a wall: sidestep along it, never clip into it.
         var dNow=Math.sqrt((t.x-state.px)*(t.x-state.px)+(t.y-state.py)*(t.y-state.py));
         if (dNow<minD*0.85) npcStep(t, -uy*push, ux*push);
@@ -3722,22 +3779,22 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         // Auto steps internal resolution + column width down together
         // (display size unchanged); 3 smooth seconds step back up, never
         // above the start tier. Changes are seconds apart, so no flicker.
-        var _tiers = [[1280,720,2],[960,540,3],[800,450,3],[640,360,4]];
+        var _tiers = [[1280,720,2],[800,450,4],[640,360,4],[512,288,5]];
         var _tier = state._perfTier == null ? (state._perfPhone ? 1 : 0) : state._perfTier;
         var _startTier = state._perfPhone ? 1 : 0;
-        if (state.fps < 28 && _tier < 3 && nowF - (state._dynAt || 0) > 2500) {
+        if (state.fps < 30 && _tier < 3 && nowF - (state._dynAt || 0) > 1500) {
           _tier++; state._dynAt = nowF; state._perfGood = 0;
           c.width = _tiers[_tier][0]; c.height = _tiers[_tier][1];
           state.rayStep = state._rayBase = _tiers[_tier][2];
           state._perfTier = _tier; state._gradCache = null; state._zbuf = null;
-        } else if (state.fps >= 57 && _tier > _startTier && nowF - (state._dynAt || 0) > 2500) {
-          if (++state._perfGood >= 3) {
+        } else if (state.fps >= 58 && _tier > _startTier && nowF - (state._dynAt || 0) > 8000) {
+          if (++state._perfGood >= 480) { // ~8s smooth before stepping back up: no resolution oscillation/flicker
             _tier--; state._dynAt = nowF; state._perfGood = 0;
             c.width = _tiers[_tier][0]; c.height = _tiers[_tier][1];
             state.rayStep = state._rayBase = _tiers[_tier][2];
             state._perfTier = _tier; state._gradCache = null; state._zbuf = null;
           }
-        } else if (state.fps < 57) state._perfGood = 0;
+        } else if (state.fps < 58) state._perfGood = 0;
       } }
     // v1.8.5 screen shake on hits (decays fast).
     var shook = false;
@@ -4243,7 +4300,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var wallX = side===0 ? (oy + ry*dist) : (ox + rx*dist);
       wallX = wallX - Math.floor(wallX);
       wallX = Math.floor(wallX*48)/48; // stable texel grid, no swimming
-      var _detail = Math.max(0, Math.min(1, 1.7 - perpDist/3.2)); // 1 near, 0 far
+      var _detail = Math.max(0, Math.min(1, 1.55 - perpDist/2.6)); // 1 near, 0 far (priority fix: less far shimmer/paint)
       var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 0.93;
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
       if (_inside && hitBld) base = "#8a6a4a";
@@ -4664,7 +4721,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // bias in front of that wall but stay occluded by nearer walls.
       var _perp = dist * Math.cos(diffAng);
       var _bias = (t.kind==="building"||t.kind==="sign"||t.kind==="doorframe") ? 0.95
-                : (t.kind==="tree"||t.kind==="palm") ? 0.25 : 0.12;
+                : (t.kind==="tree"||t.kind==="palm") ? 0.1 : (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") ? 0 : 0.05;
       ctx.save();
       var _zlen = (state._zbuf||[]).length;
       var _cx0 = Math.floor((sx-_halfW)/rayStep)*rayStep, _cx1 = sx+_halfW;
