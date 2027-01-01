@@ -7616,10 +7616,69 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var sg = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, H*0.35);
     sg.addColorStop(0, "rgba(255,240,180,0.95)"); sg.addColorStop(1, "rgba(255,160,60,0)");
     ctx.fillStyle = sg; ctx.fillRect(sunX - H*0.4, sunY - H*0.4, H*0.8, H*0.8);
-    ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.arc(sunX, sunY, H*0.09, 0, Math.PI*2); ctx.fill();
-    ctx.save(); ctx.translate(sunX, sunY); ctx.fillStyle = "rgba(255,220,150,0.10)";
-    for (var sry=0; sry<6; sry++){ ctx.save(); ctx.rotate(-1.1 + sry*0.44); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.4, -W*0.02); ctx.lineTo(W*0.4, W*0.02); ctx.closePath(); ctx.fill(); ctx.restore(); }
-    ctx.restore();
+    // Realistic dusk sun (ned-kelly-dusk-sun-20270101-2032): a limb-darkened
+    // disc flattened slightly by refraction near the horizon, white-gold
+    // core high in the disc, deep orange lower limb, thin atmospheric
+    // strata bands slicing the face and a soft horizontal light pillar —
+    // instead of a flat yellow circle with cartoon triangular rays.
+    (function duskSun(){
+      var sr = Math.min(H*0.09, W*0.16), sry2 = sr*0.94;
+      // soft horizontal light pillar through the sun (ice-crystal glow)
+      var pillar = ctx.createLinearGradient(sunX - sr*3.4, 0, sunX + sr*3.4, 0);
+      pillar.addColorStop(0, "rgba(255,170,80,0)");
+      pillar.addColorStop(0.5, "rgba(255,190,100,0.16)");
+      pillar.addColorStop(1, "rgba(255,170,80,0)");
+      ctx.fillStyle = pillar;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*3.4, sry2*1.7, 0, 0, Math.PI*2); ctx.fill();
+      // outer corona falloff hugging the disc
+      var corona = ctx.createRadialGradient(sunX, sunY, sr*0.7, sunX, sunY, sr*2.1);
+      corona.addColorStop(0, "rgba(255,214,140,0.55)");
+      corona.addColorStop(0.55, "rgba(255,170,80,0.20)");
+      corona.addColorStop(1, "rgba(255,140,60,0)");
+      ctx.fillStyle = corona;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*2.1, sry2*2.1, 0, 0, Math.PI*2); ctx.fill();
+      // the disc: radial limb darkening, hottest core above centre
+      var disc = ctx.createRadialGradient(sunX, sunY - sry2*0.22, sr*0.08, sunX, sunY, sr*1.02);
+      disc.addColorStop(0, "#fffbe8");
+      disc.addColorStop(0.42, "#ffe9a8");
+      disc.addColorStop(0.74, "#ffc25e");
+      disc.addColorStop(0.92, "#ff8f3d");
+      disc.addColorStop(1, "#f26a2e");
+      ctx.fillStyle = disc;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr, sry2, 0, 0, Math.PI*2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr, sry2, 0, 0, Math.PI*2); ctx.clip();
+      // redder, darker lower limb where the light grazes the horizon haze
+      var lower = ctx.createLinearGradient(0, sunY + sry2*0.15, 0, sunY + sry2);
+      lower.addColorStop(0, "rgba(214,70,26,0)");
+      lower.addColorStop(1, "rgba(196,52,22,0.55)");
+      ctx.fillStyle = lower;
+      ctx.fillRect(sunX - sr, sunY, sr*2, sry2);
+      // thin atmospheric strata bands slicing across the face
+      for (var bi=0; bi<6; bi++){
+        var by = sunY - sry2*0.62 + bi*sry2*0.27 + ((bi*29)%7)*sry2*0.012;
+        var bh = sry2*(0.035 + ((bi*17)%4)*0.014);
+        ctx.fillStyle = bi%2 ? "rgba(122,45,77,0.10)" : "rgba(255,240,200,0.08)";
+        ctx.beginPath();
+        ctx.ellipse(sunX, by, sr*1.02, bh, 0, 0, Math.PI*2); ctx.fill();
+      }
+      // faint granulation speckle, seeded so it never flickers
+      for (var gi=0; gi<46; gi++){
+        var ga = gi*2.39996, gr = sr*Math.sqrt(((gi*37)%41)/41)*0.9;
+        var gx = sunX + Math.cos(ga)*gr, gy = sunY + Math.sin(ga)*gr*0.94;
+        ctx.fillStyle = gi%3 ? "rgba(255,160,70,0.13)" : "rgba(255,252,230,0.20)";
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, Math.max(0.8, sr*0.045), Math.max(0.6, sr*0.03), ga, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+      // crisp bright upper rim, soft red lower rim
+      ctx.strokeStyle = "rgba(255,246,205,0.85)";
+      ctx.lineWidth = Math.max(1, sr*0.028); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*0.995, sry2*0.995, 0, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+      ctx.strokeStyle = "rgba(226,84,32,0.65)";
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*0.995, sry2*0.995, 0, Math.PI*0.12, Math.PI*0.88); ctx.stroke();
+    })();
     // Realistic dusk clouds (ned-kelly-dusk-clouds-20270101-1937):
     // layered cumulus banks instead of flat ellipses — dark purple-grey
     // scalloped bases, rose mid-tones, peach-lit puff tops toward the
