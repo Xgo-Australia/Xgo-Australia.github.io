@@ -21,6 +21,7 @@
 <!-- ned-kelly-gum-trees-20270101-0547 -->
 <!-- ned-kelly-timber-barrels-20270101-0952 -->
 <!-- ned-kelly-timber-table-lantern-20270101-1232 -->
+<!-- ned-kelly-dry-grass-tufts-20270101-1312 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4528,9 +4529,76 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillStyle = shade("#5d4037", fogB); ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.14,size*0.85);
         ctx.fillStyle = "rgba(255,220,180,0.25)"; ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.045,size*0.85);
       } else if (t.kind === "grass") {
-        ctx.strokeStyle = "#7a8a4a"; ctx.lineWidth = Math.max(1.4,size*0.02);
-        for (var gb=0; gb<7; gb++){ ctx.beginPath(); ctx.moveTo(sx+(gb-3)*size*0.045,H/2+size*0.5);
-          ctx.quadraticCurveTo(sx+(gb-3)*size*0.07,H/2+size*0.24,sx+(gb-3)*size*0.11,H/2+size*0.08); ctx.stroke(); }
+        // Realistic dry Australian grass tuft (1 Jan): a dense clump
+        // of tapered blades in straw, olive and sun-bleached tones
+        // leaning out from a littered base, pale seed heads on the
+        // tallest stems, a few fallen dry leaves and a soft contact
+        // shadow. Deterministic seed per tuft, so nothing flickers.
+        var gSeed = Math.abs(Math.sin(t.x*23.71 + t.y*57.39)) * 100;
+        var gBaseY = H/2 + size*0.52;
+        // contact shadow, stretched away from the dusk sun
+        ctx.fillStyle = "rgba(30,18,8,0.30)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.10, gBaseY + size*0.012, size*0.42, size*0.055, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(30,18,8,0.18)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.20, gBaseY + size*0.02, size*0.34, size*0.04, 0, 0, Math.PI*2); ctx.fill();
+        // dry litter at the base: fallen blades lying flat
+        ctx.lineCap = "round";
+        for (var gl = 0; gl < 9; gl++){
+          var glf = ((Math.floor(gSeed*3 + gl*37) % 100) / 100) - 0.5;
+          var glx = sx + glf*size*0.62, gly = gBaseY - size*0.01 + (gl % 3)*size*0.014;
+          ctx.strokeStyle = gl % 3 === 0 ? "rgba(150,118,62,0.75)" : "rgba(112,92,48,0.7)";
+          ctx.lineWidth = Math.max(1, size*0.011);
+          ctx.beginPath(); ctx.moveTo(glx - size*0.11, gly);
+          ctx.quadraticCurveTo(glx, gly - size*0.022, glx + size*0.12, gly + size*0.004); ctx.stroke();
+        }
+        // back blades first (darker olive), then mid straw, then a
+        // few sunlit pale blades in front; each blade is a tapered
+        // filled shape curving out from the crown, not a plain line
+        function gBlade(bx, lean, hgt, wdt, col){
+          var tipX = bx + lean*size, tipY = gBaseY - hgt*size;
+          var midX = bx + lean*size*0.38, midY = gBaseY - hgt*size*0.55;
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(bx - wdt*size, gBaseY);
+          ctx.quadraticCurveTo(midX - wdt*size*0.7, midY, tipX, tipY);
+          ctx.quadraticCurveTo(midX + wdt*size*0.7, midY, bx + wdt*size, gBaseY);
+          ctx.closePath(); ctx.fill();
+          return [tipX, tipY];
+        }
+        var gColsBack = ["#4c5a2e", "#55663a", "#43522c"];
+        var gColsMid  = ["#7a8a4a", "#8a9455", "#6d7f42", "#97995e"];
+        var gColsFront = ["#b3a668", "#c2b078", "#a89a5c"];
+        var gTips = [];
+        for (var gb = 0; gb < 44; gb++){
+          var gf = ((Math.floor(gSeed*7 + gb*53) % 100) / 100);        // 0..1 spread
+          var gh = 0.30 + ((Math.floor(gSeed*11 + gb*29) % 100) / 100) * 0.34 * (1 - Math.abs(gf-0.5)*0.9);
+          var gLean = (gf - 0.5) * 0.58 + ((gb % 5) - 2) * 0.03;
+          var gBx = sx + (gf - 0.5) * size*0.40;
+          var gLayer = gb < 15 ? 0 : (gb < 33 ? 1 : 2);
+          var gCol = gLayer === 0 ? gColsBack[gb % 3] : gLayer === 1 ? gColsMid[gb % 4] : gColsFront[gb % 3];
+          var gTip = gBlade(gBx, gLean, gLayer === 0 ? gh*0.85 : gh, 0.012 - gLayer*0.0015, shade(gCol, fogB));
+          if (gLayer === 1 && gh > 0.52) gTips.push(gTip);
+          // a dry straw blade mixed through the green every few
+          if (gb % 4 === 2){
+            gBlade(gBx + size*0.02, gLean*1.15, gh*0.92, 0.011, shade("#c9b47e", fogB));
+          }
+        }
+        // pale seed heads nodding on the tallest stems
+        for (var gs = 0; gs < gTips.length; gs++){
+          var gtx = gTips[gs][0], gty = gTips[gs][1];
+          ctx.strokeStyle = shade("#a3905c", fogB); ctx.lineWidth = Math.max(1, size*0.009);
+          ctx.beginPath(); ctx.moveTo(gtx, gty + size*0.05);
+          ctx.quadraticCurveTo(gtx + size*0.015, gty + size*0.02, gtx + size*0.03, gty - size*0.01); ctx.stroke();
+          for (var gk = 0; gk < 5; gk++){
+            var gkx = gtx + size*0.03 + (gk - 2)*size*0.014;
+            var gky = gty - size*0.012 - Math.abs(gk - 2)*-size*0.008 + (gk % 2)*size*0.01;
+            ctx.fillStyle = shade(gk % 2 ? "#d8c690" : "#c4ae74", fogB);
+            ctx.beginPath(); ctx.ellipse(gkx, gky, size*0.009, size*0.018, (gk - 2)*0.35, 0, Math.PI*2); ctx.fill();
+          }
+        }
+        // sunlit rim on the crown where light catches the blade bases
+        ctx.fillStyle = "rgba(255,214,160,0.16)";
+        ctx.beginPath(); ctx.ellipse(sx + size*0.05, gBaseY - size*0.05, size*0.20, size*0.045, 0, 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "tree") {
         // Realistic gum tree: tapered bark trunk, branches, layered canopy.
         var th = size * (t.h || 1.8), seed = Math.abs(Math.sin(t.x*12.9898+t.y*78.233))*100;
