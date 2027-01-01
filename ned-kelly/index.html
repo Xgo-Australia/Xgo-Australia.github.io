@@ -4456,25 +4456,266 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         for(var wp=0;wp<26;wp++) ctx.fillRect(sx-sw2/2+((wp*53)%Math.max(10,sw2-8)), sy2+((wp*29)%Math.max(8,sh2-6)), Math.max(1.5,sh2*0.03), Math.max(1,sh2*0.02));
         ctx.restore();
       } else if (t.kind === "doorframe") {
-        // Open doorway: solid timber posts + lintel, dark opening between.
+        // Realistic ledged-and-braced timber door (1 Jan 2027, marker
+        // ned-kelly-timber-door-20270101-1507): no longer flat brown
+        // posts, a flat leaf and a yellow dot — a weathered plank door
+        // with per-plank tone, grain and knots, top/middle/bottom
+        // ledges and a diagonal brace, black iron strap hinges with
+        // rivets, a hanging ring handle on a backplate, scuffed kick
+        // zone and red dust at the foot, in a grainy timber frame with
+        // a worn stone threshold. Behind it a dark interior with
+        // floorboards and a warm lantern glow that spills onto the
+        // ground as the interactive door opens. Same geometry and
+        // doorOpenAmt swing as before; seeded per door, no flicker.
         var dw = size*0.62, dh = size*1.05, dtop = H/2 - dh*0.42, dbot = H/2 + dh*0.58;
-        ctx.fillStyle = "rgba(18,10,6,0.92)"; ctx.fillRect(sx-dw/2, dtop, dw, dbot-dtop);
-        ctx.fillStyle = shade("#5d4037", fogB);
-        ctx.fillRect(sx-dw/2-size*0.07, dtop-size*0.05, size*0.11, dbot-dtop+size*0.05);
-        ctx.fillRect(sx+dw/2-size*0.04, dtop-size*0.05, size*0.11, dbot-dtop+size*0.05);
-        ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, size*0.13);
-        ctx.fillStyle = "rgba(255,205,150,0.35)"; ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, 2);
-        // Door leaf swings with the interactive door state: closed = solid
-        // opaque timber filling the opening; open = swung inside.
+        var dSeed = Math.abs(Math.sin((t.doorX!=null?t.doorX:t.x)*29.31 + (t.doorY!=null?t.doorY:t.y)*43.77)) * 100;
         var dAmt = (t.doorX!=null) ? doorOpenAmt(t.doorX,t.doorY) : 1;
         var leafW = dw*(1-dAmt*0.82);
-        ctx.fillStyle = shade("#4e342e", fogB);
-        ctx.beginPath(); ctx.moveTo(sx-dw/2, dtop); ctx.lineTo(sx-dw/2+leafW, dtop+dh*0.07*dAmt);
-        ctx.lineTo(sx-dw/2+leafW, dbot-dh*0.04*dAmt); ctx.lineTo(sx-dw/2, dbot); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "rgba(20,12,6,0.6)"; ctx.lineWidth = Math.max(1,size*0.012);
-        for (var dp2=1;dp2<4;dp2++){ ctx.beginPath();
-          ctx.moveTo(sx-dw/2+leafW*dp2/4, dtop+dh*0.07*dAmt); ctx.lineTo(sx-dw/2+leafW*dp2/4, dbot-dh*0.04*dAmt); ctx.stroke(); }
-        ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(sx-dw/2+leafW*0.88, H/2+dh*0.08, Math.max(2,size*0.028), 0, Math.PI*2); ctx.fill();
+        // warm light spilling out onto the ground as the door opens
+        if (dAmt > 0.03) {
+          var spillG = ctx.createLinearGradient(0, dbot, 0, dbot + size*0.34);
+          spillG.addColorStop(0, "rgba(255,176,92," + (0.34*dAmt).toFixed(3) + ")");
+          spillG.addColorStop(1, "rgba(255,150,70,0)");
+          ctx.fillStyle = spillG;
+          ctx.beginPath();
+          ctx.moveTo(sx - dw*0.30, dbot); ctx.lineTo(sx + dw*0.48, dbot);
+          ctx.lineTo(sx + dw*0.78, dbot + size*0.34); ctx.lineTo(sx - dw*0.62, dbot + size*0.34);
+          ctx.closePath(); ctx.fill();
+        }
+        // dark interior: deep shade, floorboards running in, lantern glow
+        var inG = ctx.createLinearGradient(0, dtop, 0, dbot);
+        inG.addColorStop(0, "rgba(10,6,4,0.97)");
+        inG.addColorStop(0.72, "rgba(24,14,8,0.96)");
+        inG.addColorStop(1, "rgba(52,32,18,0.95)");
+        ctx.fillStyle = inG; ctx.fillRect(sx-dw/2, dtop, dw, dbot-dtop);
+        ctx.strokeStyle = "rgba(120,82,48,0.35)"; ctx.lineWidth = Math.max(1, size*0.008);
+        for (var fb = 0; fb < 5; fb++) {
+          var fbx = sx - dw*0.42 + fb*dw*0.21;
+          ctx.beginPath(); ctx.moveTo(fbx, dbot);
+          ctx.lineTo(sx + (fbx-sx)*0.35, dtop + dh*0.62); ctx.stroke();
+        }
+        if (dAmt > 0.03) {
+          var glowX = sx + dw*0.26, glowY = dtop + dh*0.46;
+          var glowG = ctx.createLinearGradient(glowX, glowY, glowX + size*0.001, glowY + size*0.001);
+          glowG.addColorStop(0, "rgba(255,196,110," + (0.85*dAmt).toFixed(3) + ")");
+          glowG.addColorStop(1, "rgba(255,150,60,0)");
+          ctx.fillStyle = "rgba(255,170,80," + (0.10*dAmt).toFixed(3) + ")";
+          ctx.beginPath(); ctx.ellipse(glowX, glowY, dw*0.34, dh*0.30, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,205,135," + (0.28*dAmt).toFixed(3) + ")";
+          ctx.beginPath(); ctx.ellipse(glowX, glowY, dw*0.07, dh*0.085, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,240,205," + (0.9*dAmt).toFixed(3) + ")";
+          ctx.beginPath(); ctx.ellipse(glowX, glowY, Math.max(1.5,size*0.022), Math.max(2,size*0.034), 0, 0, Math.PI*2); ctx.fill();
+        }
+        // timber frame: posts + lintel with grain, knots and shadow gaps
+        var framePosts = [[sx-dw/2-size*0.07, size*0.11], [sx+dw/2-size*0.04, size*0.11]];
+        for (var fp3 = 0; fp3 < 2; fp3++) {
+          var fpx = framePosts[fp3][0], fpw = framePosts[fp3][1];
+          var fpG = ctx.createLinearGradient(fpx, 0, fpx+fpw, 0);
+          fpG.addColorStop(0, shade("#3e2a1c", fogB));
+          fpG.addColorStop(0.38, shade("#7a5638", fogB));
+          fpG.addColorStop(0.72, shade("#5d4030", fogB));
+          fpG.addColorStop(1, shade("#2c1e12", fogB));
+          ctx.fillStyle = fpG;
+          ctx.fillRect(fpx, dtop-size*0.05, fpw, dbot-dtop+size*0.05);
+          ctx.strokeStyle = "rgba(34,20,10,0.55)"; ctx.lineWidth = Math.max(1, size*0.007);
+          for (var fg = 0; fg < 3; fg++) {
+            var fgx = fpx + fpw*(0.28 + fg*0.24);
+            ctx.beginPath(); ctx.moveTo(fgx, dtop-size*0.03);
+            ctx.quadraticCurveTo(fgx + size*0.006, (dtop+dbot)/2, fgx - size*0.004, dbot);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(36,22,10,0.7)";
+          ctx.beginPath();
+          ctx.ellipse(fpx + fpw*0.55, dtop + dh*(0.24 + fp3*0.44), Math.max(1.5,size*0.016), Math.max(2,size*0.026), 0, 0, Math.PI*2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,205,150,0.30)";
+          ctx.fillRect(fpx + fpw*0.30, dtop-size*0.05, Math.max(1,size*0.012), dbot-dtop+size*0.05);
+        }
+        var linG = ctx.createLinearGradient(0, dtop-size*0.14, 0, dtop-size*0.01);
+        linG.addColorStop(0, shade("#8a6540", fogB));
+        linG.addColorStop(0.55, shade("#6b4a2e", fogB));
+        linG.addColorStop(1, shade("#3a2816", fogB));
+        ctx.fillStyle = linG;
+        ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, size*0.13);
+        ctx.strokeStyle = "rgba(34,20,10,0.5)"; ctx.lineWidth = Math.max(1, size*0.007);
+        for (var lg = 0; lg < 3; lg++) {
+          var lgy = dtop - size*(0.11 - lg*0.038);
+          ctx.beginPath(); ctx.moveTo(sx-dw/2-size*0.07, lgy);
+          ctx.quadraticCurveTo(sx, lgy + size*0.008, sx+dw/2+size*0.07, lgy - size*0.004);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(255,205,150,0.4)";
+        ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.14, dw+size*0.18, Math.max(1,size*0.014));
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(sx-dw/2-size*0.09, dtop-size*0.022, dw+size*0.18, Math.max(1,size*0.018));
+        // iron corner brackets + nail heads on the frame
+        ctx.fillStyle = shade("#23262c", fogB);
+        ctx.fillRect(sx-dw/2-size*0.075, dtop-size*0.125, size*0.10, size*0.030);
+        ctx.fillRect(sx+dw/2-size*0.025, dtop-size*0.125, size*0.10, size*0.030);
+        ctx.fillStyle = "rgba(200,205,215,0.55)";
+        for (var nv = 0; nv < 4; nv++) {
+          ctx.beginPath();
+          ctx.arc(sx - dw/2 - size*0.055 + nv*(dw+size*0.11)/3, dtop - size*0.11, Math.max(1,size*0.009), 0, Math.PI*2);
+          ctx.fill();
+        }
+        // door leaf point helper: u across the leaf, v down it, so every
+        // plank, ledge and hinge follows the swing perspective
+        var dPt = function(u, v) {
+          var topY = dtop + dh*0.07*dAmt*u, botY = dbot - dh*0.04*dAmt*u;
+          return [sx - dw/2 + leafW*u, topY + (botY-topY)*v];
+        };
+        var dQuad = function(u0, v0, u1, v1) {
+          var p1 = dPt(u0,v0), p2 = dPt(u1,v0), p3 = dPt(u1,v1), p4 = dPt(u0,v1);
+          ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]);
+          ctx.lineTo(p3[0],p3[1]); ctx.lineTo(p4[0],p4[1]); ctx.closePath();
+        };
+        // leaf edge thickness on the opening side, catching the light
+        if (dAmt > 0.03) {
+          var eTop = dPt(1,0), eBot = dPt(1,1);
+          ctx.fillStyle = shade("#9a7448", fogB);
+          ctx.beginPath();
+          ctx.moveTo(eTop[0], eTop[1]); ctx.lineTo(eTop[0] + size*0.018, eTop[1] + size*0.010);
+          ctx.lineTo(eBot[0] + size*0.018, eBot[1] - size*0.006); ctx.lineTo(eBot[0], eBot[1]);
+          ctx.closePath(); ctx.fill();
+        }
+        // four vertical planks, each its own weathered tone
+        var plankCols = ["#6e4c2e", "#7d5836", "#64452a", "#75522f"];
+        for (var dp3 = 0; dp3 < 4; dp3++) {
+          var u0 = dp3/4, u1 = (dp3+1)/4;
+          var plG = ctx.createLinearGradient(sx-dw/2+leafW*u0, 0, sx-dw/2+leafW*u1, 0);
+          plG.addColorStop(0, shade(plankCols[dp3], fogB*0.72));
+          plG.addColorStop(0.42, shade(plankCols[dp3], fogB*1.14));
+          plG.addColorStop(1, shade(plankCols[dp3], fogB*0.80));
+          ctx.fillStyle = plG; dQuad(u0, 0, u1, 1); ctx.fill();
+        }
+        ctx.save(); dQuad(0, 0, 1, 1); ctx.clip();
+        // long grain + a knot or two per plank
+        ctx.lineCap = "round";
+        for (var dg = 0; dg < 16; dg++) {
+          var gu = 0.04 + dg*0.061 + (((Math.floor(dSeed*3 + dg*37) % 100)/100) - 0.5) * 0.02;
+          var gTop = dPt(gu, 0.02), gMid = dPt(gu + 0.012, 0.5), gBot = dPt(gu, 0.98);
+          ctx.strokeStyle = dg % 3 === 0 ? "rgba(36,22,10,0.55)" : "rgba(88,60,34,0.45)";
+          ctx.lineWidth = Math.max(1, size*0.007);
+          ctx.beginPath(); ctx.moveTo(gTop[0], gTop[1]);
+          ctx.quadraticCurveTo(gMid[0], gMid[1], gBot[0], gBot[1]); ctx.stroke();
+        }
+        for (var dk = 0; dk < 4; dk++) {
+          var kPt = dPt(0.13 + dk*0.25, 0.20 + ((Math.floor(dSeed + dk*53) % 100)/100) * 0.55);
+          ctx.fillStyle = "rgba(38,24,12,0.75)";
+          ctx.beginPath(); ctx.ellipse(kPt[0], kPt[1], Math.max(1.5,size*0.020), Math.max(2,size*0.030), 0, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "rgba(96,64,36,0.6)"; ctx.lineWidth = Math.max(1, size*0.006);
+          ctx.beginPath(); ctx.ellipse(kPt[0], kPt[1], Math.max(2.5,size*0.034), Math.max(3.5,size*0.048), 0, 0, Math.PI*2); ctx.stroke();
+        }
+        // sun-bleached grey weathering + scuffed kick zone at the foot
+        for (var dwx = 0; dwx < 5; dwx++) {
+          var wPt = dPt(0.12 + dwx*0.19, 0.16 + (dwx % 3)*0.22);
+          ctx.fillStyle = "rgba(198,184,160,0.13)";
+          ctx.beginPath(); ctx.ellipse(wPt[0], wPt[1], size*0.055, size*0.11, 0.05, 0, Math.PI*2); ctx.fill();
+        }
+        var kickG = ctx.createLinearGradient(0, dbot - dh*0.16, 0, dbot);
+        kickG.addColorStop(0, "rgba(30,18,10,0)");
+        kickG.addColorStop(1, "rgba(30,18,10,0.55)");
+        ctx.fillStyle = kickG; dQuad(0, 0.84, 1, 1); ctx.fill();
+        ctx.strokeStyle = "rgba(214,178,128,0.35)"; ctx.lineWidth = Math.max(1, size*0.006);
+        for (var ds = 0; ds < 6; ds++) {
+          var sPt = dPt(0.10 + ds*0.15, 0.93);
+          ctx.beginPath(); ctx.moveTo(sPt[0], sPt[1]);
+          ctx.lineTo(sPt[0] + size*0.05, sPt[1] - size*0.016); ctx.stroke();
+        }
+        // ledges (top/middle/bottom) + diagonal brace, nailed on
+        var ledges = [[0.055, 0.145], [0.455, 0.545], [0.855, 0.945]];
+        for (var dl = 0; dl < 3; dl++) {
+          ctx.fillStyle = shade("#573d24", fogB);
+          dQuad(0.015, ledges[dl][0], 0.985, ledges[dl][1]); ctx.fill();
+          ctx.strokeStyle = "rgba(255,214,160,0.35)"; ctx.lineWidth = Math.max(1, size*0.008);
+          var lA = dPt(0.015, ledges[dl][0]), lB = dPt(0.985, ledges[dl][0]);
+          ctx.beginPath(); ctx.moveTo(lA[0], lA[1]); ctx.lineTo(lB[0], lB[1]); ctx.stroke();
+          ctx.strokeStyle = "rgba(20,12,6,0.6)";
+          var lC = dPt(0.015, ledges[dl][1]), lD = dPt(0.985, ledges[dl][1]);
+          ctx.beginPath(); ctx.moveTo(lC[0], lC[1]); ctx.lineTo(lD[0], lD[1]); ctx.stroke();
+          ctx.fillStyle = shade("#1d2026", fogB);
+          for (var dn = 0; dn < 4; dn++) {
+            var nPt = dPt(0.125 + dn*0.25, (ledges[dl][0]+ledges[dl][1])/2);
+            ctx.beginPath(); ctx.arc(nPt[0], nPt[1], Math.max(1.2,size*0.013), 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "rgba(210,215,225,0.5)";
+            ctx.beginPath(); ctx.arc(nPt[0]-size*0.004, nPt[1]-size*0.004, Math.max(0.8,size*0.005), 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = shade("#1d2026", fogB);
+          }
+        }
+        // diagonal brace between the outer ledges
+        ctx.fillStyle = shade("#4e3620", fogB*0.96);
+        var b1 = dPt(0.06, 0.855), b2 = dPt(0.94, 0.145), b3 = dPt(0.94, 0.245), b4 = dPt(0.06, 0.945);
+        ctx.beginPath(); ctx.moveTo(b1[0],b1[1]); ctx.lineTo(b2[0],b2[1]);
+        ctx.lineTo(b3[0],b3[1]); ctx.lineTo(b4[0],b4[1]); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(255,214,160,0.28)"; ctx.lineWidth = Math.max(1, size*0.008);
+        ctx.beginPath(); ctx.moveTo(b1[0],b1[1]); ctx.lineTo(b2[0],b2[1]); ctx.stroke();
+        ctx.restore();
+        // plank gaps + leaf outline
+        ctx.strokeStyle = "rgba(18,10,5,0.75)"; ctx.lineWidth = Math.max(1, size*0.010);
+        for (var dp4 = 1; dp4 < 4; dp4++) {
+          var gpT = dPt(dp4/4, 0), gpB = dPt(dp4/4, 1);
+          ctx.beginPath(); ctx.moveTo(gpT[0], gpT[1]); ctx.lineTo(gpB[0], gpB[1]); ctx.stroke();
+        }
+        dQuad(0, 0, 1, 1);
+        ctx.strokeStyle = "rgba(16,9,4,0.85)"; ctx.lineWidth = Math.max(1, size*0.012); ctx.stroke();
+        // black iron strap hinges reaching in from the frame, with rivets
+        var hingeVs = [0.10, 0.50, 0.90];
+        for (var dhg = 0; dhg < 3; dhg++) {
+          var hv = hingeVs[dhg];
+          var hA = dPt(0, hv-0.028), hB = dPt(0.42, hv-0.012), hC = dPt(0.42, hv+0.012), hD = dPt(0, hv+0.028);
+          ctx.fillStyle = shade("#22252c", fogB);
+          ctx.beginPath(); ctx.moveTo(hA[0]-size*0.035, hA[1]); ctx.lineTo(hB[0], hB[1]);
+          ctx.lineTo(hC[0], hC[1]); ctx.lineTo(hD[0]-size*0.035, hD[1]); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(190,198,210,0.45)"; ctx.lineWidth = Math.max(1, size*0.006);
+          ctx.beginPath(); ctx.moveTo(hA[0]-size*0.035, hA[1]); ctx.lineTo(hB[0], hB[1]); ctx.stroke();
+          ctx.fillStyle = "rgba(205,212,222,0.65)";
+          for (var hr = 0; hr < 3; hr++) {
+            var rPt = dPt(0.07 + hr*0.14, hv);
+            ctx.beginPath(); ctx.arc(rPt[0], rPt[1], Math.max(1,size*0.010), 0, Math.PI*2); ctx.fill();
+          }
+          // hinge barrel on the frame edge
+          var barPt = dPt(0, hv);
+          ctx.fillStyle = shade("#31353e", fogB);
+          ctx.beginPath();
+          ctx.ellipse(barPt[0]-size*0.038, barPt[1], Math.max(1.5,size*0.018), Math.max(2.5,size*0.042), 0, 0, Math.PI*2);
+          ctx.fill();
+        }
+        // ring handle: iron backplate, pivot boss and hanging ring
+        var ringPt = dPt(0.86, 0.50);
+        var plateW = Math.max(4, leafW*0.13), plateH = Math.max(7, dh*0.11);
+        ctx.fillStyle = shade("#22252c", fogB);
+        ctx.beginPath();
+        ctx.ellipse(ringPt[0], ringPt[1], plateW*0.5, plateH*0.5, 0, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "rgba(190,198,210,0.4)"; ctx.lineWidth = Math.max(1, size*0.006);
+        ctx.beginPath();
+        ctx.ellipse(ringPt[0], ringPt[1], plateW*0.5, plateH*0.5, 0, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = shade("#3a3f49", fogB);
+        ctx.beginPath(); ctx.arc(ringPt[0], ringPt[1]-plateH*0.18, Math.max(1.5,size*0.020), 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = shade("#2b2f37", fogB);
+        ctx.lineWidth = Math.max(1.6, size*0.016);
+        ctx.beginPath();
+        ctx.ellipse(ringPt[0], ringPt[1]+plateH*0.34, Math.max(2.5,size*0.040), Math.max(3.5,size*0.055), 0.06, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(220,228,240,0.65)"; ctx.lineWidth = Math.max(1, size*0.007);
+        ctx.beginPath();
+        ctx.ellipse(ringPt[0], ringPt[1]+plateH*0.34, Math.max(2.5,size*0.040), Math.max(3.5,size*0.055), 0.06, Math.PI*1.05, Math.PI*1.55);
+        ctx.stroke();
+        // worn stone threshold + red dust piled at the foot
+        ctx.fillStyle = shade("#8a7a66", fogB);
+        ctx.beginPath();
+        ctx.moveTo(sx-dw/2-size*0.10, dbot+size*0.030);
+        ctx.lineTo(sx-dw/2-size*0.06, dbot-size*0.008);
+        ctx.lineTo(sx+dw/2+size*0.06, dbot-size*0.008);
+        ctx.lineTo(sx+dw/2+size*0.10, dbot+size*0.030);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,232,200,0.35)";
+        ctx.fillRect(sx-dw/2-size*0.06, dbot-size*0.008, dw+size*0.12, Math.max(1,size*0.010));
+        ctx.strokeStyle = "rgba(52,40,28,0.55)"; ctx.lineWidth = Math.max(1, size*0.007);
+        ctx.beginPath(); ctx.moveTo(sx-dw*0.18, dbot-size*0.004);
+        ctx.lineTo(sx-dw*0.05, dbot+size*0.024); ctx.stroke();
+        ctx.fillStyle = "rgba(150,92,52,0.4)";
+        ctx.beginPath(); ctx.ellipse(sx-dw*0.34, dbot+size*0.036, size*0.16, size*0.028, 0, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(sx+dw*0.40, dbot+size*0.038, size*0.13, size*0.024, 0, 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "table" || t.kind === "barrel") {
         ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2+size*0.52, size*0.55, size*0.1, 0, 0, Math.PI*2); ctx.fill();
         if (t.kind === "table") {
