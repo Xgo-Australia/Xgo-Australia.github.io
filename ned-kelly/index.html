@@ -32,6 +32,7 @@
 <!-- ned-kelly-real-buildings-20270101-1938 -->
 <!-- ned-kelly-priority-fix-20270101-2007: lag/flicker/NPC-in-walls/tutorial/movement -->
 <!-- ned-kelly-map-chooser-20270101-2016: Start Play asks which map, picture cards -->
+<!-- ned-kelly-country-centre-20270101-2030: tiny outback country town centre plaza, centre opened up -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -1275,7 +1276,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // W window wall (solid), D open doorway (walk through), i interior floor,
   // . ground/sand, , dune grass, s wet sand, ~ ocean (cannot walk in),
   // P pier planks (walkable), R rocks (solid, low).
-  var TOWN_MAP = ["############################", "#..........................#", "#....BBWBWB....BBBBBB.BBWBB#", "#....BiiiiB....BiiiiB.BiiiB#", "#....DiiiiW....WiiiiB.DiiiW#", "#....BiiiiB....BiiiiB.BiiiB#", "#....BBBBBB....BWDBWB.BBBBB#", "#..........................#", "#..........................#", "#..........................#", "#..........................#", "#...BBWBBB......BBWBBB.....#", "#...BiiiiB......BiiiiB.....#", "#...WiiiiD......DiiiiW.....#", "#...BiiiiB......BiiiiB.....#", "#...BBBBBB......BBBBBB.....#", "#..........................#", "#..........................#", "#..........................#", "#..........................#", "#...BBDBB.......BBDBWB.....#", "#...BiiiB.......BiiiiB.....#", "#...BiiiW.......BiiiiW.....#", "#...BiiiB.......BiiiiB.....#", "#...BWBBB.......BBBBBB.....#", "#..........................#", "#..........................#", "############################"];
+  var TOWN_MAP = ["############################", "#..........................#", "#....BBWBWB....BBBBBB.BBWBB#", "#....BiiiiB....BiiiiB.BiiiB#", "#....DiiiiW....WiiiiB.DiiiW#", "#....BiiiiB....BiiiiB.BiiiB#", "#....BBBBBB....BWDBWB.BBBBB#", "#..........................#", "#..........................#", "#..........................#", "#..........................#", "#...BBWBBB::::::BBWBBB.....#", "#...BiiiiB::::::BiiiiB.....#", "#...WiiiiD::::::DiiiiW.....#", "#...BiiiiB::::::BiiiiB.....#", "#...BBBBBB::::::BBBBBB.....#", "#..........................#", "#..........................#", "#..........................#", "#..........................#", "#...BBDBB.......BBDBWB.....#", "#...BiiiB.......BiiiiB.....#", "#...BiiiW.......BiiiiW.....#", "#...BiiiB.......BiiiiB.....#", "#...BWBBB.......BBBBBB.....#", "#..........................#", "#..........................#", "############################"];
   var BEACH_MAP = ["############################", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "#,..BBWBB...BBBBBB..s~~~~~~#", "#...WiiiD...BiiiiB.Rs~~~~~~#", "#...BiiiB...BiiiiB.Rs~~~~~~#", "#.,.BBBBB...BWDBWB..R~~~~~~#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#.........R....BBWBBs~~~~~~#", "#.,............DiiiWs~~~~~~#", "#,.............BiiiBs~~~~~~#", "#..............BBBBBs~~~~~~#", "#..................PPPPPPPP#", "#.,................PPPPPPPP#", "#,..................s~~~~~~#", "#.........R.........s~~~~~~#", "#..................Rs~~~~~~#", "#.,.BBWBB...........R~~~~~~#", "#,..WiiiD...BBDBWB..s~~~~~~#", "#...BiiiB...BiiiiB..s~~~~~~#", "#...BBBBB...BiiiiW..s~~~~~~#", "#.,.........BiiiiB..s~~~~~~#", "#,..........BBBBBB..s~~~~~~#", "#..................Rs~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "############################"];
 
   // Bush/forest map (1 Jan 2027, moelzy chose): dense gum forest, ferns,
@@ -1521,9 +1522,29 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   }
   // Player body radius: corners must all be clear, so you cannot clip
   // through a wall corner — you really have to go around or use the door.
+  // Tiny outback country centre (1 Jan 2027, moelzy): solid plaza props
+  // in the opened-up town centre. Collision matches the visible prop, so
+  // there are no invisible walls and NPCs path around them.
+  var PLAZA_SOLID = [
+    {x:10.6,y:11.4,r:0.42,kind:"watertank"},   // corrugated water tank on a stand
+    {x:15.4,y:11.4,r:0.30,kind:"tree"},        // big gum tree
+    {x:12.0,y:14.6,r:0.38,kind:"campfire"},    // campfire ring
+    {x:11.0,y:15.3,r:0.30,kind:"logseat"},     // log seats
+    {x:13.0,y:15.3,r:0.30,kind:"logseat"},
+    {x:10.5,y:15.5,r:0.20,kind:"signpost"},    // town signpost
+    {x:15.5,y:15.4,r:0.34,kind:"barrel"},      // barrels + crate stack
+    {x:14.7,y:15.6,r:0.32,kind:"crate"}
+  ];
   function canStand(x,y,r){
     r = r || 0.22;
-    return !isWall(x-r,y-r)&&!isWall(x+r,y-r)&&!isWall(x-r,y+r)&&!isWall(x+r,y+r);
+    if (isWall(x-r,y-r)||isWall(x+r,y-r)||isWall(x-r,y+r)||isWall(x+r,y+r)) return false;
+    if (state.mapId === "town") {
+      for (var pi=0;pi<PLAZA_SOLID.length;pi++){
+        var pp=PLAZA_SOLID[pi], dx=x-pp.x, dy=y-pp.y, rr=r+pp.r;
+        if (dx*dx+dy*dy < rr*rr) return false;
+      }
+    }
+    return true;
   }
   function randomOpen(){
     var x, y, tries = 0;
@@ -1561,6 +1582,21 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         state.props.push({x:fp.x,y:fp.y,r:0.3,kind:"grass",colour:"#3f6b35"}); }
       for (var lg=0;lg<10;lg++){ var lp=randomOpen();
         state.props.push({x:lp.x,y:lp.y,r:0.4,kind:"barrel",colour:"#5d4037"}); }
+    }
+    if (!beach && !bush) {
+      // Tiny outback country centre: tank, gum, campfire, log seats,
+      // signpost, barrels and crate around the parked ute. Doors and
+      // the centre road stay clear; centre is open and walkable.
+      state.props.push({x:10.6,y:11.4,r:0.42,kind:"watertank",colour:"#8a97a3"});
+      state.trees.push({x:15.4,y:11.4,r:0.3,kind:"tree",colour:"#5a7d3a",h:2.3});
+      state.props.push({x:12.0,y:14.6,r:0.38,kind:"campfire",colour:"#ff7043"});
+      state.props.push({x:11.0,y:15.3,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      state.props.push({x:13.0,y:15.3,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      state.props.push({x:10.5,y:15.5,r:0.2,kind:"signpost",colour:"#8a6248"});
+      state.props.push({x:15.5,y:15.4,r:0.34,kind:"barrel",colour:"#6d4c41"});
+      state.props.push({x:14.7,y:15.6,r:0.32,kind:"crate",colour:"#8a6238"});
+      state.props.push({x:11.2,y:12.6,r:0.25,kind:"grass",colour:"#7a8a4a"});
+      state.props.push({x:14.6,y:12.4,r:0.25,kind:"grass",colour:"#7a8a4a"});
     }
     if (beach) {
       // Pier posts, umbrellas, surfboards, beach grass tufts.
@@ -5640,6 +5676,139 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillStyle = "rgba(150,92,52,0.4)";
         ctx.beginPath(); ctx.ellipse(sx-dw*0.34, dbot+size*0.036, size*0.16, size*0.028, 0, 0, Math.PI*2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(sx+dw*0.40, dbot+size*0.038, size*0.13, size*0.024, 0, 0, Math.PI*2); ctx.fill();
+      } else if (t.kind === "watertank" || t.kind === "campfire" || t.kind === "signpost" || t.kind === "logseat" || t.kind === "crate") {
+        // Tiny outback country centre props (1 Jan 2027): corrugated
+        // water tank on a timber stand, campfire ring with log seats,
+        // wooden town signpost and a crate — realistic, seeded, no flicker.
+        var gY = H/2 + size*0.52;
+        ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath();
+        ctx.ellipse(sx, gY, size*0.52, size*0.09, 0, 0, Math.PI*2); ctx.fill();
+        if (t.kind === "watertank") {
+          var tw = size*0.92, th = size*0.78, tTop = gY - size*1.28;
+          // timber stand legs + cross braces
+          ctx.strokeStyle = shade("#5d4037", fogB); ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(2, size*0.055);
+          ctx.beginPath();
+          ctx.moveTo(sx-tw*0.40, gY); ctx.lineTo(sx-tw*0.34, tTop+th);
+          ctx.moveTo(sx+tw*0.40, gY); ctx.lineTo(sx+tw*0.34, tTop+th);
+          ctx.moveTo(sx-tw*0.38, gY-size*0.24); ctx.lineTo(sx+tw*0.36, tTop+th+size*0.02);
+          ctx.moveTo(sx+tw*0.38, gY-size*0.24); ctx.lineTo(sx-tw*0.36, tTop+th+size*0.02);
+          ctx.stroke();
+          // corrugated tank body with cylindrical shading + ribs
+          var tg = ctx.createLinearGradient(sx-tw/2, 0, sx+tw/2, 0);
+          tg.addColorStop(0, shade("#5f6d78", fogB)); tg.addColorStop(0.3, shade("#aebac2", fogB));
+          tg.addColorStop(0.55, shade("#8a97a3", fogB)); tg.addColorStop(1, shade("#4c5862", fogB));
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.moveTo(sx-tw/2, tTop+size*0.10);
+          ctx.quadraticCurveTo(sx, tTop-size*0.10, sx+tw/2, tTop+size*0.10);
+          ctx.lineTo(sx+tw/2, tTop+th); ctx.quadraticCurveTo(sx, tTop+th+size*0.07, sx-tw/2, tTop+th);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(40,50,60,0.4)"; ctx.lineWidth = Math.max(1, size*0.012);
+          for (var rib=1; rib<7; rib++){
+            var rx = sx - tw/2 + rib*tw/7;
+            ctx.beginPath(); ctx.moveTo(rx, tTop+size*0.06); ctx.lineTo(rx, tTop+th); ctx.stroke();
+          }
+          // rust streaks + tap + downpipe
+          ctx.fillStyle = "rgba(150,84,44,0.45)";
+          ctx.fillRect(sx-tw*0.30, tTop+th*0.55, size*0.035, th*0.4);
+          ctx.fillRect(sx+tw*0.18, tTop+th*0.35, size*0.028, th*0.55);
+          ctx.strokeStyle = shade("#37474f", fogB); ctx.lineWidth = Math.max(2, size*0.035);
+          ctx.beginPath(); ctx.moveTo(sx+tw*0.30, tTop+th); ctx.lineTo(sx+tw*0.30, gY-size*0.05); ctx.stroke();
+          ctx.fillStyle = shade("#b0bec5", fogB);
+          ctx.beginPath(); ctx.arc(sx+tw*0.30, gY-size*0.16, Math.max(2,size*0.035), 0, Math.PI*2); ctx.fill();
+        } else if (t.kind === "campfire") {
+          var fl = 0.85 + 0.15*Math.sin(Date.now()/160);
+          // warm light pool, stone ring, logs, layered flames, sparks
+          var pool2 = ctx.createRadialGradient(sx, gY, 1, sx, gY, size*0.85);
+          pool2.addColorStop(0, "rgba(255,150,60,0.34)"); pool2.addColorStop(1, "rgba(255,150,60,0)");
+          ctx.fillStyle = pool2; ctx.beginPath();
+          ctx.ellipse(sx, gY, size*0.85, size*0.20, 0, 0, Math.PI*2); ctx.fill();
+          for (var st=0; st<9; st++){
+            var sa = st/9*Math.PI*2;
+            ctx.fillStyle = shade(st%2 ? "#6d625a" : "#85776a", fogB);
+            ctx.beginPath();
+            ctx.ellipse(sx+Math.cos(sa)*size*0.42, gY+Math.sin(sa)*size*0.10, size*0.11, size*0.065, sa, 0, Math.PI*2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = shade("#4e3428", fogB); ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(3, size*0.07);
+          ctx.beginPath();
+          ctx.moveTo(sx-size*0.34, gY); ctx.lineTo(sx+size*0.30, gY-size*0.10);
+          ctx.moveTo(sx+size*0.34, gY); ctx.lineTo(sx-size*0.28, gY-size*0.12);
+          ctx.stroke();
+          var flameCols = ["rgba(230,90,30,0.92)", "rgba(255,150,40,0.95)", "rgba(255,210,90,0.98)"];
+          for (var fl2=0; fl2<3; fl2++){
+            var fh = size*(0.62-fl2*0.15)*fl, fw = size*(0.30-fl2*0.07);
+            ctx.fillStyle = flameCols[fl2];
+            ctx.beginPath();
+            ctx.moveTo(sx-fw, gY-size*0.04);
+            ctx.quadraticCurveTo(sx-fw*0.5, gY-fh*0.6, sx+size*0.03*Math.sin(Date.now()/220+fl2), gY-fh);
+            ctx.quadraticCurveTo(sx+fw*0.6, gY-fh*0.55, sx+fw, gY-size*0.04);
+            ctx.quadraticCurveTo(sx, gY+size*0.03, sx-fw, gY-size*0.04);
+            ctx.fill();
+          }
+          ctx.fillStyle = "rgba(255,190,90,0.9)";
+          for (var sp=0; sp<5; sp++){
+            var spy = gY - size*(0.55 + ((Date.now()/900 + sp*0.37) % 1)*0.55);
+            ctx.beginPath(); ctx.arc(sx + Math.sin(sp*2.4+Date.now()/500)*size*0.12, spy, Math.max(1,size*0.014), 0, Math.PI*2); ctx.fill();
+          }
+        } else if (t.kind === "signpost") {
+          var pTop2 = gY - size*1.05;
+          ctx.fillStyle = shade("#6d4c41", fogB);
+          ctx.fillRect(sx-size*0.045, pTop2, size*0.09, size*1.05);
+          ctx.fillStyle = "rgba(255,214,170,0.30)";
+          ctx.fillRect(sx-size*0.045, pTop2, size*0.025, size*1.05);
+          var boards = [["PUB", -1, 0], ["SHOP", 1, 1], ["BEACH", -1, 2]];
+          ctx.font = "bold " + Math.max(8, size*0.13) + "px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (var bd2=0; bd2<3; bd2++){
+            var dir = boards[bd2][1], by = pTop2 + size*(0.10 + bd2*0.24), bw2 = size*0.62;
+            var bx = dir > 0 ? sx : sx - bw2;
+            ctx.fillStyle = shade("#8a6248", fogB);
+            ctx.beginPath();
+            ctx.moveTo(bx, by); ctx.lineTo(bx+bw2, by);
+            ctx.lineTo(bx+bw2+dir*size*0.10, by+size*0.09);
+            ctx.lineTo(bx+bw2, by+size*0.18); ctx.lineTo(bx, by+size*0.18);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "rgba(40,24,14,0.6)"; ctx.lineWidth = Math.max(1, size*0.01); ctx.stroke();
+            ctx.fillStyle = "#fff3d6";
+            ctx.fillText(boards[bd2][0], bx+bw2/2, by+size*0.095);
+          }
+          ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        } else if (t.kind === "logseat") {
+          var lg = ctx.createLinearGradient(0, gY-size*0.34, 0, gY);
+          lg.addColorStop(0, shade("#8a6248", fogB)); lg.addColorStop(1, shade("#4e3428", fogB));
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.ellipse(sx, gY-size*0.17, size*0.52, size*0.19, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = shade("#c8a878", fogB);
+          ctx.beginPath(); ctx.ellipse(sx-size*0.50, gY-size*0.17, size*0.075, size*0.17, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(sx+size*0.50, gY-size*0.17, size*0.075, size*0.17, 0, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "rgba(80,52,32,0.55)"; ctx.lineWidth = Math.max(1, size*0.014);
+          ctx.beginPath(); ctx.ellipse(sx-size*0.50, gY-size*0.17, size*0.04, size*0.10, 0, 0, Math.PI*2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(sx+size*0.50, gY-size*0.17, size*0.04, size*0.10, 0, 0, Math.PI*2); ctx.stroke();
+          ctx.strokeStyle = "rgba(52,32,18,0.4)";
+          for (var lg2=0; lg2<3; lg2++){
+            ctx.beginPath();
+            ctx.moveTo(sx-size*0.44, gY-size*(0.26-lg2*0.09));
+            ctx.lineTo(sx+size*0.44, gY-size*(0.24-lg2*0.09));
+            ctx.stroke();
+          }
+        } else { // crate
+          var cw = size*0.78, ch = size*0.66, cTop = gY - ch;
+          var cg = ctx.createLinearGradient(sx-cw/2, 0, sx+cw/2, 0);
+          cg.addColorStop(0, shade("#6d4c2e", fogB)); cg.addColorStop(0.4, shade("#a97c46", fogB)); cg.addColorStop(1, shade("#5d3f20", fogB));
+          ctx.fillStyle = cg; ctx.fillRect(sx-cw/2, cTop, cw, ch);
+          ctx.strokeStyle = "rgba(40,24,10,0.65)"; ctx.lineWidth = Math.max(1.5, size*0.02);
+          ctx.strokeRect(sx-cw/2, cTop, cw, ch);
+          ctx.beginPath();
+          ctx.moveTo(sx-cw/2, cTop+ch/3); ctx.lineTo(sx+cw/2, cTop+ch/3);
+          ctx.moveTo(sx-cw/2, cTop+ch*2/3); ctx.lineTo(sx+cw/2, cTop+ch*2/3);
+          ctx.moveTo(sx-cw/2, cTop); ctx.lineTo(sx+cw/2, cTop+ch);
+          ctx.moveTo(sx+cw/2, cTop); ctx.lineTo(sx-cw/2, cTop+ch);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,222,182,0.28)"; ctx.fillRect(sx-cw/2, cTop, cw, Math.max(2,size*0.03));
+        }
       } else if (t.kind === "table" || t.kind === "barrel") {
         ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2+size*0.52, size*0.55, size*0.1, 0, 0, Math.PI*2); ctx.fill();
         if (t.kind === "table") {
@@ -8303,6 +8472,10 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     }
     function dot(px, py, colour, r){
       ctx.beginPath(); ctx.arc(px*cell, py*cell, r || 4, 0, Math.PI*2); ctx.fillStyle = colour; ctx.fill();
+    }
+    if (state.mapId === "town") {
+      ctx.fillStyle = "rgba(178,84,44,0.85)"; ctx.fillRect(10*cell, 11*cell, 6*cell, 5*cell);
+      dot(12.0, 14.6, "#ff9800", 3); dot(10.6, 11.4, "#b0bec5", 2.5);
     }
     dot(HIDEOUT.x, HIDEOUT.y, "#00e5a0", 5);
     dot(RESCUE_SPOT.x, RESCUE_SPOT.y, "#4db6ac", 5);
