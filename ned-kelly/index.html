@@ -508,7 +508,7 @@
   #updateBar .season-update-btn{min-height:38px;font-size:13.5px;padding:7px 14px}
   .setting-card{font-size:12.5px;padding:9px 12px}
   @media (max-width:640px){nav button{min-height:36px} #bciCard .btn{flex-basis:31%}}
-#objectivePill{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:7;background:rgba(8,10,24,.82);color:#ffe9a8;border:1px solid rgba(255,205,0,.65);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:bold;pointer-events:none;white-space:nowrap;max-width:92%}
+#objectivePill{position:absolute;left:50%;transform:translateX(-50%);top:6px;z-index:7;background:rgba(8,10,24,.78);color:#ffe9a8;border:1px solid rgba(255,205,0,.55);border-radius:999px;padding:3px 11px;font-size:11.5px;font-weight:bold;pointer-events:none;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis}
 #tutorialCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(360px,92vw);background:rgba(8,12,28,.96);border:2px solid #ffcd00;border-radius:16px;padding:16px;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #tutorialCard h2{margin:0 0 10px;font-size:20px;color:#ffcd00;text-align:center}
 .tut-row{display:flex;gap:12px;align-items:center;margin:10px 0}.tut-row p{margin:0;font-size:15px;line-height:1.35}
@@ -1331,8 +1331,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     beach: { id:"beach", name:"Beach", grid:BEACH_MAP, spawn:{x:2.5,y:13.5,angle:0},
       hideout:{x:17.5,y:10.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:13.5},
       vehicle:{x:3.5,y:9.5}, vehicle2:{x:3.5,y:16.5},
-      route:[{x:2.5,y:8.5},{x:10.5,y:8.5},{x:10.5,y:16.5},{x:2.5,y:16.5}],
-      route2:[{x:10.5,y:8.5},{x:18.5,y:8.5},{x:18.5,y:16.5},{x:10.5,y:16.5}],
+      route:[{x:2.5,y:8.5},{x:9.5,y:8.5},{x:9.5,y:16.5},{x:2.5,y:16.5}],
+      route2:[{x:11.5,y:8.5},{x:13.5,y:8.5},{x:13.5,y:16.5},{x:11.5,y:16.5}],
       buildings:[
         {sign:"BEACH HUT", colour:"#c9a86a", x1:4,y1:3,x2:8,y2:6, door:{x:8,y:4}, out:{x:9.4,y:4.5}},
         {sign:"SURF SHOP", colour:"#2e7d8a", x1:12,y1:3,x2:17,y2:6, door:{x:14,y:6}, out:{x:14.5,y:7.4}},
@@ -1344,7 +1344,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       hideout:{x:22.5,y:20.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:13.5},
       vehicle:{x:2.5,y:9.5}, vehicle2:{x:25.5,y:10.5},
       route:[{x:2.5,y:13.5},{x:12.5,y:13.5},{x:18.5,y:13.5},{x:25.5,y:13.5}],
-      route2:[{x:7.5,y:3.5},{x:7.5,y:13.5},{x:7.5,y:23.5},{x:18.5,y:13.5}],
+      route2:[{x:2.5,y:8.5},{x:10.5,y:8.5},{x:10.5,y:17.5},{x:2.5,y:17.5}],
       buildings:[
         {sign:"LOG CABIN", colour:"#5d4037", x1:3,y1:3,x2:8,y2:7, door:{x:3,y:5}, out:{x:2.4,y:5.5}},
         {sign:"BUSH HUT", colour:"#6d4c41", x1:19,y1:3,x2:24,y2:7, door:{x:21,y:7}, out:{x:21.5,y:8.4}},
@@ -1610,6 +1610,16 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       for (var gg=0;gg<22;gg++){ var gp=randomOpen();
         if (cellAt(gp.x,gp.y)===","||gp.x<6) state.props.push({x:gp.x,y:gp.y,r:0.25,kind:"grass",colour:"#7a8a4a"}); }
     }
+    // All-maps fix: random props/trees/rocks keep clear of spawn + both
+    // vehicle spots so entry (small E) and start are never blocked visually.
+    var _keepClear = [mapDef().spawn, mapDef().vehicle, mapDef().vehicle2];
+    var _clearOf = function(p){ for (var kc=0;kc<_keepClear.length;kc++){
+      var kdx=p.x-_keepClear[kc].x, kdy=p.y-_keepClear[kc].y;
+      if (kdx*kdx+kdy*kdy < 1.44) return false; } return true; };
+    state.trees = state.trees.filter(_clearOf);
+    state.rocks = state.rocks.filter(_clearOf);
+    state.props = state.props.filter(function(p){
+      return p.kind==="doorframe"||p.kind==="table"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="signpost"||_clearOf(p); });
   }
   function spawnRobot(){
     var p = randomOpen(), d = diff();
@@ -3310,7 +3320,16 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, bot + size*0.06, size*0.95, size*0.12, 0, 0, Math.PI*2); ctx.fill();
     var bodyG = ctx.createLinearGradient(x0, top, x0+w, bot);
     bodyG.addColorStop(0, shade(t.colour || "#b2542c", fogB*0.72)); bodyG.addColorStop(0.45, bodyC); bodyG.addColorStop(1, shade(t.colour || "#b2542c", fogB*0.55));
+    // 3D side face: darker return wall + roof slab depth on the right,
+    // long dusk shadow to the left — building reads as a solid block.
+    ctx.fillStyle = shade(t.colour || "#b2542c", fogB*0.38);
+    ctx.beginPath(); ctx.moveTo(x0+w,top); ctx.lineTo(x0+w+size*0.22,top-size*0.14);
+    ctx.lineTo(x0+w+size*0.22,bot-size*0.14); ctx.lineTo(x0+w,bot); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(20,10,5,0.35)";
+    ctx.beginPath(); ctx.moveTo(x0,bot); ctx.lineTo(x0-size*0.5,bot+size*0.1);
+    ctx.lineTo(x0+w+size*0.22,bot+size*0.1); ctx.lineTo(x0+w,bot); ctx.closePath(); ctx.fill();
     ctx.fillStyle = bodyG; ctx.fillRect(x0, top, w, bot - top);
+    ctx.fillStyle = "rgba(255,225,190,0.20)"; ctx.fillRect(x0, top, Math.max(2,size*0.03), bot-top); // sunlit corner edge
     // Weathered vertical timber planks, knots and rain streaks.
     for (var pl=0; pl<9; pl++){ var plx = x0 + w*pl/9;
       ctx.fillStyle = "rgba(28,16,9,0.42)"; ctx.fillRect(plx, top, Math.max(1,size*0.012), bot-top);
@@ -4084,6 +4103,23 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     // Floor: shaded gradient + perspective lines, darker with distance.
     var fl = state._gradCache.fl;
     ctx.fillStyle = fl; ctx.fillRect(0, H/2, W, H/2);
+    // 3D depth bands (all maps): ground rows in true perspective spacing,
+    // flowing as the player moves, so the floor reads as depth not a flat
+    // gradient. Pseudo-3D raycast depth, 12 cheap rects, no flicker
+    // (phase from world position, deterministic).
+    if (!playerInside()) {
+      var _flow = ((state.px*Math.cos(state.angle)+state.py*Math.sin(state.angle))%1+1)%1;
+      for (var _gb=0;_gb<12;_gb++){
+        var _gt2=(_gb+_flow)/12, _gy3=H/2+Math.pow(_gt2,2.1)*(H/2), _gh3=Math.max(1,(H/2)*0.012*(0.3+_gt2*2.2));
+        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.10)":"rgba(255,220,180,0.05)";
+        ctx.fillRect(0,_gy3,W,_gh3);
+      }
+      // Converging ground texture lines to the vanishing point.
+      ctx.strokeStyle="rgba(0,0,0,0.13)"; ctx.lineWidth=1;
+      var _vpx=W/2-Math.sin(state.angle)*W*0.05;
+      for (var _gl=-4;_gl<=4;_gl++){ if(!_gl)continue;
+        ctx.beginPath(); ctx.moveTo(_vpx+_gl*W*0.012,H/2); ctx.lineTo(W/2+_gl*W*0.19,H); ctx.stroke(); }
+    }
     var _inside = playerInside(), _beach = state.mapId === "beach";
     if (_beach && !_inside) {
       // Beach: sand floor, wet-sand band, ocean with moving surf to the east.
@@ -4114,7 +4150,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       }
       // Sand detail: speckles, shells, dune-grass shadows.
       ctx.fillStyle = "rgba(120,90,55,0.35)";
-      for (var sdp=0; sdp<90; sdp++) ctx.fillRect((sdp*173)%W, H/2+((sdp*97)%(H/2)), 3, 2);
+      for (var sdp=0; sdp<(H<=360?40:90); sdp++) ctx.fillRect((sdp*173)%W, H/2+((sdp*97)%(H/2)), 3, 2);
       ctx.fillStyle = "rgba(255,244,220,0.7)";
       for (var sh=0; sh<16; sh++){ ctx.beginPath(); ctx.arc((sh*269)%W, H/2+((sh*151)%(H/2)), 2.6, 0, Math.PI*2); ctx.fill(); }
     }
@@ -4123,7 +4159,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var bushG = ctx.createLinearGradient(0,H/2,0,H);
       bushG.addColorStop(0,"#4a5a34"); bushG.addColorStop(0.45,"#3a4a2a"); bushG.addColorStop(1,"#26331e");
       ctx.fillStyle = bushG; ctx.fillRect(0,H/2,W,H/2);
-      for (var bl=0;bl<130;bl++){ ctx.fillStyle = bl%3?"rgba(30,44,24,0.5)":"rgba(120,110,60,0.35)";
+      for (var bl=0;bl<(H<=360?56:130);bl++){ ctx.fillStyle = bl%3?"rgba(30,44,24,0.5)":"rgba(120,110,60,0.35)";
         ctx.fillRect((bl*197)%W, H/2+((bl*89)%(H/2)), 5, 2); }
       // Golden dusk shafts slanting through the canopy.
       ctx.save(); ctx.globalCompositeOperation="lighter";
@@ -4183,7 +4219,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.lineTo(W/2 + W*0.045, H); ctx.lineTo(W/2 - W*0.045, H);
       ctx.closePath(); ctx.fill();
       // Dust patches + darker damp-earth blotches in perspective rows.
-      for (var _dp=0; _dp<46; _dp++){
+      for (var _dp=0; _dp<(H<=360?24:46); _dp++){
         var _drow = ((_dp*37)%100)/100, _dy = _hz + Math.pow(_drow,1.7)*(H/2);
         var _dsc = 0.15 + _drow*1.15;
         var _dx = ((((_dp*173)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
@@ -4193,7 +4229,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fill();
       }
       // Scattered stones: dark body, sunlit top edge, tiny shadow.
-      for (var _st2=0; _st2<90; _st2++){
+      for (var _st2=0; _st2<(H<=360?36:90); _st2++){
         var _srow = ((_st2*53)%100)/100, _sy2 = _hz + Math.pow(_srow,1.6)*(H/2);
         var _ssc = 0.25 + _srow*1.5, _sx2 = ((((_st2*211)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
         var _sw = (3+((_st2*17)%6))*_ssc, _sh2 = _sw*0.55;
@@ -7643,10 +7679,69 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var sg = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, H*0.35);
     sg.addColorStop(0, "rgba(255,240,180,0.95)"); sg.addColorStop(1, "rgba(255,160,60,0)");
     ctx.fillStyle = sg; ctx.fillRect(sunX - H*0.4, sunY - H*0.4, H*0.8, H*0.8);
-    ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.arc(sunX, sunY, H*0.09, 0, Math.PI*2); ctx.fill();
-    ctx.save(); ctx.translate(sunX, sunY); ctx.fillStyle = "rgba(255,220,150,0.10)";
-    for (var sry=0; sry<6; sry++){ ctx.save(); ctx.rotate(-1.1 + sry*0.44); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.4, -W*0.02); ctx.lineTo(W*0.4, W*0.02); ctx.closePath(); ctx.fill(); ctx.restore(); }
-    ctx.restore();
+    // Realistic dusk sun (ned-kelly-dusk-sun-20270101-2032): a limb-darkened
+    // disc flattened slightly by refraction near the horizon, white-gold
+    // core high in the disc, deep orange lower limb, thin atmospheric
+    // strata bands slicing the face and a soft horizontal light pillar —
+    // instead of a flat yellow circle with cartoon triangular rays.
+    (function duskSun(){
+      var sr = Math.min(H*0.09, W*0.16), sry2 = sr*0.94;
+      // soft horizontal light pillar through the sun (ice-crystal glow)
+      var pillar = ctx.createLinearGradient(sunX - sr*3.4, 0, sunX + sr*3.4, 0);
+      pillar.addColorStop(0, "rgba(255,170,80,0)");
+      pillar.addColorStop(0.5, "rgba(255,190,100,0.16)");
+      pillar.addColorStop(1, "rgba(255,170,80,0)");
+      ctx.fillStyle = pillar;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*3.4, sry2*1.7, 0, 0, Math.PI*2); ctx.fill();
+      // outer corona falloff hugging the disc
+      var corona = ctx.createRadialGradient(sunX, sunY, sr*0.7, sunX, sunY, sr*2.1);
+      corona.addColorStop(0, "rgba(255,214,140,0.55)");
+      corona.addColorStop(0.55, "rgba(255,170,80,0.20)");
+      corona.addColorStop(1, "rgba(255,140,60,0)");
+      ctx.fillStyle = corona;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*2.1, sry2*2.1, 0, 0, Math.PI*2); ctx.fill();
+      // the disc: radial limb darkening, hottest core above centre
+      var disc = ctx.createRadialGradient(sunX, sunY - sry2*0.22, sr*0.08, sunX, sunY, sr*1.02);
+      disc.addColorStop(0, "#fffbe8");
+      disc.addColorStop(0.42, "#ffe9a8");
+      disc.addColorStop(0.74, "#ffc25e");
+      disc.addColorStop(0.92, "#ff8f3d");
+      disc.addColorStop(1, "#f26a2e");
+      ctx.fillStyle = disc;
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr, sry2, 0, 0, Math.PI*2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr, sry2, 0, 0, Math.PI*2); ctx.clip();
+      // redder, darker lower limb where the light grazes the horizon haze
+      var lower = ctx.createLinearGradient(0, sunY + sry2*0.15, 0, sunY + sry2);
+      lower.addColorStop(0, "rgba(214,70,26,0)");
+      lower.addColorStop(1, "rgba(196,52,22,0.55)");
+      ctx.fillStyle = lower;
+      ctx.fillRect(sunX - sr, sunY, sr*2, sry2);
+      // thin atmospheric strata bands slicing across the face
+      for (var bi=0; bi<6; bi++){
+        var by = sunY - sry2*0.62 + bi*sry2*0.27 + ((bi*29)%7)*sry2*0.012;
+        var bh = sry2*(0.035 + ((bi*17)%4)*0.014);
+        ctx.fillStyle = bi%2 ? "rgba(122,45,77,0.10)" : "rgba(255,240,200,0.08)";
+        ctx.beginPath();
+        ctx.ellipse(sunX, by, sr*1.02, bh, 0, 0, Math.PI*2); ctx.fill();
+      }
+      // faint granulation speckle, seeded so it never flickers
+      for (var gi=0; gi<46; gi++){
+        var ga = gi*2.39996, gr = sr*Math.sqrt(((gi*37)%41)/41)*0.9;
+        var gx = sunX + Math.cos(ga)*gr, gy = sunY + Math.sin(ga)*gr*0.94;
+        ctx.fillStyle = gi%3 ? "rgba(255,160,70,0.13)" : "rgba(255,252,230,0.20)";
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, Math.max(0.8, sr*0.045), Math.max(0.6, sr*0.03), ga, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+      // crisp bright upper rim, soft red lower rim
+      ctx.strokeStyle = "rgba(255,246,205,0.85)";
+      ctx.lineWidth = Math.max(1, sr*0.028); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*0.995, sry2*0.995, 0, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+      ctx.strokeStyle = "rgba(226,84,32,0.65)";
+      ctx.beginPath(); ctx.ellipse(sunX, sunY, sr*0.995, sry2*0.995, 0, Math.PI*0.12, Math.PI*0.88); ctx.stroke();
+    })();
     // Realistic dusk clouds (ned-kelly-dusk-clouds-20270101-1937):
     // layered cumulus banks instead of flat ellipses — dark purple-grey
     // scalloped bases, rose mid-tones, peach-lit puff tops toward the
