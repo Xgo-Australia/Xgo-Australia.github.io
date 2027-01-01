@@ -7337,9 +7337,92 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.save(); ctx.translate(sunX, sunY); ctx.fillStyle = "rgba(255,220,150,0.10)";
     for (var sry=0; sry<6; sry++){ ctx.save(); ctx.rotate(-1.1 + sry*0.44); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.4, -W*0.02); ctx.lineTo(W*0.4, W*0.02); ctx.closePath(); ctx.fill(); ctx.restore(); }
     ctx.restore();
-    for (var bgc=0; bgc<4; bgc++){ var bcx = W*(0.12 + bgc*0.24), bcy = H*(0.10 + (bgc%2)*0.07);
-      ctx.fillStyle = "rgba(255,235,220,0.22)"; ctx.beginPath(); ctx.ellipse(bcx, bcy, W*0.09, H*0.03, 0, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "rgba(60,20,60,0.16)"; ctx.beginPath(); ctx.ellipse(bcx + W*0.02, bcy + H*0.015, W*0.07, H*0.02, 0, 0, Math.PI*2); ctx.fill(); }
+    // Realistic dusk clouds (ned-kelly-dusk-clouds-20270101-1937):
+    // layered cumulus banks instead of flat ellipses — dark purple-grey
+    // scalloped bases, rose mid-tones, peach-lit puff tops toward the
+    // setting sun, wispy trailing edges and thin cirrus streaks above.
+    (function duskClouds(){
+      function puff(cx, cy, rx, ry, col){
+        ctx.fillStyle = col; ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.fill();
+      }
+      // thin high cirrus: long translucent streaks catching last light
+      for (var ci=0; ci<7; ci++){
+        var cy0 = H*(0.045 + ci*0.028), cx0 = W*(0.08 + ((ci*37)%70)/100);
+        var len = W*(0.22 + ((ci*23)%20)/100);
+        ctx.strokeStyle = ci%2 ? "rgba(255,196,160,0.20)" : "rgba(230,170,200,0.16)";
+        ctx.lineWidth = Math.max(1.2, H*0.004); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(cx0 - len/2, cy0);
+        ctx.quadraticCurveTo(cx0, cy0 - H*0.012, cx0 + len/2, cy0 + H*0.004);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,226,196,0.12)";
+        ctx.beginPath(); ctx.moveTo(cx0 - len*0.32, cy0 + H*0.008);
+        ctx.quadraticCurveTo(cx0 + len*0.1, cy0 - H*0.002, cx0 + len*0.42, cy0 + H*0.01);
+        ctx.stroke();
+      }
+      var banks = [
+        {x:0.16, y:0.13, w:0.30, h:0.045, seed:11},
+        {x:0.52, y:0.09, w:0.26, h:0.038, seed:29},
+        {x:0.84, y:0.16, w:0.32, h:0.05,  seed:47},
+        {x:0.34, y:0.24, w:0.24, h:0.034, seed:63},
+        {x:0.72, y:0.29, w:0.20, h:0.028, seed:83}
+      ];
+      for (var b=0; b<banks.length; b++){
+        var bk = banks[b], bx = bk.x*W, by = bk.y*H, bw = bk.w*W,
+            bh = Math.min(bk.h*H, W*0.075); // keep banks flat in portrait too
+        var sunSide = bk.x > 0.55 ? 1 : 0.55; // banks near the sun glow warmer
+        // soft veil under the bank so it sits in the air, not pasted on
+        puff(bx, by + bh*0.55, bw*0.56, bh*0.85, "rgba(120,60,90,0.14)");
+        // scalloped dark base: overlapping lobes, flatter underneath
+        for (var i=0; i<7; i++){
+          var t = i/6, lx = bx - bw/2 + t*bw;
+          var lobe = Math.sin(t*Math.PI);
+          var lr = bw*(0.14 + 0.05*lobe) * (0.85 + ((bk.seed + i*17)%10)/40);
+          puff(lx, by + bh*0.28 - lobe*bh*0.12 + ((bk.seed + i*13)%7 - 3)*bh*0.05, lr, bh*(0.42 + 0.22*lobe),
+               "rgba(74,40,78,0.55)");
+        }
+        // rose mid-layer, smaller lobes riding on the base
+        for (var j=0; j<6; j++){
+          var t2 = j/5, mx = bx - bw*0.44 + t2*bw*0.88;
+          var dome = Math.sin(t2*Math.PI);
+          var mr = bw*(0.11 + 0.04*dome) * (0.85 + ((bk.seed + j*23)%10)/40);
+          puff(mx, by - bh*(0.12 + 0.34*dome) + ((bk.seed + j*19)%7 - 3)*bh*0.06, mr, bh*(0.38 + 0.24*dome),
+               "rgba(168,84,104," + (0.34 + 0.2*sunSide) + ")");
+        }
+        // lit puff tops: peach/cream caps, brightest on the sun side
+        for (var k=0; k<5; k++){
+          var t3 = k/4, px = bx - bw*0.38 + t3*bw*0.76;
+          var dome3 = Math.sin(t3*Math.PI);
+          var warm = 0.35 + 0.65*t3*sunSide;
+          var pr = bw*(0.12 + 0.04*dome3) * (0.85 + ((bk.seed + k*31)%10)/40);
+          puff(px, by - bh*(0.4 + 0.44*dome3) + ((bk.seed + k*7)%7 - 3)*bh*0.07, pr, bh*(0.3 + 0.2*dome3),
+               "rgba(255," + Math.round(168 + 52*warm) + "," +
+               Math.round(128 + 62*warm) + "," + (0.2 + 0.26*warm) + ")");
+          // tiny bright crest on each puff
+          puff(px + pr*0.25, by - bh*(0.56 + 0.44*dome3), pr*0.6, bh*0.16,
+               "rgba(255,238,210," + (0.1 + 0.18*warm) + ")");
+        }
+        // wispy trailing edges streaming off both ends
+        ctx.lineCap = "round";
+        for (var wisp=0; wisp<4; wisp++){
+          var wy = by + bh*(0.05 + wisp*0.22);
+          ctx.strokeStyle = "rgba(214,140,150," + (0.22 - wisp*0.04) + ")";
+          ctx.lineWidth = Math.max(1, bh*0.16);
+          ctx.beginPath(); ctx.moveTo(bx - bw*0.5, wy);
+          ctx.quadraticCurveTo(bx - bw*0.68, wy - bh*0.1, bx - bw*0.82, wy + bh*0.06);
+          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bx + bw*0.5, wy);
+          ctx.quadraticCurveTo(bx + bw*0.66, wy - bh*0.08, bx + bw*0.78, wy + bh*0.04);
+          ctx.stroke();
+        }
+        // shadowed underside line where base meets the sky glow
+        ctx.strokeStyle = "rgba(52,26,58,0.35)";
+        ctx.lineWidth = Math.max(1, bh*0.14);
+        ctx.beginPath(); ctx.moveTo(bx - bw*0.46, by + bh*0.52);
+        ctx.quadraticCurveTo(bx, by + bh*0.78, bx + bw*0.46, by + bh*0.52);
+        ctx.stroke();
+      }
+    })();
     // Realistic flat-topped mesas (ned-kelly-mesas-20270101-1807):
     // hard dark caprock, layered rust/ochre/purple strata, vertical
     // gully streaks, talus scree aprons and dusk haze — two rows for
