@@ -25,6 +25,7 @@
 <!-- ned-kelly-feather-palm-20270101-1327 -->
 <!-- ned-kelly-beach-umbrella-20270101-1352 -->
 <!-- ned-kelly-surfboard-20270101-1422 -->
+<!-- ned-kelly-granite-boulder-20270101-1437 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4128,33 +4129,193 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillStyle = "#fff"; ctx.font = Math.max(14, size*0.25) + "px Arial"; ctx.textAlign = "center";
         ctx.fillText(t.name || "Friend", sx, H/2 - size*0.9);
       } else if (t.kind === "rock") {
-        // Grounded boulder (1 Jan 2027): base anchored to the ground plane
-        // at its true distance with a contact shadow — never floating.
+        // Realistic granite boulder (1 Jan 2027): no longer a smooth
+        // brown dome — an angular faceted outline (seeded per rock so
+        // every boulder differs and nothing flickers), sunlit top and
+        // shaded right faces, weathered strata bands, a pale quartz
+        // vein, branching cracks, orange/grey lichen patches, granite
+        // speckle, moss and red dust at the buried base, scree pebbles
+        // and dry grass at its feet, and a long soft dusk shadow.
+        // Base stays anchored to the ground plane at its true distance.
+        var rkSeed = Math.abs(Math.sin(t.x*37.71 + t.y*53.13)) * 100;
+        var rkCol = t.colour || "#8d6e63";
         var rGround = H/2 + rawSize*0.62;
-        var rH = size*0.55, rW = size*0.72;
+        var rH = size*0.55 * (0.90 + (Math.floor(rkSeed) % 5) * 0.05);
+        var rW = size*0.72 * (0.92 + (Math.floor(rkSeed*3) % 5) * 0.04);
+        var rkPeak = -0.38 + (Math.floor(rkSeed*7) % 5) * 0.14; // peak x, in rW
+        // long soft shadow stretching left from the low dusk sun
+        ctx.fillStyle = "rgba(28,16,8,0.30)"; ctx.beginPath();
+        ctx.ellipse(sx - rW*0.55, rGround + size*0.035, rW*1.25, Math.max(2,size*0.085), -0.05, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(28,16,8,0.16)"; ctx.beginPath();
+        ctx.ellipse(sx - rW*1.05, rGround + size*0.06, rW*0.85, Math.max(2,size*0.055), -0.05, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.beginPath();
         ctx.ellipse(sx, rGround+2, rW*1.05, Math.max(2,size*0.09), 0, 0, Math.PI*2); ctx.fill();
-        // main boulder body sitting ON the ground line
-        ctx.fillStyle = shade("#8d6e63", fogB); ctx.beginPath();
-        ctx.moveTo(sx-rW, rGround);
-        ctx.quadraticCurveTo(sx-rW*0.95, rGround-rH*0.85, sx-rW*0.35, rGround-rH);
-        ctx.quadraticCurveTo(sx+rW*0.3, rGround-rH*1.08, sx+rW*0.8, rGround-rH*0.55);
-        ctx.quadraticCurveTo(sx+rW, rGround-rH*0.2, sx+rW, rGround);
-        ctx.closePath(); ctx.fill();
-        // shaded right face + sunlit top-left facet
-        ctx.fillStyle = "rgba(40,26,18,0.35)"; ctx.beginPath();
-        ctx.moveTo(sx+rW*0.15, rGround-rH*0.95);
-        ctx.quadraticCurveTo(sx+rW*0.8, rGround-rH*0.55, sx+rW, rGround);
-        ctx.lineTo(sx+rW*0.2, rGround); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(255,235,210,0.28)"; ctx.beginPath();
-        ctx.ellipse(sx-rW*0.35, rGround-rH*0.78, rW*0.34, rH*0.2, -0.35, 0, Math.PI*2); ctx.fill();
-        // cracks + small companion stone at the base
-        ctx.strokeStyle = "rgba(30,20,14,0.5)"; ctx.lineWidth = Math.max(1,size*0.014);
-        ctx.beginPath(); ctx.moveTo(sx-rW*0.2, rGround-rH*0.92);
-        ctx.lineTo(sx-rW*0.05, rGround-rH*0.45); ctx.lineTo(sx+rW*0.18, rGround-rH*0.2); ctx.stroke();
-        ctx.fillStyle = shade("#6d4c41", fogB); ctx.beginPath();
-        ctx.arc(sx-rW*0.92, rGround, size*0.2, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(sx-rW, rGround-2, rW*2, 3);
+        // angular outline points, clockwise from bottom-left
+        var rkPts = [
+          [-1.00, 0.00], [-0.97, 0.34], [-0.78, 0.62], [rkPeak-0.28, 0.90],
+          [rkPeak, 1.04], [rkPeak+0.34, 0.92], [0.72, 0.66], [0.94, 0.36],
+          [1.00, 0.10], [0.92, 0.00]
+        ];
+        function rkPath(){
+          ctx.beginPath();
+          for (var i = 0; i < rkPts.length; i++){
+            var px = sx + rkPts[i][0]*rW, py = rGround - rkPts[i][1]*rH;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        }
+        // body: warm vertical gradient, lit crown to dusty base
+        var rkGrad = ctx.createLinearGradient(0, rGround-rH*1.05, 0, rGround);
+        rkGrad.addColorStop(0, shade(rkCol, Math.min(1.3, fogB*1.22)));
+        rkGrad.addColorStop(0.45, shade(rkCol, fogB*0.98));
+        rkGrad.addColorStop(1, shade(rkCol, fogB*0.62));
+        rkPath(); ctx.fillStyle = rkGrad; ctx.fill();
+        ctx.save(); rkPath(); ctx.clip();
+        // interior facets: flat planes meeting at the peak, each its
+        // own tone — sunlit left/top, deep shade on the right face
+        var rkPeakX = sx + rkPeak*rW, rkPeakY = rGround - rH*1.04;
+        var rkFacets = [
+          [[-1.00,0.00],[-0.97,0.34],[-0.78,0.62],[rkPeak-0.28,0.90],"peak",[-0.30,0.00], 1.06],
+          [[-0.78,0.62],[rkPeak-0.28,0.90],"peak",[0.02,0.52],[-0.42,0.38], 1.18],
+          [[rkPeak-0.28,0.90],"peak",[rkPeak+0.34,0.92],[0.02,0.52], 1.30],
+          ["peak",[rkPeak+0.34,0.92],[0.72,0.66],[0.02,0.52], 0.82],
+          [[0.72,0.66],[0.94,0.36],[1.00,0.10],[0.92,0.00],[0.28,0.00],[0.02,0.52], 0.58],
+          [[-0.30,0.00],[0.02,0.52],[0.28,0.00], 0.74]
+        ];
+        for (var fc = 0; fc < rkFacets.length; fc++){
+          var fpts = rkFacets[fc], ftone = fpts[fpts.length-1];
+          ctx.fillStyle = shade(rkCol, Math.max(0.18, Math.min(1.35, fogB*ftone)));
+          ctx.beginPath();
+          for (var fp = 0; fp < fpts.length-1; fp++){
+            var fpx, fpy;
+            if (fpts[fp] === "peak"){ fpx = rkPeakX; fpy = rkPeakY; }
+            else { fpx = sx + fpts[fp][0]*rW; fpy = rGround - fpts[fp][1]*rH; }
+            if (fp === 0) ctx.moveTo(fpx, fpy); else ctx.lineTo(fpx, fpy);
+          }
+          ctx.closePath(); ctx.fill();
+        }
+        // facet edge highlights / shadow seams
+        ctx.strokeStyle = "rgba(255,238,214,0.40)"; ctx.lineWidth = Math.max(1,size*0.010);
+        ctx.beginPath(); ctx.moveTo(rkPeakX, rkPeakY); ctx.lineTo(sx+0.02*rW, rGround-rH*0.52); ctx.stroke();
+        ctx.strokeStyle = "rgba(26,16,10,0.45)";
+        ctx.beginPath(); ctx.moveTo(sx+0.02*rW, rGround-rH*0.52); ctx.lineTo(sx-0.42*rW, rGround-rH*0.38);
+        ctx.moveTo(sx+0.02*rW, rGround-rH*0.52); ctx.lineTo(sx+0.72*rW, rGround-rH*0.66);
+        ctx.moveTo(sx+0.02*rW, rGround-rH*0.52); ctx.lineTo(sx+0.28*rW, rGround); ctx.stroke();
+        // weathered strata bands following the rock's lay
+        ctx.lineWidth = Math.max(1,size*0.012);
+        for (var st = 0; st < 4; st++){
+          var sty = 0.20 + st*0.19 + (Math.floor(rkSeed+st*13) % 4) * 0.02;
+          ctx.strokeStyle = st % 2 ? "rgba(255,232,204,0.20)" : "rgba(30,19,12,0.30)";
+          ctx.beginPath();
+          ctx.moveTo(sx-rW*1.02, rGround-rH*sty);
+          ctx.quadraticCurveTo(sx-rW*0.2, rGround-rH*(sty+0.07), sx+rW*0.45, rGround-rH*(sty+0.02));
+          ctx.quadraticCurveTo(sx+rW*0.8, rGround-rH*(sty-0.02), sx+rW*1.02, rGround-rH*(sty-0.09));
+          ctx.stroke();
+        }
+        // pale quartz vein zig-zagging down the lit face
+        ctx.strokeStyle = "rgba(246,240,226,0.45)"; ctx.lineCap = "round";
+        ctx.lineWidth = Math.max(1,size*0.011);
+        ctx.beginPath();
+        ctx.moveTo(rkPeakX - rW*0.10, rkPeakY + rH*0.10);
+        ctx.lineTo(sx - rW*0.34, rGround - rH*0.66);
+        ctx.lineTo(sx - rW*0.18, rGround - rH*0.48);
+        ctx.lineTo(sx - rW*0.40, rGround - rH*0.26);
+        ctx.lineTo(sx - rW*0.26, rGround - rH*0.08);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = Math.max(1,size*0.008);
+        ctx.beginPath();
+        ctx.moveTo(rkPeakX - rW*0.07, rkPeakY + rH*0.10);
+        ctx.lineTo(sx - rW*0.30, rGround - rH*0.64);
+        ctx.lineTo(sx - rW*0.15, rGround - rH*0.47);
+        ctx.stroke();
+        // branching cracks from the crown and right shoulder
+        ctx.strokeStyle = "rgba(24,15,9,0.55)"; ctx.lineWidth = Math.max(1,size*0.013);
+        ctx.beginPath();
+        ctx.moveTo(rkPeakX + rW*0.06, rkPeakY + rH*0.06);
+        ctx.lineTo(sx + rW*0.20, rGround - rH*0.72);
+        ctx.lineTo(sx + rW*0.12, rGround - rH*0.44);
+        ctx.lineTo(sx + rW*0.30, rGround - rH*0.20);
+        ctx.moveTo(sx + rW*0.20, rGround - rH*0.72);
+        ctx.lineTo(sx + rW*0.44, rGround - rH*0.60);
+        ctx.moveTo(sx + rW*0.12, rGround - rH*0.44);
+        ctx.lineTo(sx - rW*0.06, rGround - rH*0.34);
+        ctx.stroke();
+        // lichen colonies: crusty orange + grey-green discs with rims
+        for (var lc = 0; lc < 12; lc++){
+          var lcx = sx + (((Math.floor(rkSeed*5 + lc*41) % 100) / 100) - 0.5) * rW*1.55;
+          var lcy = rGround - rH * (0.18 + ((Math.floor(rkSeed*9 + lc*29) % 100) / 100) * 0.68);
+          var lcr = size * (0.012 + (lc % 3) * 0.007);
+          ctx.fillStyle = lc % 3 === 0 ? "rgba(216,116,44,0.55)" : lc % 3 === 1 ? "rgba(150,160,128,0.45)" : "rgba(196,188,168,0.42)";
+          ctx.beginPath(); ctx.ellipse(lcx, lcy, lcr, lcr*0.72, lc*0.7, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(40,28,18,0.35)";
+          ctx.beginPath(); ctx.ellipse(lcx, lcy, lcr*0.42, lcr*0.30, lc*0.7, 0, Math.PI*2); ctx.fill();
+        }
+        // granite speckle: dark mica + pale feldspar flecks
+        for (var spk = 0; spk < 70; spk++){
+          var spx2 = sx + (((Math.floor(rkSeed*11 + spk*37) % 100) / 100) - 0.5) * rW*1.9;
+          var spy2 = rGround - ((Math.floor(rkSeed*13 + spk*53) % 100) / 100) * rH*0.98;
+          ctx.fillStyle = spk % 2 ? "rgba(28,20,14,0.35)" : "rgba(255,240,220,0.30)";
+          ctx.fillRect(spx2, spy2, Math.max(1,size*0.011), Math.max(1,size*0.008));
+        }
+        // sun glint along the top-left arris
+        ctx.strokeStyle = "rgba(255,244,222,0.85)"; ctx.lineWidth = Math.max(1.2,size*0.016);
+        ctx.beginPath();
+        ctx.moveTo(sx + (rkPeak-0.28)*rW, rGround - rH*0.90);
+        ctx.lineTo(rkPeakX, rkPeakY);
+        ctx.lineTo(sx + (rkPeak+0.34)*rW, rGround - rH*0.92);
+        ctx.stroke();
+        // moss in the damp base crevice + red dust washed up the foot
+        var rkBase = ctx.createLinearGradient(0, rGround-rH*0.15, 0, rGround);
+        rkBase.addColorStop(0, "rgba(74,96,52,0)");
+        rkBase.addColorStop(0.55, "rgba(74,96,52,0.16)");
+        rkBase.addColorStop(1, "rgba(122,72,40,0.34)");
+        ctx.fillStyle = rkBase; ctx.fillRect(sx-rW*1.02, rGround-rH*0.15, rW*2.04, rH*0.15);
+        ctx.restore();
+        // crisp dark outline so the silhouette reads at distance
+        rkPath(); ctx.strokeStyle = shade(rkCol, fogB*0.38);
+        ctx.lineWidth = Math.max(1,size*0.012); ctx.stroke();
+        // companion stones half-buried at both feet, lit tops
+        var rkComp = [[-0.98,0.20,0.85],[0.94,0.15,0.62],[-0.62,0.11,0.70]];
+        for (var cp = 0; cp < rkComp.length; cp++){
+          var cpx = sx + rkComp[cp][0]*rW, cpr = size*rkComp[cp][1];
+          ctx.fillStyle = shade(rkCol, fogB*rkComp[cp][2]);
+          ctx.beginPath();
+          ctx.moveTo(cpx-cpr, rGround+1);
+          ctx.lineTo(cpx-cpr*0.72, rGround-cpr*0.78);
+          ctx.lineTo(cpx-cpr*0.10, rGround-cpr*1.05);
+          ctx.lineTo(cpx+cpr*0.66, rGround-cpr*0.70);
+          ctx.lineTo(cpx+cpr, rGround+1);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,240,218,0.55)"; ctx.lineWidth = Math.max(1,size*0.009);
+          ctx.beginPath();
+          ctx.moveTo(cpx-cpr*0.72, rGround-cpr*0.78);
+          ctx.lineTo(cpx-cpr*0.10, rGround-cpr*1.05);
+          ctx.lineTo(cpx+cpr*0.66, rGround-cpr*0.70);
+          ctx.stroke();
+        }
+        // scree pebbles scattered in front of the base
+        for (var sc = 0; sc < 14; sc++){
+          var scx = sx + (((Math.floor(rkSeed*17 + sc*43) % 100) / 100) - 0.5) * rW*2.3;
+          var scy = rGround + size*0.015 + (sc % 3) * size*0.026;
+          var scr = size * (0.014 + (sc % 4) * 0.007);
+          ctx.fillStyle = shade(rkCol, fogB*(0.55 + (sc % 3) * 0.22));
+          ctx.beginPath(); ctx.ellipse(scx, scy, scr, scr*0.62, sc*0.6, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,242,222,0.45)";
+          ctx.beginPath(); ctx.ellipse(scx-scr*0.25, scy-scr*0.28, scr*0.45, scr*0.24, sc*0.6, 0, Math.PI*2); ctx.fill();
+        }
+        // dry grass blades tufting from the base crevices
+        ctx.lineCap = "round";
+        for (var gb = 0; gb < 16; gb++){
+          var gbx = sx + (((Math.floor(rkSeed*19 + gb*31) % 100) / 100) - 0.5) * rW*2.05;
+          var gbh = size * (0.10 + (gb % 4) * 0.035);
+          var glean = ((gb % 5) - 2) * size*0.022;
+          ctx.strokeStyle = gb % 3 === 0 ? "rgba(122,138,74,0.90)" : "rgba(196,168,96,0.92)";
+          ctx.lineWidth = Math.max(1,size*0.010);
+          ctx.beginPath(); ctx.moveTo(gbx, rGround+1);
+          ctx.quadraticCurveTo(gbx+glean*0.4, rGround-gbh*0.6, gbx+glean, rGround-gbh);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.30)"; ctx.fillRect(sx-rW, rGround-2, rW*2, 3);
       } else if (t.kind === "building") {
         drawBuilding(ctx, sx, size, t, fogB, H);
       } else if (t.kind === "pickup-health" || t.kind === "pickup-ammo" || t.kind === "pickup-gun") {
