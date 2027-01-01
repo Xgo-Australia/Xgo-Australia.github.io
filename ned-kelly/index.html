@@ -2633,8 +2633,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // slower side-step, back-pedal slower again, aiming/kneeling halves
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
-  var MOVE_SPEED = { forward:0.17, walk:0.078, strafe:0.098, back:0.102, dash:0.262,
-                     aimForward:0.078, aimStrafe:0.052, accel:0.32, brake:0.42, decel:0.36 }; // faster overall (1 Jan 2027, moelzy: still too slow)
+  var MOVE_SPEED = { forward:0.24, walk:0.11, strafe:0.14, back:0.145, dash:0.37,
+                     aimForward:0.105, aimStrafe:0.072, accel:0.48, brake:0.55, decel:0.48 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
     var steps = 4, movedX = 0, movedY = 0;
@@ -2664,9 +2664,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (vk["d"] || vk["arrowright"]) steer += 1;
       state.angle += steer * 0.035 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.25);
       var target = 0;
-      if (vk["w"] || vk["arrowup"]) target = 0.30;
-      if (vk["s"] || vk["arrowdown"]) target = -0.16;
-      state.vehVel += (target - state.vehVel) * (target ? 0.14 : 0.20);
+      if (vk["w"] || vk["arrowup"]) target = 0.42;
+      if (vk["s"] || vk["arrowdown"]) target = -0.22;
+      state.vehVel += (target - state.vehVel) * (target ? 0.18 : 0.22);
       if (!target && Math.abs(state.vehVel) < 0.004) state.vehVel = 0;
       var vm = slideMove(Math.cos(state.angle) * state.vehVel, Math.sin(state.angle) * state.vehVel, 0.3);
       if (Math.abs(vm.x) + Math.abs(vm.y) < Math.abs(state.vehVel) * 0.2) state.vehVel *= 0.4;
@@ -2698,7 +2698,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       state.stamina = Math.max(0, state.stamina - 2.6);
       if (state.stamina <= 0) state.dashLocked = true;
     } else {
-      state.stamina = Math.min(100, state.stamina + 1.9);
+      state.stamina = Math.min(100, state.stamina + 2.2);
       if (state.dashLocked && state.stamina >= 25) state.dashLocked = false;
     }
     var dashBtn = $("dashTouch");
