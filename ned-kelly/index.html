@@ -6008,40 +6008,151 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.fillStyle = shade("#b0bec5", fogB);
           ctx.beginPath(); ctx.arc(sx+tw*0.30, gY-size*0.16, Math.max(2,size*0.035), 0, Math.PI*2); ctx.fill();
         } else if (t.kind === "campfire") {
-          var fl = 0.85 + 0.15*Math.sin(Date.now()/160);
-          // warm light pool, stone ring, logs, layered flames, sparks
-          var pool2 = ctx.createRadialGradient(sx, gY, 1, sx, gY, size*0.85);
-          pool2.addColorStop(0, "rgba(255,150,60,0.34)"); pool2.addColorStop(1, "rgba(255,150,60,0)");
+          // Realistic campfire (ned-kelly-campfire-20270101-2207):
+          // ash bed, shaded stone ring lit from inside, charred logs
+          // with ember cracks and cut ends, pulsing coal bed, layered
+          // translucent flame tongues over a faint blue base, thin
+          // smoke wisps and rising sparks. Same footprint and place;
+          // smooth time phases only, capped counts, no random flicker.
+          var cfT = Date.now();
+          var cfFl = 0.92 + 0.06*Math.sin(cfT/150) + 0.03*Math.sin(cfT/53);
+          // warm light pool on the dust, hotter at the centre
+          var pool2 = ctx.createRadialGradient(sx, gY, 1, sx, gY, size*0.9);
+          pool2.addColorStop(0, "rgba(255,166,72," + (0.40*cfFl).toFixed(3) + ")");
+          pool2.addColorStop(0.45, "rgba(255,132,52,0.20)");
+          pool2.addColorStop(1, "rgba(255,120,44,0)");
           ctx.fillStyle = pool2; ctx.beginPath();
-          ctx.ellipse(sx, gY, size*0.85, size*0.20, 0, 0, Math.PI*2); ctx.fill();
-          for (var st=0; st<9; st++){
-            var sa = st/9*Math.PI*2;
-            ctx.fillStyle = shade(st%2 ? "#6d625a" : "#85776a", fogB);
+          ctx.ellipse(sx, gY, size*0.9, size*0.21, 0, 0, Math.PI*2); ctx.fill();
+          // scorched earth and pale ash bed inside the ring
+          ctx.fillStyle = shade("#3a2c22", fogB); ctx.beginPath();
+          ctx.ellipse(sx, gY, size*0.47, size*0.115, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = shade("#8d8178", fogB); ctx.beginPath();
+          ctx.ellipse(sx, gY-size*0.012, size*0.36, size*0.082, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(214,202,188,0.55)";
+          for (var ash=0; ash<6; ash++){
+            var ashA = ash*2.399, ashR = 0.10 + 0.16*Math.abs(Math.sin(ash*7.31));
             ctx.beginPath();
-            ctx.ellipse(sx+Math.cos(sa)*size*0.42, gY+Math.sin(sa)*size*0.10, size*0.11, size*0.065, sa, 0, Math.PI*2);
+            ctx.ellipse(sx+Math.cos(ashA)*size*ashR, gY-size*0.012+Math.sin(ashA)*size*ashR*0.24,
+                        size*(0.05+0.03*Math.abs(Math.sin(ash*3.7))), size*0.016, ashA, 0, Math.PI*2);
             ctx.fill();
           }
-          ctx.strokeStyle = shade("#4e3428", fogB); ctx.lineCap = "round";
-          ctx.lineWidth = Math.max(3, size*0.07);
-          ctx.beginPath();
-          ctx.moveTo(sx-size*0.34, gY); ctx.lineTo(sx+size*0.30, gY-size*0.10);
-          ctx.moveTo(sx+size*0.34, gY); ctx.lineTo(sx-size*0.28, gY-size*0.12);
-          ctx.stroke();
-          var flameCols = ["rgba(230,90,30,0.92)", "rgba(255,150,40,0.95)", "rgba(255,210,90,0.98)"];
-          for (var fl2=0; fl2<3; fl2++){
-            var fh = size*(0.62-fl2*0.15)*fl, fw = size*(0.30-fl2*0.07);
-            ctx.fillStyle = flameCols[fl2];
+          // stone ring: dark bodies, pale top faces, fire-lit inner rims
+          for (var st=0; st<10; st++){
+            var sa = st/10*Math.PI*2 + 0.18;
+            var stx = sx+Math.cos(sa)*size*0.44, sty = gY+Math.sin(sa)*size*0.105;
+            var stw = size*(0.10+0.035*Math.abs(Math.sin(st*5.13)));
+            var sth = stw*0.62;
+            ctx.fillStyle = shade(st%2 ? "#66584c" : "#7a6a5c", fogB);
+            ctx.beginPath(); ctx.ellipse(stx, sty, stw, sth, sa*0.3, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = shade(st%2 ? "#8d7c6a" : "#a08a72", fogB);
+            ctx.beginPath(); ctx.ellipse(stx-stw*0.14, sty-sth*0.34, stw*0.72, sth*0.58, sa*0.3, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "rgba(255,158,76," + (0.20+0.14*cfFl).toFixed(3) + ")";
             ctx.beginPath();
-            ctx.moveTo(sx-fw, gY-size*0.04);
-            ctx.quadraticCurveTo(sx-fw*0.5, gY-fh*0.6, sx+size*0.03*Math.sin(Date.now()/220+fl2), gY-fh);
-            ctx.quadraticCurveTo(sx+fw*0.6, gY-fh*0.55, sx+fw, gY-size*0.04);
-            ctx.quadraticCurveTo(sx, gY+size*0.03, sx-fw, gY-size*0.04);
+            ctx.ellipse(stx-Math.cos(sa)*stw*0.55, sty-Math.sin(sa)*sth*0.4, stw*0.42, sth*0.4, sa, 0, Math.PI*2);
             ctx.fill();
           }
-          ctx.fillStyle = "rgba(255,190,90,0.9)";
-          for (var sp=0; sp<5; sp++){
-            var spy = gY - size*(0.55 + ((Date.now()/900 + sp*0.37) % 1)*0.55);
-            ctx.beginPath(); ctx.arc(sx + Math.sin(sp*2.4+Date.now()/500)*size*0.12, spy, Math.max(1,size*0.014), 0, Math.PI*2); ctx.fill();
+          // glowing coal bed: charcoal lumps with pulsing hot hearts
+          for (var coal=0; coal<14; coal++){
+            var ca = coal*2.399, cr = 0.05 + 0.24*Math.abs(Math.sin(coal*4.77));
+            var cox = sx+Math.cos(ca)*size*cr, coy = gY-size*0.02+Math.sin(ca)*size*cr*0.22;
+            var cow = size*(0.035+0.03*Math.abs(Math.sin(coal*6.1)));
+            ctx.fillStyle = shade("#241a14", fogB);
+            ctx.beginPath(); ctx.ellipse(cox, coy, cow, cow*0.62, ca, 0, Math.PI*2); ctx.fill();
+            var pulse = 0.55 + 0.45*Math.sin(cfT/420 + coal*1.71);
+            ctx.fillStyle = "rgba(255," + Math.round(96+70*pulse) + ",34," + (0.45+0.45*pulse).toFixed(3) + ")";
+            ctx.beginPath(); ctx.ellipse(cox, coy-cow*0.12, cow*0.55, cow*0.34, ca, 0, Math.PI*2); ctx.fill();
+            if (pulse > 0.78){
+              ctx.fillStyle = "rgba(255,224,150,0.9)";
+              ctx.beginPath(); ctx.ellipse(cox, coy-cow*0.16, cow*0.24, cow*0.15, ca, 0, Math.PI*2); ctx.fill();
+            }
+          }
+          // three charred logs leaning into the coals: bark body, lit
+          // top edge, blackened inner ends, ember cracks, cut end grain
+          var cfLogs = [[-0.36,0.012,-0.02,-0.085],[0.36,0.016,0.03,-0.095],[-0.10,0.045,0.14,-0.06]];
+          ctx.lineCap = "round";
+          for (var lg3=0; lg3<3; lg3++){
+            var L = cfLogs[lg3];
+            var lx0 = sx+size*L[0], ly0 = gY+size*L[1], lx1 = sx+size*L[2], ly1 = gY+size*L[3];
+            ctx.strokeStyle = shade("#3c2718", fogB); ctx.lineWidth = Math.max(3, size*0.082);
+            ctx.beginPath(); ctx.moveTo(lx0, ly0); ctx.lineTo(lx1, ly1); ctx.stroke();
+            ctx.strokeStyle = shade("#6d4a2f", fogB); ctx.lineWidth = Math.max(2, size*0.052);
+            ctx.beginPath(); ctx.moveTo(lx0, ly0-size*0.014); ctx.lineTo(lx1, ly1-size*0.012); ctx.stroke();
+            ctx.strokeStyle = "rgba(255,166,92,0.35)"; ctx.lineWidth = Math.max(1, size*0.014);
+            ctx.beginPath(); ctx.moveTo(lx0, ly0-size*0.036); ctx.lineTo(lx1, ly1-size*0.032); ctx.stroke();
+            ctx.strokeStyle = shade("#17100b", fogB); ctx.lineWidth = Math.max(2, size*0.058);
+            ctx.beginPath();
+            ctx.moveTo(lx0+(lx1-lx0)*0.62, ly0+(ly1-ly0)*0.62-size*0.008);
+            ctx.lineTo(lx1, ly1-size*0.006); ctx.stroke();
+            ctx.strokeStyle = "rgba(255,122,40,0.85)"; ctx.lineWidth = Math.max(1, size*0.011);
+            for (var crack=0; crack<3; crack++){
+              var cu = 0.68 + crack*0.11;
+              var cpx = lx0+(lx1-lx0)*cu, cpy = ly0+(ly1-ly0)*cu-size*0.01;
+              ctx.beginPath(); ctx.moveTo(cpx-size*0.02, cpy);
+              ctx.lineTo(cpx+size*0.018, cpy-size*0.012); ctx.stroke();
+            }
+            ctx.fillStyle = shade("#c9a876", fogB);
+            ctx.beginPath(); ctx.ellipse(lx0, ly0-size*0.008, size*0.030, size*0.042, 0, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = "rgba(110,76,44,0.7)"; ctx.lineWidth = Math.max(1, size*0.008);
+            ctx.beginPath(); ctx.ellipse(lx0, ly0-size*0.008, size*0.017, size*0.026, 0, 0, Math.PI*2); ctx.stroke();
+          }
+          // soft halo behind the flames, then faint blue gas base
+          var halo = ctx.createRadialGradient(sx, gY-size*0.30, 1, sx, gY-size*0.30, size*0.52);
+          halo.addColorStop(0, "rgba(255,170,80," + (0.30*cfFl).toFixed(3) + ")");
+          halo.addColorStop(1, "rgba(255,140,60,0)");
+          ctx.fillStyle = halo; ctx.beginPath();
+          ctx.ellipse(sx, gY-size*0.30, size*0.40, size*0.46, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(96,150,255,0.30)"; ctx.beginPath();
+          ctx.ellipse(sx, gY-size*0.045, size*0.20, size*0.035, 0, 0, Math.PI*2); ctx.fill();
+          // layered translucent flame tongues, tallest at the centre,
+          // each leaning and breathing on its own smooth phase
+          var cfTongues = [[0,0.70,0.150],[-0.11,0.54,0.115],[0.11,0.57,0.12],
+                           [-0.20,0.40,0.09],[0.20,0.43,0.095],[-0.05,0.62,0.105],[0.055,0.48,0.09]];
+          for (var tg2=0; tg2<cfTongues.length; tg2++){
+            var Tn = cfTongues[tg2];
+            var sway = Math.sin(cfT/210 + tg2*1.93)*size*0.035 + Math.sin(cfT/97+tg2)*size*0.012;
+            var fh = size*Tn[1]*(0.92+0.10*Math.sin(cfT/260+tg2*2.41))*cfFl;
+            var fw = size*Tn[2], fx = sx+size*Tn[0], fy = gY-size*0.035;
+            var fg = ctx.createLinearGradient(0, fy, 0, fy-fh);
+            fg.addColorStop(0, "rgba(255,244,196,0.88)");
+            fg.addColorStop(0.32, "rgba(255,196,74,0.76)");
+            fg.addColorStop(0.68, "rgba(246,116,32,0.50)");
+            fg.addColorStop(1, "rgba(214,64,22,0.05)");
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(fx-fw, fy);
+            ctx.quadraticCurveTo(fx-fw*0.92, fy-fh*0.38, fx-fw*0.34+sway*0.4, fy-fh*0.72);
+            ctx.quadraticCurveTo(fx-fw*0.10+sway*0.8, fy-fh*0.92, fx+sway, fy-fh);
+            ctx.quadraticCurveTo(fx+fw*0.30+sway*0.55, fy-fh*0.74, fx+fw*0.78, fy-fh*0.40);
+            ctx.quadraticCurveTo(fx+fw*0.96, fy-fh*0.16, fx+fw, fy);
+            ctx.quadraticCurveTo(fx, fy+size*0.028, fx-fw, fy);
+            ctx.fill();
+          }
+          // bright heart of the fire where the tongues meet the coals
+          var heart = ctx.createRadialGradient(sx, gY-size*0.10, 1, sx, gY-size*0.10, size*0.24);
+          heart.addColorStop(0, "rgba(255,250,220,0.65)");
+          heart.addColorStop(0.5, "rgba(255,205,96,0.38)");
+          heart.addColorStop(1, "rgba(255,170,70,0)");
+          ctx.fillStyle = heart; ctx.beginPath();
+          ctx.ellipse(sx, gY-size*0.08, size*0.13, size*0.10, 0, 0, Math.PI*2); ctx.fill();
+          // thin smoke wisps drifting up and thinning out
+          for (var sm=0; sm<4; sm++){
+            var smU = ((cfT/5200 + sm*0.27) % 1);
+            var smx = sx + Math.sin(cfT/900+sm*2.2)*size*0.06 + smU*size*0.16;
+            var smy = gY - size*(0.72 + smU*0.62);
+            ctx.fillStyle = "rgba(168,160,158," + (0.16*(1-smU)).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.ellipse(smx, smy, size*(0.07+smU*0.13), size*(0.045+smU*0.07), 0.3, 0, Math.PI*2);
+            ctx.fill();
+          }
+          // sparks spiralling up, shrinking as they cool
+          for (var sp=0; sp<7; sp++){
+            var spU = ((cfT/1500 + sp*0.173) % 1);
+            var spy = gY - size*(0.30 + spU*0.85);
+            var spx = sx + Math.sin(sp*2.4 + spU*5.2)*size*(0.05+spU*0.11);
+            ctx.fillStyle = "rgba(255," + Math.round(210-90*spU) + ",110," + (0.95-spU*0.7).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(spx, spy, Math.max(0.8, size*0.016*(1-spU*0.6)), 0, Math.PI*2);
+            ctx.fill();
           }
         } else if (t.kind === "signpost") {
           var pTop2 = gY - size*1.05;
