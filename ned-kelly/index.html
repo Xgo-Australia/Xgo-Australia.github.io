@@ -20,6 +20,7 @@
 <!-- ned-kelly-leather-bandolier-20270101-0125 -->
 <!-- ned-kelly-gum-trees-20270101-0547 -->
 <!-- ned-kelly-timber-barrels-20270101-0952 -->
+<!-- ned-kelly-timber-table-lantern-20270101-1232 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4186,11 +4187,184 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       } else if (t.kind === "table" || t.kind === "barrel") {
         ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2+size*0.52, size*0.55, size*0.1, 0, 0, Math.PI*2); ctx.fill();
         if (t.kind === "table") {
-          ctx.fillStyle = shade("#8d6e63", fogB); ctx.fillRect(sx-size*0.55, H/2+size*0.08, size*1.1, size*0.1);
+          // Realistic weathered timber table (1 Jan): planked top in
+          // perspective with per-plank tone, grain and knots, a worn
+          // pale centre, apron, tapered legs with a cross brace and
+          // red dust at the feet, and a lit hurricane lantern where
+          // the flat yellow block used to sit. Deterministic seed per
+          // table, so nothing flickers frame to frame.
+          var tSeed = Math.abs(Math.sin(t.x*17.13 + t.y*41.77)) * 100;
+          var tTopY = H/2 + size*0.08, tBackY = H/2 - size*0.02;
+          var tHalfF = size*0.55, tHalfB = size*0.46, tEdge = size*0.055;
+          var tFootY = H/2 + size*0.52;
+          // back legs (darker, set in), then front legs with a lit face
+          // and a shadow face, slight taper, dust caked at the feet
+          function tLeg(lx, topY, w, dark){
+            var g = ctx.createLinearGradient(lx, 0, lx + w, 0);
+            g.addColorStop(0, shade(dark ? "#3e2a20" : "#6d4c41", fogB));
+            g.addColorStop(0.45, shade(dark ? "#54382a" : "#8a6248", fogB));
+            g.addColorStop(1, shade(dark ? "#2c1c14" : "#453026", fogB));
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(lx, topY); ctx.lineTo(lx + w, topY);
+            ctx.lineTo(lx + w*0.82, tFootY); ctx.lineTo(lx + w*0.18, tFootY);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "rgba(40,24,14,0.35)"; ctx.lineWidth = Math.max(1, size*0.008);
+            ctx.beginPath(); ctx.moveTo(lx + w*0.38, topY + size*0.02);
+            ctx.lineTo(lx + w*0.44, tFootY - size*0.03); ctx.stroke();
+            ctx.fillStyle = "rgba(150,84,44,0.30)";
+            ctx.fillRect(lx + w*0.14, tFootY - size*0.045, w*0.72, size*0.045);
+          }
+          tLeg(sx - tHalfB + size*0.03, tBackY + size*0.03, size*0.075, true);
+          tLeg(sx + tHalfB - size*0.105, tBackY + size*0.03, size*0.075, true);
+          // cross brace between the front legs, in shadow under the top
+          ctx.fillStyle = shade("#4e3428", fogB);
+          ctx.fillRect(sx - size*0.44, H/2 + size*0.36, size*0.88, size*0.045);
+          ctx.fillStyle = "rgba(255,205,160,0.14)";
+          ctx.fillRect(sx - size*0.44, H/2 + size*0.36, size*0.88, Math.max(1, size*0.008));
+          tLeg(sx - size*0.48, tTopY + tEdge, size*0.09, false);
+          tLeg(sx + size*0.39, tTopY + tEdge, size*0.09, false);
+          // apron under the front edge, grain running lengthwise
           ctx.fillStyle = shade("#5d4037", fogB);
-          ctx.fillRect(sx-size*0.48, H/2+size*0.18, size*0.09, size*0.34);
-          ctx.fillRect(sx+size*0.39, H/2+size*0.18, size*0.09, size*0.34);
-          ctx.fillStyle = "#ffd76a"; ctx.fillRect(sx-size*0.06, H/2-size*0.06, size*0.12, size*0.14);
+          ctx.fillRect(sx - size*0.47, tTopY + tEdge, size*0.94, size*0.07);
+          ctx.strokeStyle = "rgba(30,18,10,0.4)"; ctx.lineWidth = Math.max(1, size*0.007);
+          for (var ag = 0; ag < 3; ag++){
+            var agy = tTopY + tEdge + size*(0.018 + ag*0.02);
+            ctx.beginPath(); ctx.moveTo(sx - size*0.46, agy);
+            ctx.lineTo(sx + size*0.46, agy + size*0.004); ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fillRect(sx - size*0.47, tTopY + tEdge + size*0.058, size*0.94, size*0.012);
+          // planked top surface: four boards running front-to-back in
+          // perspective, seams converging, per-plank weathered tone
+          for (var tp = 0; tp < 4; tp++){
+            var pf0 = tp/4, pf1 = (tp+1)/4;
+            var ph2 = Math.abs(Math.floor(tSeed + tp*29)) % 10;
+            var pBase = ph2 < 3 ? "#9a7355" : (ph2 > 7 ? "#77563f" : "#8a6248");
+            var pg = ctx.createLinearGradient(0, tBackY, 0, tTopY);
+            pg.addColorStop(0, shade(pBase, fogB*0.82));
+            pg.addColorStop(1, shade(pBase, fogB));
+            ctx.fillStyle = pg;
+            ctx.beginPath();
+            ctx.moveTo(sx + (pf0*2-1)*tHalfB, tBackY);
+            ctx.lineTo(sx + (pf1*2-1)*tHalfB, tBackY);
+            ctx.lineTo(sx + (pf1*2-1)*tHalfF, tTopY);
+            ctx.lineTo(sx + (pf0*2-1)*tHalfF, tTopY);
+            ctx.closePath(); ctx.fill();
+            // seam with a sunlit lip on the dusk-sun side
+            ctx.strokeStyle = "rgba(24,14,8,0.6)"; ctx.lineWidth = Math.max(1, size*0.01);
+            ctx.beginPath();
+            ctx.moveTo(sx + (pf0*2-1)*tHalfB, tBackY);
+            ctx.lineTo(sx + (pf0*2-1)*tHalfF, tTopY); ctx.stroke();
+            // grain streaks following the board
+            ctx.strokeStyle = "rgba(52,32,18,0.32)"; ctx.lineWidth = Math.max(1, size*0.006);
+            for (var tg = 0; tg < 3; tg++){
+              var gf = pf0 + (pf1-pf0)*(0.25 + tg*0.25) + ((Math.floor(tSeed + tp*7 + tg*13) % 5) - 2)*0.008;
+              ctx.beginPath();
+              ctx.moveTo(sx + (gf*2-1)*tHalfB, tBackY + size*0.008);
+              ctx.lineTo(sx + (gf*2-1)*tHalfF, tTopY - size*0.006); ctx.stroke();
+            }
+            // a knot on some boards
+            if (ph2 === 2 || ph2 === 6){
+              var kx = sx + ((pf0+pf1) - 1) * size*0.5, ky = (tBackY + tTopY)/2 + (ph2 === 2 ? -size*0.015 : size*0.02);
+              ctx.fillStyle = "rgba(52,32,16,0.6)";
+              ctx.beginPath(); ctx.ellipse(kx, ky, size*0.028, size*0.013, 0, 0, Math.PI*2); ctx.fill();
+              ctx.fillStyle = "rgba(28,16,8,0.75)";
+              ctx.beginPath(); ctx.ellipse(kx, ky, size*0.013, size*0.006, 0, 0, Math.PI*2); ctx.fill();
+            }
+          }
+          // worn pale centre where hands and mugs have rubbed the boards
+          var wear = ctx.createRadialGradient(sx, (tBackY+tTopY)/2, size*0.05, sx, (tBackY+tTopY)/2, size*0.42);
+          wear.addColorStop(0, "rgba(255,222,182,0.20)");
+          wear.addColorStop(1, "rgba(255,222,182,0)");
+          ctx.fillStyle = wear;
+          ctx.beginPath(); ctx.ellipse(sx, (tBackY+tTopY)/2, size*0.46, size*0.055, 0, 0, Math.PI*2); ctx.fill();
+          // front edge thickness: end grain, sunlit top lip, shadow below
+          var eg = ctx.createLinearGradient(0, tTopY, 0, tTopY + tEdge);
+          eg.addColorStop(0, shade("#7a563e", fogB));
+          eg.addColorStop(1, shade("#4a3226", fogB));
+          ctx.fillStyle = eg;
+          ctx.fillRect(sx - tHalfF, tTopY, tHalfF*2, tEdge);
+          ctx.strokeStyle = "rgba(30,18,10,0.45)"; ctx.lineWidth = Math.max(1, size*0.007);
+          for (var ee = 1; ee < 4; ee++){
+            var ex = sx + (ee/2 - 1)*tHalfF;
+            ctx.beginPath(); ctx.moveTo(ex, tTopY); ctx.lineTo(ex, tTopY + tEdge); ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(255,214,170,0.35)";
+          ctx.fillRect(sx - tHalfF, tTopY, tHalfF*2, Math.max(1.5, size*0.009));
+          // lit hurricane lantern on the top: fuel tank, glass chimney
+          // with a steady flame, wire guards, cap and bail handle, and
+          // a warm pool of light spilling across the boards
+          var lx2 = sx, lBase = tBackY + size*0.035, lW = size*0.13;
+          var pool = ctx.createRadialGradient(lx2, lBase, size*0.02, lx2, lBase, size*0.4);
+          pool.addColorStop(0, "rgba(255,196,110," + (0.34*Math.min(1, fogB+0.25)).toFixed(3) + ")");
+          pool.addColorStop(1, "rgba(255,196,110,0)");
+          ctx.fillStyle = pool;
+          ctx.beginPath(); ctx.ellipse(lx2, lBase, size*0.4, size*0.06, 0, 0, Math.PI*2); ctx.fill();
+          var halo = ctx.createRadialGradient(lx2, lBase - size*0.13, size*0.01, lx2, lBase - size*0.13, size*0.3);
+          halo.addColorStop(0, "rgba(255,205,130," + (0.30*Math.min(1, fogB+0.25)).toFixed(3) + ")");
+          halo.addColorStop(1, "rgba(255,205,130,0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(lx2, lBase - size*0.13, size*0.3, 0, Math.PI*2); ctx.fill();
+          // bail handle
+          ctx.strokeStyle = shade("#2e2622", fogB); ctx.lineWidth = Math.max(1.5, size*0.012);
+          ctx.beginPath(); ctx.arc(lx2, lBase - size*0.20, lW*0.52, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+          // cap and chimney top
+          ctx.fillStyle = shade("#3a3230", fogB);
+          ctx.beginPath();
+          ctx.moveTo(lx2 - lW*0.42, lBase - size*0.185);
+          ctx.lineTo(lx2 + lW*0.42, lBase - size*0.185);
+          ctx.lineTo(lx2 + lW*0.26, lBase - size*0.225);
+          ctx.lineTo(lx2 - lW*0.26, lBase - size*0.225);
+          ctx.closePath(); ctx.fill();
+          ctx.fillRect(lx2 - lW*0.30, lBase - size*0.195, lW*0.60, size*0.014);
+          // glass chimney with the flame inside
+          var glass = ctx.createLinearGradient(lx2 - lW*0.34, 0, lx2 + lW*0.34, 0);
+          glass.addColorStop(0, "rgba(255,170,90,0.28)");
+          glass.addColorStop(0.5, "rgba(255,214,150,0.55)");
+          glass.addColorStop(1, "rgba(255,150,70,0.30)");
+          ctx.fillStyle = glass;
+          ctx.beginPath();
+          ctx.moveTo(lx2 - lW*0.30, lBase - size*0.185);
+          ctx.quadraticCurveTo(lx2 - lW*0.40, lBase - size*0.115, lx2 - lW*0.30, lBase - size*0.055);
+          ctx.lineTo(lx2 + lW*0.30, lBase - size*0.055);
+          ctx.quadraticCurveTo(lx2 + lW*0.40, lBase - size*0.115, lx2 + lW*0.30, lBase - size*0.185);
+          ctx.closePath(); ctx.fill();
+          // flame: bright core, orange body, soft tip
+          ctx.fillStyle = "rgba(255,140,40,0.9)";
+          ctx.beginPath();
+          ctx.moveTo(lx2, lBase - size*0.165);
+          ctx.quadraticCurveTo(lx2 + lW*0.20, lBase - size*0.105, lx2, lBase - size*0.062);
+          ctx.quadraticCurveTo(lx2 - lW*0.20, lBase - size*0.105, lx2, lBase - size*0.165);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,236,190,0.95)";
+          ctx.beginPath();
+          ctx.moveTo(lx2, lBase - size*0.135);
+          ctx.quadraticCurveTo(lx2 + lW*0.10, lBase - size*0.095, lx2, lBase - size*0.064);
+          ctx.quadraticCurveTo(lx2 - lW*0.10, lBase - size*0.095, lx2, lBase - size*0.135);
+          ctx.fill();
+          // wire guards either side of the glass
+          ctx.strokeStyle = "rgba(30,24,20,0.75)"; ctx.lineWidth = Math.max(1, size*0.008);
+          [-0.44, 0.44].forEach(function(off){
+            ctx.beginPath();
+            ctx.moveTo(lx2 + lW*off*0.8, lBase - size*0.19);
+            ctx.quadraticCurveTo(lx2 + lW*off, lBase - size*0.115, lx2 + lW*off*0.85, lBase - size*0.045);
+            ctx.stroke();
+          });
+          // fuel tank base with a rim and a warm reflection
+          var tank = ctx.createLinearGradient(lx2 - lW*0.55, 0, lx2 + lW*0.55, 0);
+          tank.addColorStop(0, shade("#33302e", fogB));
+          tank.addColorStop(0.4, shade("#5c5650", fogB));
+          tank.addColorStop(1, shade("#242120", fogB));
+          ctx.fillStyle = tank;
+          ctx.beginPath();
+          ctx.moveTo(lx2 - lW*0.38, lBase - size*0.055);
+          ctx.lineTo(lx2 + lW*0.38, lBase - size*0.055);
+          ctx.lineTo(lx2 + lW*0.55, lBase);
+          ctx.lineTo(lx2 - lW*0.55, lBase);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(255,196,110,0.35)";
+          ctx.fillRect(lx2 - lW*0.38, lBase - size*0.055, lW*0.76, Math.max(1, size*0.007));
         } else {
           // Realistic weathered timber barrel (1 Jan): bulged staves with
           // per-stave tone, wood grain and knots, rusty iron hoops with
