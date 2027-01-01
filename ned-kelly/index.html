@@ -34,6 +34,7 @@
 <!-- ned-kelly-map-chooser-20270101-2016: Start Play asks which map, picture cards -->
 <!-- ned-kelly-country-centre-20270101-2030: tiny outback country town centre plaza, centre opened up -->
 <!-- ned-kelly-car-scale-perf-20270101-2038: cars realistic smaller dusty, cached sprites, deeper phone perf -->
+<!-- ned-kelly-maps-fix-20270101-2201: traffic never through walls all maps, horizon-tree LOD lag cut, seamless ground -->
 <!-- ned-kelly-sharp-graphics-20270101-2048: Auto sharp again 1024x576/3px, adaptive recovery fixed, no blurry floor -->
 <!-- ned-kelly-ground-toast-20270101-2049: seamless red dirt no square tiles, objective/toast no overlap, cached gradients -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -2015,8 +2016,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   }
   // --- Traffic brain: same utility idea — route / yield / flee, scored. ---
   function spawnTraffic(){
-    var wp = state.traffic.length % TRAFFIC_ROUTE.length;
-    var start = TRAFFIC_ROUTE[wp];
+    // Maps fix (moelzy 22:01, all three maps): spawn on the route this
+    // car drives. Odd cars drive TRAFFIC_ROUTE2 but used to spawn on
+    // TRAFFIC_ROUTE, then cut diagonally through buildings/walls to
+    // reach their first route2 waypoint (Town/Beach traffic in walls).
+    var _route = (state.traffic.length % 2 === 0) ? TRAFFIC_ROUTE : TRAFFIC_ROUTE2;
+    var wp = Math.floor(state.traffic.length / 2) % _route.length;
+    var start = _route[wp];
     // v1.8.6 — traffic cars have real types: ute / sedan / truck / police, with plates.
     var CTYPES = [ // dusty outback colours (moelzy 20:38: no bright purple cartoon car)
       { carType:"ute",    colour:"#a83a32" },
@@ -2028,7 +2034,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var ct = CTYPES[state.traffic.length % CTYPES.length];
     var v = { x:start.x, y:start.y, r:0.38, speed:0.15, dir:0,
       colour:ct.colour, carType:ct.carType, plate:"NK-" + (100 + state.traffic.length * 7),
-      hp:1, kind:"traffic", wp:(wp+1) % TRAFFIC_ROUTE.length };
+      hp:1, kind:"traffic", wp:(wp+1) % _route.length };
     v.brain = newBrain("traffic", "driver");
     state.traffic.push(v);
   }
@@ -2057,7 +2063,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         if (Math.sqrt((o.x-v.x)*(o.x-v.x)+(o.y-v.y)*(o.y-v.y)) < 1.5) { blocked = true; break; }
       }
       if (blocked) continue;
-      v.x += (dx/d) * v.speed * 0.12; v.y += (dy/d) * v.speed * 0.12;
+      var _nx = v.x + (dx/d) * v.speed * 0.12, _ny = v.y + (dy/d) * v.speed * 0.12;
+      if (isWall(_nx,_ny) || cellAt(_nx,_ny)==="i") { v.wp = (v.wp + 1) % route.length; continue; } // cars never enter walls/buildings
+      v.x = _nx; v.y = _ny;
     }
   }
   // --- Civilian brain: routine / flee / warn / help, with memory + trust. ---
@@ -4186,7 +4194,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var _flow = ((state.px*Math.cos(state.angle)+state.py*Math.sin(state.angle))%1+1)%1;
       for (var _gb=0;_gb<12;_gb++){
         var _gt2=(_gb+_flow)/12, _gy3=H/2+Math.pow(_gt2,2.1)*(H/2), _gh3=Math.max(1,(H/2)*0.012*(0.3+_gt2*2.2));
-        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.016)":"rgba(255,220,180,0.010)"; // seamless dirt: faint tone only, no tile bands
+        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.008)":"rgba(255,220,180,0.005)"; // seamless ground all maps: barely-there tone, no stripes/boxes
         ctx.fillRect(0,_gy3,W,_gh3);
       }
       // No converging lines: with the bands they made square tile boxes
@@ -4389,10 +4397,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         }
       }
       // Warm low-sun wash across the near ground.
-      var _gw = ctx.createLinearGradient(0,_hz,0,H);
-      _gw.addColorStop(0,"rgba(255,170,90,0)");
-      _gw.addColorStop(1,"rgba(255,150,70,0.10)");
-      ctx.fillStyle = _gw; ctx.fillRect(0,_hz,W,H/2);
+      if (!state._gwCache || state._gwCache.k !== H) {
+        var _gw0 = ctx.createLinearGradient(0,_hz,0,H);
+        _gw0.addColorStop(0,"rgba(255,170,90,0)");
+        _gw0.addColorStop(1,"rgba(255,150,70,0.10)");
+        state._gwCache = { k:H, g:_gw0 };
+      }
+      ctx.fillStyle = state._gwCache.g; ctx.fillRect(0,_hz,W,H/2);
     }
     // Highest-level sky: layered clouds with lit tops and shaded undersides,
     // plus low sun rays. Drawn over the sky, under the walls.
@@ -4410,8 +4421,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.restore();
     }
     // Cover-picture look: gum tree silhouettes + misty hills.
-    ctx.fillStyle = "#2a3049"; // opaque distant hills
-    for (var hl=0; hl<3; hl++){ ctx.beginPath(); ctx.ellipse(W*(0.2+hl*0.3), H/2, W*0.28, H*(0.05+hl*0.015), 0, Math.PI, 0); ctx.fill(); }
+    ctx.fillStyle = "rgba(96,58,64,0.85)"; // dusk-hazed distant hills (was flat navy)
+    for (var hl=0; hl<3; hl++){ ctx.beginPath(); ctx.ellipse(W*(0.2+hl*0.3), H/2, W*0.28, H*(0.032+hl*0.010), 0, Math.PI, 0); ctx.fill(); }
     for (var gt2=0; gt2<7; gt2++){
       var tx = _projX(-0.95 + gt2*0.31), th3 = H*(0.30+((gt2*29)%10)/100), lean = (gt2%3-1)*W*0.012;
       if (tx < -W*0.2 || tx > W*1.2) continue;
@@ -4442,7 +4453,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.strokeStyle="rgba(38,28,20,0.55)"; ctx.lineWidth=2;
         ctx.beginPath(); ctx.moveTo(tx+lean,H/2-th3*0.94);
         ctx.quadraticCurveTo((tx+lean+twx)/2,H/2-th3-H*0.03,twx,H/2-th3-H*(0.045+((tw*13)%30)/1000)); ctx.stroke(); }
-      for (var lf=0; lf<150; lf++){
+      for (var lf=0; lf<52; lf++){ // maps-fix LOD: was 150/tree/frame (lag)
         var lfx = tx+lean+(((lf*73+gt2*131)%211)/211-0.5)*W*0.118;
         var lfy = H/2-th3+H*0.012-(((lf*47+gt2*29)%167)/167)*H*0.108;
         var sunSide = (lfx-(tx+lean))/(W*0.059); // -1 shade side .. +1 sun side
@@ -4450,12 +4461,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.strokeStyle = sunSide>0.35 && lf%3!==0 ? "rgba(196,178,96,0.75)"
           : lf%4===0 ? "rgba(34,52,32,0.85)" : lf%4===1 ? "rgba(70,96,52,0.85)"
           : lf%4===2 ? "rgba(96,122,64,0.8)" : "rgba(52,74,42,0.88)";
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3.4;
         ctx.beginPath(); ctx.moveTo(lfx,lfy);
         ctx.lineTo(lfx+Math.cos(lang)*(sunSide>=0?1:-1)*llen*0.45, lfy+Math.sin(lang)*llen); ctx.stroke();
       }
       // Hanging leaf strands below the canopy edge (classic gum silhouette).
-      for (var hs=0; hs<14; hs++){ var hsx=tx+lean+(((hs*53+gt2*71)%97)/97-0.5)*W*0.105;
+      for (var hs=0; hs<8; hs++){ var hsx=tx+lean+(((hs*53+gt2*71)%97)/97-0.5)*W*0.105;
         var hsy=H/2-th3+H*0.008-(((hs*19)%40)/40)*H*0.03, hlen=H*(0.02+((hs*7)%14)/1000);
         ctx.strokeStyle = hs%3? "rgba(58,82,46,0.8)" : "rgba(140,150,80,0.75)"; ctx.lineWidth=2.2;
         ctx.beginPath(); ctx.moveTo(hsx,hsy);
