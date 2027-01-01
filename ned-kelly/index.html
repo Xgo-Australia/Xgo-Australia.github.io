@@ -29,6 +29,7 @@
 <!-- ned-kelly-granite-boulder-20270101-1437 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
+<!-- ned-kelly-real-buildings-20270101-1938 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -4230,8 +4231,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var perpDist = hit ? Math.max(0.05, dist * Math.cos(rayAngle - state.angle)) : dist;
       state._zbuf[_ci2] = hit ? perpDist : 99;
       if (!hit) { state._zTop[_ci2] = H/2; state._zBot[_ci2] = H/2; continue; }
-      var hitCell = hit ? cellAt(ox + rx*dist, oy + ry*dist) : "#";
+      var hitCell = hit ? cellAt(gx + 0.5, gy + 0.5) : "#"; // DDA cell, not boundary point
       var hitBld = hit ? buildingAt(gx, gy) : null;
+      var _bSign = hitBld ? hitBld.sign : "";
+      var _bKind = (_bSign==="PUB"||_bSign==="BAKERY"||_bSign==="CAFE") ? "brick"
+        : (_bSign==="SHOP"||_bSign==="SURF SHOP"||_bSign==="HOUSE"||_bSign==="BEACH HUT") ? "board"
+        : (_bSign==="LOG CABIN"||_bSign==="BUSH HUT"||_bSign==="HIDEOUT") ? "log" : "iron";
       var wallH = Math.min(H * 1.0, 700 / Math.max(perpDist, 0.2)) * ((hitCell==="B"||hitCell==="W"||hitCell==="D") ? 1.08 : 1); // downsized walls (moelzy 1 Jan: walls towered)
       state._zTop[_ci2] = (H-wallH)/2 - ((hitCell==="B"||hitCell==="W") ? wallH*0.05 : 0);
       state._zBot[_ci2] = (H+wallH)/2;
@@ -4249,6 +4254,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
       if (_detail > 0.25 && (wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,"+(0.18*_detail).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       var plank = (wallX * 6) % 1;
+      var _timberWall = !_inside && _bKind!=="brick" && _bKind!=="board";
+      if (!_timberWall) plank = 0.3;
       if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,0.30)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,0.10)"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
       // Weathered timber detail (31 Dec): per-plank tone, wood grain, knots,
@@ -4258,10 +4265,10 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var _ph=((Math.abs(gx*73+gy*149+_pi*37))%10)/10;
       if (_ph<0.3){ ctx.fillStyle="rgba(255,190,130,0.09)"; ctx.fillRect(x,_wt,rayStep,wallH); }
       else if (_ph>0.75){ ctx.fillStyle="rgba(0,0,0,0.15)"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      var _gr=_detail>0.35 ? (wallX*48+_ph*0.7)%1 : 0.3; // grain fades out far away
+      var _gr=(_detail>0.35 && !(hitBld && !_inside)) ? (wallX*48+_ph*0.7)%1 : 0.3; // grain fades out far away
       if (_gr<0.07){ ctx.fillStyle="rgba(40,24,12,0.32)"; ctx.fillRect(x,_wt,rayStep,wallH); }
       else if (_gr>0.5&&_gr<0.57){ ctx.fillStyle="rgba(255,220,175,0.12)"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      if (_detail>0.35&&plank>0.42&&plank<0.58){
+      if (_timberWall && _detail>0.35&&plank>0.42&&plank<0.58){
         var _ky=_wt+wallH*(0.16+((Math.abs(gx*31+gy*17+_pi*53))%52)/100);
         ctx.fillStyle="rgba(52,32,16,0.55)"; ctx.fillRect(x,_ky,rayStep,Math.max(4,wallH*0.045));
         ctx.fillStyle="rgba(28,16,8,0.7)"; ctx.fillRect(x,_ky+wallH*0.008,rayStep,Math.max(2,wallH*0.012));
@@ -4269,7 +4276,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillRect(x,_wt+wallH*0.30-2,rayStep,3);
         ctx.fillRect(x,_wt+wallH*0.68-2,rayStep,3);
       }
-      if (_detail>0.35&&plank>0.08&&plank<0.20&&_ph>0.4){
+      if (_timberWall && _detail>0.35&&plank>0.08&&plank<0.20&&_ph>0.4){
         ctx.fillStyle="rgba(84,48,24,0.38)"; ctx.fillRect(x,_wt+wallH*0.318,rayStep,wallH*0.07);
         ctx.fillStyle="rgba(84,48,24,0.15)"; ctx.fillRect(x,_wt+wallH*0.388,rayStep,wallH*0.07);
         ctx.fillStyle="rgba(84,48,24,0.07)"; ctx.fillRect(x,_wt+wallH*0.458,rayStep,wallH*0.07);
@@ -4277,11 +4284,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.fillStyle="rgba(255,196,128,0.30)"; ctx.fillRect(x,_wt,rayStep,2);
       ctx.fillStyle="rgba(52,34,18,0.14)"; ctx.fillRect(x,_wt+wallH*0.88,rayStep,wallH*0.12);
       ctx.fillStyle="rgba(40,26,14,0.22)"; ctx.fillRect(x,_wt+wallH*0.94,rayStep,wallH*0.06);
-      ctx.fillStyle = "rgba(30,18,10,0.34)";
-      ctx.fillRect(x, (H-wallH)/2 + wallH*0.30, rayStep, Math.max(2, wallH*0.018));
-      ctx.fillRect(x, (H-wallH)/2 + wallH*0.68, rayStep, Math.max(2, wallH*0.018));
-      ctx.fillStyle = "rgba(255,205,150,0.10)";
-      ctx.fillRect(x, (H-wallH)/2 + wallH*0.30 + Math.max(2, wallH*0.018), rayStep, 2);
+      if (!(hitBld && !_inside)) {
+        ctx.fillStyle = "rgba(30,18,10,0.34)";
+        ctx.fillRect(x, (H-wallH)/2 + wallH*0.30, rayStep, Math.max(2, wallH*0.018));
+        ctx.fillRect(x, (H-wallH)/2 + wallH*0.68, rayStep, Math.max(2, wallH*0.018));
+        ctx.fillStyle = "rgba(255,205,150,0.10)";
+        ctx.fillRect(x, (H-wallH)/2 + wallH*0.30 + Math.max(2, wallH*0.018), rayStep, 2);
+      }
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, (H-wallH)/2, rayStep, Math.min(8, wallH * 0.08));
       // Distance fog: pale overlay grows with distance; dust storm makes it much thicker.
       var fogA = Math.min(state.dustStorm ? 0.85 : 0.55, Math.max(0, (dist - (state.dustStorm ? 1.5 : 4)) / (state.dustStorm ? 6 : 12)));
@@ -4289,17 +4298,78 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // Solid opaque building finish: corrugated-iron roof cap outside,
       // realistic lit windows in W cells (31 Dec detail pass).
       var _wt2 = (H-wallH)/2;
+      // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
+      // "buildings need to look like actual buildings"): each building gets
+      // its own architecture — hip/pitched corrugated roofs with ridge and
+      // eaves, shop parapets, skillion shed roofs, brick chimneys,
+      // verandahs on posts, brick / weatherboard / log / iron facades and
+      // painted fascia bands. Column-based like the walls, detail fades
+      // with distance, deterministic hashes — no flicker, no extra sprites.
+      var _facT = 0.5;
+      if (hitBld) {
+        _facT = side===0 ? (gy + wallX - hitBld.y1) / Math.max(1, hitBld.y2 - hitBld.y1 + 1)
+                         : (gx + wallX - hitBld.x1) / Math.max(1, hitBld.x2 - hitBld.x1 + 1);
+        _facT = Math.max(0, Math.min(1, _facT));
+      }
       if ((hitCell==="B"||hitCell==="W") && !_inside) {
-        // Corrugated iron: ridge/valley stripes, rust patches, sunlit top
-        // edge and a fascia shadow where the roof meets the wall.
         var _corr = (wallX*22) % 1;
-        ctx.fillStyle = shade(_corr < 0.5 ? "#6b5847" : "#46342a", Math.max(0.25, bright));
-        ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05);
-        if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.28)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, wallH*0.05); }
-        var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
-        if (_rust < 3) { ctx.fillStyle = "rgba(122,66,32,0.45)"; ctx.fillRect(x, _wt2 - wallH*0.038, rayStep, wallH*0.032); }
-        ctx.fillStyle = "rgba(255,220,175,0.4)"; ctx.fillRect(x, _wt2 - wallH*0.045, rayStep, 2);
-        ctx.fillStyle = "rgba(15,8,4,0.4)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.016));
+        var _roofBase = _bKind==="brick" ? "#96543a" : _bKind==="log" ? "#7a5a3c" : _bKind==="board" ? "#8a6248" : "#7d766a";
+        var _edge = Math.min(_facT, 1 - _facT);
+        var _prof, _roofH;
+        if (_bSign==="SHOP" || _bSign==="SURF SHOP") {
+          // Shop parapet: flat facade band rising above the roofline with
+          // a cream cornice cap; the roof itself hides behind it.
+          _roofH = wallH*0.11;
+          ctx.fillStyle = shade(base, Math.max(0.25, bright*0.94));
+          ctx.fillRect(x, _wt2 - _roofH, rayStep, _roofH + 2);
+          ctx.fillStyle = shade("#e8dfc8", Math.max(0.3, bright));
+          ctx.fillRect(x, _wt2 - _roofH, rayStep, Math.max(2, wallH*0.022));
+          ctx.fillStyle = "rgba(20,12,6,0.4)";
+          ctx.fillRect(x, _wt2 - _roofH + Math.max(2, wallH*0.022), rayStep, Math.max(1.5, wallH*0.012));
+          if (_detail > 0.3 && _corr > 0.46 && _corr < 0.54) {
+            ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(x, _wt2 - _roofH, rayStep, _roofH);
+          }
+        } else {
+          if (_bKind === "iron") {
+            // Skillion roof: one sloped iron plane, high side seeded per shed.
+            var _slopeDir = (Math.abs((hitBld?hitBld.x1:gx)*13 + (hitBld?hitBld.y1:gy)*7) % 2) ? _facT : 1 - _facT;
+            _prof = 0.35 + 0.65*_slopeDir;
+          } else {
+            // Hip roof: slopes up from both ends to a flat ridge run.
+            _prof = _edge >= 0.24 ? 1 : Math.sin(_edge/0.24 * Math.PI/2);
+          }
+          _roofH = wallH*0.21*_prof;
+          var _roofTop = _wt2 - _roofH;
+          ctx.fillStyle = shade(_corr < 0.5 ? _roofBase : "#54402e", Math.max(0.3, bright*1.08));
+          ctx.fillRect(x, _roofTop, rayStep, _roofH + 2);
+          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.24)"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); }
+          var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
+          if (_rust < 3 && _detail > 0.2) { ctx.fillStyle = "rgba(122,66,32,0.4)"; ctx.fillRect(x, _roofTop + _roofH*0.35, rayStep, Math.max(2, _roofH*0.4)); }
+          // Sunlit ridge cap where the roof reaches full height.
+          if (_prof > 0.97) {
+            ctx.fillStyle = shade("#9a7a58", Math.max(0.3, bright));
+            ctx.fillRect(x, _roofTop, rayStep, Math.max(2, wallH*0.018));
+            ctx.fillStyle = "rgba(255,226,180,0.5)"; ctx.fillRect(x, _roofTop, rayStep, 1.5);
+          } else if (_detail > 0.25) {
+            ctx.fillStyle = "rgba(255,220,175,0.3)"; ctx.fillRect(x, _roofTop, rayStep, 1.5);
+          }
+          // Brick chimney with cream cap and dark pot (house/pub/bakery/
+          // cafe/cabin), rising through the roof near one end.
+          if ((_bKind==="brick" || _bSign==="HOUSE" || _bSign==="LOG CABIN") && _facT > 0.74 && _facT < 0.815) {
+            var _chTop = _wt2 - wallH*0.27;
+            ctx.fillStyle = shade("#8a4a34", Math.max(0.25, bright));
+            ctx.fillRect(x, _chTop, rayStep, _wt2 - _chTop);
+            if (_detail > 0.3 && ((wallX*10) % 1) < 0.4) {
+              ctx.fillStyle = "rgba(40,20,12,0.35)"; ctx.fillRect(x, _chTop, rayStep, _wt2 - _chTop);
+            }
+            ctx.fillStyle = shade("#e2d6bc", Math.max(0.3, bright));
+            ctx.fillRect(x, _chTop, rayStep, Math.max(2, wallH*0.02));
+            ctx.fillStyle = shade("#4a3428", Math.max(0.25, bright));
+            ctx.fillRect(x, _chTop - wallH*0.035, rayStep, wallH*0.035);
+          }
+        }
+        // Eave shadow where roof meets wall.
+        ctx.fillStyle = "rgba(15,8,4,0.42)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.02));
         // Gutter, downpipe + footing (1 Jan scale pass): half-round eave
         // gutter under the roof cap, a downpipe with strap brackets at
         // each cell seam, rust weep below it, concrete footing strip.
@@ -4328,7 +4398,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // screw heads in rows, rust streaks bleeding down from the screws,
       // faded paint patches and red-dust grime caked at the base.
       // Deterministic hashes per sheet, so nothing flickers frame to frame.
-      if ((hitCell==="B"||hitCell==="W") && !_inside) {
+      if ((hitCell==="B"||hitCell==="W") && !_inside && _bKind==="iron") {
         var _sheet = Math.floor(wallX*4), _sf = (wallX*4) % 1;
         var _sh = Math.abs(gx*67+gy*131+_sheet*47) % 10;
         if (_sh < 3) { ctx.fillStyle = "rgba(255,186,124,0.10)"; ctx.fillRect(x,_wt2,rayStep,wallH); }
@@ -4378,6 +4448,122 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         }
         ctx.fillStyle = "rgba(150,84,44,0.16)"; ctx.fillRect(x,_wt2+wallH*0.86,rayStep,wallH*0.14);
         if (_cp > 0.90) { ctx.fillStyle = "rgba(70,38,20,0.28)"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
+      }
+      if ((hitCell==="B"||hitCell==="W") && !_inside && _bKind!=="iron") {
+        // Facade material: real brick courses, weatherboards or log rows.
+        var _rows = 5;
+        ctx.fillStyle = _bKind==="log" ? "rgba(24,14,8,0.5)" : "rgba(30,18,10,0.34)";
+        for (var _br2=1; _br2<_rows; _br2++)
+          ctx.fillRect(x, _wt2 + wallH*_br2/_rows, rayStep, Math.max(1.5, wallH*0.008));
+        if (_bKind==="brick" && _detail > 0.35) {
+          // Stretcher-bond vertical joints, offset every second course.
+          var _joint = (wallX*6 + (Math.floor(_facT*40)%2)*0.5) % 1;
+          if (_joint < 0.07) { ctx.fillStyle = "rgba(226,208,182,0.28)"; ctx.fillRect(x, _wt2 + wallH*0.04, rayStep, wallH*0.9); }
+          if (_joint > 0.46 && _joint < 0.53) { ctx.fillStyle = "rgba(60,28,18,0.3)"; ctx.fillRect(x, _wt2 + wallH*0.04, rayStep, wallH*0.9); }
+        } else if (_detail > 0.6) {
+          // Weatherboard/log highlight lip under each board edge.
+          ctx.fillStyle = "rgba(255,220,175,0.10)";
+          for (var _br3=1; _br3<_rows; _br3++)
+            ctx.fillRect(x, _wt2 + wallH*_br3/_rows + Math.max(1.5, wallH*0.008), rayStep, 1.5);
+        }
+        // Painted fascia sign band under the eaves on commercial buildings
+        // (the hanging timber sign carries the name).
+        if (_bKind==="brick" || _bSign==="SHOP" || _bSign==="SURF SHOP") {
+          ctx.fillStyle = shade("#efe4c8", Math.max(0.3, bright));
+          ctx.fillRect(x, _wt2 + wallH*0.035, rayStep, wallH*0.075);
+          ctx.fillStyle = "rgba(74,44,24,0.85)";
+          ctx.fillRect(x, _wt2 + wallH*0.035, rayStep, Math.max(1.5, wallH*0.01));
+          ctx.fillRect(x, _wt2 + wallH*0.10, rayStep, Math.max(1.5, wallH*0.01));
+        }
+        // Verandah: corrugated awning on timber posts at every cell seam,
+        // with a shadowed underside — classic Aussie country building.
+        var _verY = _wt2 + wallH*0.145, _verH = wallH*0.05;
+        var _stripeAwning = (_bSign==="SHOP"||_bSign==="SURF SHOP"||_bSign==="BAKERY"||_bSign==="CAFE");
+        ctx.fillStyle = _stripeAwning
+          ? shade((Math.floor(wallX*6)%2) ? "#e8dfc8" : "#a83a32", Math.max(0.3, bright))
+          : shade(_corr < 0.5 ? "#9a8f7c" : "#6e6558", Math.max(0.3, bright));
+        ctx.fillRect(x, _verY, rayStep, _verH);
+        if (_corr > 0.44 && _corr < 0.56) { ctx.fillStyle = "rgba(255,222,182,0.22)"; ctx.fillRect(x, _verY, rayStep, _verH); }
+        ctx.fillStyle = shade("#4c3822", Math.max(0.25, bright));
+        ctx.fillRect(x, _verY + _verH, rayStep, Math.max(2, wallH*0.018)); // fascia beam
+        ctx.fillStyle = "rgba(12,8,5,0.30)";
+        ctx.fillRect(x, _verY + _verH + wallH*0.018, rayStep, wallH*0.045); // underside shade
+        if (wallX < 0.045) {
+          // Post with capital block, sunlit edge and footing.
+          ctx.fillStyle = shade(_bKind==="log" ? "#5d4630" : "#e0d4b8", Math.max(0.3, bright));
+          ctx.fillRect(x, _verY + _verH, rayStep, wallH*0.745);
+          ctx.fillStyle = "rgba(255,220,170,0.35)";
+          ctx.fillRect(x, _verY + _verH, Math.max(1, rayStep*0.4), wallH*0.745);
+          ctx.fillStyle = shade("#6e5638", Math.max(0.25, bright));
+          ctx.fillRect(x, _verY + _verH + wallH*0.02, rayStep, wallH*0.045); // capital
+          ctx.fillRect(x, _wt2 + wallH*0.90, rayStep, wallH*0.04); // post base
+        } else if (wallX < 0.11 && _detail > 0.3) {
+          ctx.fillStyle = "rgba(40,26,14,0.4)"; // bracket shadow beside post
+          ctx.fillRect(x, _verY + _verH + wallH*0.018, rayStep, wallH*0.07);
+        }
+        // Corner boards where the facade turns.
+        if (_facT < 0.016 || _facT > 0.984) {
+          ctx.fillStyle = shade("#e6dcc4", Math.max(0.3, bright*0.9));
+          ctx.fillRect(x, _wt2, rayStep, wallH*0.94);
+        }
+      }
+      // Real windows on blank wall cells (side walls had none) and a
+      // roller door on the garage/sheds — facades read as actual buildings
+      // from every side. Deterministic per cell, exterior only.
+      if (hitCell==="B" && !_inside && hitBld) {
+        if (_bSign==="GARAGE" || _bSign==="SHED" || _bSign==="TRACK SHED") {
+          if (wallX > 0.14 && wallX < 0.86) {
+            ctx.fillStyle = shade("#8d9299", Math.max(0.3, bright));
+            ctx.fillRect(x, _wt2 + wallH*0.30, rayStep, wallH*0.64);
+            ctx.fillStyle = "rgba(30,34,40,0.55)";
+            for (var _sl=1; _sl<6; _sl++)
+              ctx.fillRect(x, _wt2 + wallH*(0.30+_sl*0.107), rayStep, Math.max(1.5, wallH*0.01));
+            if (wallX > 0.46 && wallX < 0.54) {
+              ctx.fillStyle = "rgba(20,22,28,0.8)";
+              ctx.fillRect(x, _wt2 + wallH*0.78, rayStep, wallH*0.035); // handle
+            }
+            ctx.fillStyle = "rgba(255,230,200,0.3)";
+            ctx.fillRect(x, _wt2 + wallH*0.30, rayStep, 2);
+          }
+        } else if (((gx + gy) % 2) === 0 && wallX > 0.22 && wallX < 0.78) {
+          var _lit2 = (Math.abs(gx*41+gy*97) % 10) < 7;
+          var _wy2 = _wt2 + wallH*0.26, _wh3 = wallH*0.30;
+          ctx.fillStyle = shade("#ece4d0", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy2, rayStep, _wh3);
+          if (wallX > 0.28 && wallX < 0.72) {
+            if (_lit2) {
+              ctx.fillStyle = "#ffd76a"; ctx.fillRect(x, _wy2 + wallH*0.03, rayStep, _wh3 - wallH*0.06);
+              if (wallX < 0.37 || wallX > 0.63) {
+                ctx.fillStyle = "rgba(96,42,36,0.9)";
+                ctx.fillRect(x, _wy2 + wallH*0.03, rayStep, _wh3 - wallH*0.06);
+              }
+              ctx.fillStyle = "rgba(255,250,220,0.4)";
+              ctx.fillRect(x, _wy2 + wallH*0.05, rayStep, _wh3*0.4);
+            } else {
+              ctx.fillStyle = "#24333f"; ctx.fillRect(x, _wy2 + wallH*0.03, rayStep, _wh3 - wallH*0.06);
+              if (wallX > 0.36 && wallX < 0.48) {
+                ctx.fillStyle = "rgba(190,215,235,0.35)";
+                ctx.fillRect(x, _wy2 + wallH*0.03, rayStep, _wh3*0.62);
+              }
+            }
+            if (wallX > 0.485 && wallX < 0.515) {
+              ctx.fillStyle = "rgba(52,38,24,0.9)"; ctx.fillRect(x, _wy2, rayStep, _wh3);
+            }
+            ctx.fillStyle = "rgba(52,38,24,0.85)";
+            ctx.fillRect(x, _wy2 + _wh3*0.48, rayStep, Math.max(2, wallH*0.014));
+          }
+          ctx.fillStyle = shade("#f2ecdc", Math.max(0.3, bright));
+          ctx.fillRect(x, _wy2 + _wh3, rayStep, Math.max(2, wallH*0.014)); // sill
+          ctx.fillStyle = "rgba(20,12,6,0.4)";
+          ctx.fillRect(x, _wy2 + _wh3 + wallH*0.014, rayStep, Math.max(2, wallH*0.018));
+        }
+      }
+      // Contact shadow on the ground along every building base.
+      if ((hitCell==="B"||hitCell==="W"||hitCell==="D") && !_inside) {
+        ctx.fillStyle = "rgba(20,10,5,0.34)";
+        ctx.fillRect(x, _wt2 + wallH, rayStep, Math.max(2, wallH*0.035));
+        ctx.fillStyle = "rgba(20,10,5,0.16)";
+        ctx.fillRect(x, _wt2 + wallH*1.035, rayStep, Math.max(2, wallH*0.04));
       }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
