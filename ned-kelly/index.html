@@ -4343,16 +4343,124 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       } else if (t.kind === "building") {
         drawBuilding(ctx, sx, size, t, fogB, H);
       } else if (t.kind === "pickup-health" || t.kind === "pickup-ammo" || t.kind === "pickup-gun") {
-        var pulse2 = 1 + 0.15 * Math.sin(Date.now()/250);
-        var pkCol = t.kind === "pickup-health" ? "#00e5a0" : t.kind === "pickup-gun" ? "#b388ff" : "#ffcd00";
-        var pkTxt = t.kind === "pickup-health" ? "+" : t.kind === "pickup-gun" ? "G" : "A";
-        // Boxes, not dots: a white box with a coloured lid and a big letter.
-        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(sx, H/2 + size*0.5, size*0.45, size*0.1, 0, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(sx - size*0.4*pulse2, H/2 - size*0.4*pulse2, size*0.8*pulse2, size*0.8*pulse2);
-        ctx.fillStyle = pkCol; ctx.fillRect(sx - size*0.4*pulse2, H/2 - size*0.4*pulse2, size*0.8*pulse2, size*0.22*pulse2);
-        ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.fillRect(sx - size*0.4*pulse2, H/2 + size*0.28*pulse2, size*0.8*pulse2, size*0.12*pulse2);
-        ctx.fillStyle = "#111"; ctx.font = "bold " + Math.max(16, size*0.45) + "px Arial"; ctx.textAlign = "center";
-        ctx.fillText(pkTxt, sx, H/2 + size*0.25);
+        // Realistic pickup tins/crate (ned-kelly-pickup-tins-20270101-1522):
+        // first-aid tin / olive ammo tin / timber gun crate sitting on the
+        // ground with a soft pickup glow ring, instead of a flat white box.
+        var pkSeed = Math.abs(Math.sin((t.x||3)*127.1 + (t.y||7)*311.7) * 43758.5453) % 1;
+        var pkRnd = function(n){ var v = Math.sin(pkSeed*999 + n*57.31) * 24634.63; return v - Math.floor(v); };
+        var pkW = Math.min(size*1.02, 118), pkH = pkW*0.60;
+        var pkGround = H/2 + size*0.5, pkX = sx - pkW/2, pkY = pkGround - pkH;
+        var pkDx = pkW*0.15, pkDy = -pkH*0.24;
+        var pkPulse = 0.5 + 0.5*Math.sin(Date.now()/420);
+        // long soft dusk shadow + gentle glow ring so it reads as a pickup
+        ctx.fillStyle = "rgba(40,18,6,0.38)"; ctx.beginPath();
+        ctx.ellipse(sx+pkW*0.28, pkGround+pkH*0.05, pkW*0.78, Math.max(2,pkH*0.13), 0, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,205,90," + (0.20+0.22*pkPulse).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(1.5, pkW*0.03); ctx.beginPath();
+        ctx.ellipse(sx, pkGround+pkH*0.04, pkW*(0.62+0.05*pkPulse), Math.max(2,pkH*0.16), 0, 0, Math.PI*2); ctx.stroke();
+        var pkBase = t.kind === "pickup-health" ? "#e8e2d4" : t.kind === "pickup-ammo" ? "#5a6136" : "#8a6238";
+        var pkDark = t.kind === "pickup-health" ? "#b8b0a0" : t.kind === "pickup-ammo" ? "#3c4224" : "#5d3f20";
+        var pkLite = t.kind === "pickup-health" ? "#f7f2e6" : t.kind === "pickup-ammo" ? "#78804c" : "#a97c46";
+        // side + top faces (3D box)
+        ctx.fillStyle = shade(pkDark, fogB); ctx.beginPath();
+        ctx.moveTo(pkX+pkW,pkY); ctx.lineTo(pkX+pkW+pkDx,pkY+pkDy);
+        ctx.lineTo(pkX+pkW+pkDx,pkGround+pkDy); ctx.lineTo(pkX+pkW,pkGround); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = shade(pkLite, fogB); ctx.beginPath();
+        ctx.moveTo(pkX,pkY); ctx.lineTo(pkX+pkDx,pkY+pkDy);
+        ctx.lineTo(pkX+pkW+pkDx,pkY+pkDy); ctx.lineTo(pkX+pkW,pkY); ctx.closePath(); ctx.fill();
+        // front face with vertical light falloff
+        var pkGrad = ctx.createLinearGradient(pkX,pkY,pkX,pkGround);
+        pkGrad.addColorStop(0, shade(pkLite,fogB)); pkGrad.addColorStop(0.55, shade(pkBase,fogB)); pkGrad.addColorStop(1, shade(pkDark,fogB));
+        ctx.fillStyle = pkGrad; ctx.fillRect(pkX,pkY,pkW,pkH);
+        // lid seam + rolled edge highlight
+        ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(pkX,pkY+pkH*0.20,pkW,Math.max(1,pkH*0.035));
+        ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(pkX,pkY,pkW,Math.max(1,pkH*0.03));
+        ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(pkX,pkGround-Math.max(1,pkH*0.05),pkW,Math.max(1,pkH*0.05));
+        if (t.kind === "pickup-gun") {
+          // timber planks, grain, knots, corner battens with nails
+          for (var pkPl=0; pkPl<3; pkPl++) {
+            var pkPy = pkY + pkPl*pkH/3;
+            ctx.strokeStyle = "rgba(46,28,12,0.55)"; ctx.lineWidth = Math.max(1,pkW*0.016);
+            ctx.beginPath(); ctx.moveTo(pkX,pkPy); ctx.lineTo(pkX+pkW,pkPy); ctx.stroke();
+            ctx.strokeStyle = "rgba(70,44,18,0.4)"; ctx.lineWidth = Math.max(0.7,pkW*0.01);
+            for (var pkGl=0; pkGl<3; pkGl++) { ctx.beginPath();
+              var pkGy = pkPy + pkH*(0.10+pkGl*0.09) + pkRnd(pkPl*7+pkGl)*pkH*0.03;
+              ctx.moveTo(pkX+pkW*0.05,pkGy);
+              ctx.bezierCurveTo(pkX+pkW*0.35,pkGy-pkH*0.02,pkX+pkW*0.65,pkGy+pkH*0.02,pkX+pkW*0.95,pkGy);
+              ctx.stroke(); }
+            var pkKx = pkX + pkW*(0.18+0.64*pkRnd(pkPl*3+1)), pkKy = pkPy + pkH*0.17;
+            ctx.strokeStyle = "rgba(52,32,14,0.65)"; ctx.lineWidth = Math.max(0.8,pkW*0.012);
+            ctx.beginPath(); ctx.ellipse(pkKx,pkKy,pkW*0.035,pkH*0.045,0,0,Math.PI*2); ctx.stroke();
+            ctx.fillStyle = "rgba(40,24,10,0.7)"; ctx.beginPath();
+            ctx.arc(pkKx,pkKy,Math.max(0.8,pkW*0.012),0,Math.PI*2); ctx.fill();
+          }
+          ctx.fillStyle = shade("#6e4c26",fogB);
+          ctx.fillRect(pkX,pkY,pkW*0.09,pkH); ctx.fillRect(pkX+pkW*0.91,pkY,pkW*0.09,pkH);
+          ctx.fillStyle = "#2e2a26";
+          [0.045,0.955].forEach(function(pkFx){ [0.14,0.5,0.86].forEach(function(pkFy){
+            ctx.beginPath(); ctx.arc(pkX+pkW*pkFx,pkY+pkH*pkFy,Math.max(1,pkW*0.016),0,Math.PI*2); ctx.fill(); }); });
+          // stencilled revolver silhouette
+          ctx.fillStyle = "rgba(30,20,10,0.82)";
+          var pkRx = sx-pkW*0.20, pkRy = pkY+pkH*0.46;
+          ctx.fillRect(pkRx,pkRy,pkW*0.34,Math.max(2,pkH*0.07));
+          ctx.beginPath(); ctx.arc(pkRx+pkW*0.06,pkRy+pkH*0.10,pkW*0.055,0,Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(pkRx-pkW*0.02,pkRy+pkH*0.05);
+          ctx.quadraticCurveTo(pkRx-pkW*0.09,pkRy+pkH*0.24,pkRx-pkW*0.03,pkRy+pkH*0.34);
+          ctx.lineTo(pkRx+pkW*0.05,pkRy+pkH*0.30); ctx.lineTo(pkRx+pkW*0.07,pkRy+pkH*0.08);
+          ctx.closePath(); ctx.fill();
+          if (pkW >= 52) { ctx.fillStyle = "rgba(40,26,12,0.85)";
+            ctx.font = "bold " + Math.max(7,pkW*0.11) + "px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+            ctx.fillText("REVOLVER", sx, pkY+pkH*0.33); }
+        } else {
+          // steel tin: lid ribs, hinges, latch, carry handle
+          ctx.strokeStyle = "rgba(0,0,0,0.30)"; ctx.lineWidth = Math.max(1,pkW*0.018);
+          [0.30,0.70].forEach(function(pkFx){ ctx.beginPath();
+            ctx.moveTo(pkX+pkW*pkFx,pkY+pkH*0.02); ctx.lineTo(pkX+pkW*pkFx,pkY+pkH*0.20); ctx.stroke(); });
+          ctx.fillStyle = shade("#4a4d52",fogB);
+          [0.22,0.72].forEach(function(pkFx){ ctx.fillRect(pkX+pkW*pkFx,pkY+pkH*0.16,pkW*0.07,pkH*0.10); });
+          ctx.fillStyle = shade("#6b6f76",fogB);
+          ctx.fillRect(sx-pkW*0.055,pkY+pkH*0.15,pkW*0.11,pkH*0.20);
+          ctx.fillStyle = shade("#33363c",fogB);
+          ctx.fillRect(sx-pkW*0.03,pkY+pkH*0.24,pkW*0.06,pkH*0.07);
+          ctx.strokeStyle = shade("#3f4249",fogB); ctx.lineWidth = Math.max(1.6,pkW*0.035); ctx.lineCap="round";
+          ctx.beginPath(); ctx.moveTo(sx-pkW*0.20,pkY+pkDy*0.4);
+          ctx.quadraticCurveTo(sx,pkY-pkH*0.30,sx+pkW*0.20,pkY+pkDy*0.4); ctx.stroke();
+          // scuffs + rust specks along the base
+          for (var pkSc=0; pkSc<14; pkSc++) {
+            ctx.fillStyle = pkSc%3 ? "rgba(90,50,20,0.45)" : "rgba(255,255,255,0.30)";
+            ctx.beginPath(); ctx.ellipse(pkX+pkW*pkRnd(pkSc+40), pkGround-pkH*(0.03+0.10*pkRnd(pkSc+60)),
+              Math.max(0.7,pkW*0.014), Math.max(0.5,pkH*0.012), 0, 0, Math.PI*2); ctx.fill(); }
+          if (t.kind === "pickup-health") {
+            ctx.fillStyle = shade("#b3312a",fogB); ctx.fillRect(pkX,pkY,pkW,pkH*0.13);
+            ctx.strokeStyle = shade("#b3312a",fogB); ctx.lineWidth = Math.max(1.4,pkW*0.028);
+            ctx.beginPath(); ctx.arc(sx,pkY+pkH*0.60,pkW*0.17,0,Math.PI*2); ctx.stroke();
+            ctx.fillStyle = shade("#c23a30",fogB);
+            ctx.fillRect(sx-pkW*0.045,pkY+pkH*0.60-pkW*0.12,pkW*0.09,pkW*0.24);
+            ctx.fillRect(sx-pkW*0.12,pkY+pkH*0.60-pkW*0.045,pkW*0.24,pkW*0.09);
+            if (pkW >= 52) { ctx.fillStyle = "rgba(90,40,30,0.9)";
+              ctx.font = "bold " + Math.max(7,pkW*0.10) + "px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+              ctx.fillText("FIRST AID", sx, pkY+pkH*0.90); }
+          } else {
+            // brass cartridges in a row + stencil
+            for (var pkCt=0; pkCt<5; pkCt++) {
+              var pkCx = sx + (pkCt-2)*pkW*0.13, pkCy = pkY+pkH*0.52;
+              ctx.fillStyle = shade("#c9973f",fogB);
+              ctx.fillRect(pkCx-pkW*0.028,pkCy,pkW*0.056,pkH*0.24);
+              ctx.fillStyle = shade("#8a5a24",fogB);
+              ctx.fillRect(pkCx-pkW*0.034,pkCy+pkH*0.24,pkW*0.068,Math.max(1,pkH*0.035));
+              ctx.fillStyle = shade("#d9b26a",fogB); ctx.beginPath();
+              ctx.moveTo(pkCx-pkW*0.028,pkCy); ctx.quadraticCurveTo(pkCx,pkCy-pkH*0.16,pkCx+pkW*0.028,pkCy);
+              ctx.closePath(); ctx.fill(); }
+            if (pkW >= 52) { ctx.fillStyle = "rgba(238,230,190,0.92)";
+              ctx.font = "bold " + Math.max(7,pkW*0.12) + "px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+              ctx.fillText("AMMO", sx, pkY+pkH*0.90); }
+          }
+        }
+        // red dust kicked up at the base
+        ctx.fillStyle = "rgba(160,84,44,0.35)";
+        for (var pkDu=0; pkDu<8; pkDu++) { ctx.beginPath();
+          ctx.ellipse(pkX+pkW*pkRnd(pkDu+80), pkGround+pkH*0.02*pkRnd(pkDu+90),
+            Math.max(1,pkW*0.03), Math.max(0.6,pkH*0.02), 0, 0, Math.PI*2); ctx.fill(); }
       } else if (t.kind === "robot") {
         drawHumanNPC(ctx, sx, size, t, fogB, H, true);
       } else if (t.kind === "bonus") {
