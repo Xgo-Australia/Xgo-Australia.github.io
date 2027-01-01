@@ -33,6 +33,7 @@
 <!-- ned-kelly-priority-fix-20270101-2007: lag/flicker/NPC-in-walls/tutorial/movement -->
 <!-- ned-kelly-map-chooser-20270101-2016: Start Play asks which map, picture cards -->
 <!-- ned-kelly-country-centre-20270101-2030: tiny outback country town centre plaza, centre opened up -->
+<!-- ned-kelly-car-scale-perf-20270101-2038: cars realistic smaller dusty, cached sprites, deeper phone perf -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -2005,12 +2006,12 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var wp = state.traffic.length % TRAFFIC_ROUTE.length;
     var start = TRAFFIC_ROUTE[wp];
     // v1.8.6 — traffic cars have real types: ute / sedan / truck / police, with plates.
-    var CTYPES = [
-      { carType:"ute",    colour:"#e53935" },
-      { carType:"sedan",  colour:"#29b6f6" },
-      { carType:"truck",  colour:"#eceff1" },
-      { carType:"police", colour:"#f5f5f5" },
-      { carType:"sedan",  colour:"#7b1fa2" }
+    var CTYPES = [ // dusty outback colours (moelzy 20:38: no bright purple cartoon car)
+      { carType:"ute",    colour:"#a83a32" },
+      { carType:"sedan",  colour:"#5f7484" },
+      { carType:"truck",  colour:"#cfd2cd" },
+      { carType:"police", colour:"#e8e9e4" },
+      { carType:"sedan",  colour:"#8a7a5c" }
     ];
     var ct = CTYPES[state.traffic.length % CTYPES.length];
     var v = { x:start.x, y:start.y, r:0.38, speed:0.15, dir:0,
@@ -2188,7 +2189,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (q === "2k") { target = [2560, 1440]; step = 3; }
     else if (q === "high") { target = [1920, 1080]; step = 2; }
     else if (q === "low") { target = [640, 360]; step = 4; }
-    else if (_phone) { target = [800, 450]; step = 4; } // priority fix: still lagging at 960/3, cut again
+    else if (_phone) { target = [640, 360]; step = 5; } // car-perf fix: still lagging at 800/4 on Galaxy, cut again (36% fewer pixels+columns)
     else { target = [1280, 720]; step = 2; }
     state._perfTier = _phone && q === "auto" ? 1 : 0; // index into dyn tiers in draw()
     state._perfGood = 0;
@@ -3443,7 +3444,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // tray + roll bar on utes, bull bar, grille, detailed headlights,
   // mirrors, door seams/handles, side steps, mud flaps, treaded wheels
   // with alloy spokes, red-dust film and contact shadow. No flat cartoon box.
-  function drawCar(ctx, sx, size, car, fogB, H){
+  function drawCarRaw(ctx, sx, size, car, fogB, H){
     var type = car.carType || "sedan";
     var base = car.colour || "#29b6f6";
     var bodyC = shade(base, fogB), darkC = shade(base, fogB*0.5), lightC = shade(base, Math.min(1.25, fogB*1.18));
@@ -3451,13 +3452,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
       ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
     function wheel(wx){
-      var wy = cy + u*0.44, wr = u*0.27;
+      var wy = cy + u*0.46, wr = u*0.21; // realistic wheel proportion, not cartoon
       ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(wx, wy+wr*0.92, wr*1.05, wr*0.22, 0, 0, Math.PI*2); ctx.fill();
       var tyre = ctx.createRadialGradient(wx-wr*0.3, wy-wr*0.35, wr*0.2, wx, wy, wr);
       tyre.addColorStop(0,"#3a3a40"); tyre.addColorStop(0.7,"#17171b"); tyre.addColorStop(1,"#08080a");
       ctx.fillStyle = tyre; ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = "rgba(210,190,170,0.35)"; ctx.lineWidth = Math.max(1.5,u*0.025);
-      for (var tr=0; tr<18; tr++){ var ta=tr*Math.PI/9;
+      for (var tr=0; tr<12; tr++){ var ta=tr*Math.PI/6;
         ctx.beginPath(); ctx.moveTo(wx+Math.cos(ta)*wr*0.82, wy+Math.sin(ta)*wr*0.82);
         ctx.lineTo(wx+Math.cos(ta+0.16)*wr*0.98, wy+Math.sin(ta+0.16)*wr*0.98); ctx.stroke(); }
       var alloy = ctx.createRadialGradient(wx-wr*0.2, wy-wr*0.25, 2, wx, wy, wr*0.58);
@@ -3510,7 +3511,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var dust = ctx.createLinearGradient(0, cy+u*0.12, 0, cy+u*0.46);
     dust.addColorStop(0,"rgba(185,120,70,0)"); dust.addColorStop(1,"rgba(185,120,70,0.5)");
     ctx.fillStyle = dust; ctx.fillRect(sx-u*1.02, cy+u*0.12, u*2.1, u*0.34);
-    for (var ds=0; ds<70; ds++){ ctx.fillStyle = ds%3?"rgba(120,75,40,0.35)":"rgba(230,190,150,0.25)";
+    for (var ds=0; ds<20; ds++){ ctx.fillStyle = ds%3?"rgba(120,75,40,0.35)":"rgba(230,190,150,0.25)";
       ctx.fillRect(sx-u*0.98+((ds*61)%Math.max(10,u*1.95)), cy+u*0.14+((ds*37)%Math.max(6,u*0.28)), Math.max(1.5,u*0.03), Math.max(1,u*0.018)); }
     // glasshouse: tinted reflective windows, pillars, interior hint
     function glass(x,y,w,h,slant){
@@ -3565,7 +3566,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.arc(sx-u*0.86, cy+u*0.02, u*0.07, 0, Math.PI*2); ctx.stroke();
     // wheel arches (dark wells) then wheels
     ctx.fillStyle = "#0c0d10";
-    [sx-u*0.62, sx+u*0.62].forEach(function(ax){ ctx.beginPath(); ctx.arc(ax, cy+u*0.44, u*0.33, Math.PI, 0); ctx.lineTo(ax+u*0.33, cy+u*0.46); ctx.lineTo(ax-u*0.33, cy+u*0.46); ctx.closePath(); ctx.fill(); });
+    [sx-u*0.62, sx+u*0.62].forEach(function(ax){ ctx.beginPath(); ctx.arc(ax, cy+u*0.46, u*0.26, Math.PI, 0); ctx.lineTo(ax+u*0.26, cy+u*0.48); ctx.lineTo(ax-u*0.26, cy+u*0.48); ctx.closePath(); ctx.fill(); });
     wheel(sx-u*0.62); wheel(sx+u*0.62);
     // mud flaps
     ctx.fillStyle = "#191b1f"; ctx.fillRect(sx-u*0.98, cy+u*0.42, u*0.1, u*0.24); ctx.fillRect(sx+u*0.9, cy+u*0.42, u*0.1, u*0.24);
@@ -3588,9 +3589,34 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     // bumpers + plate
     ctx.fillStyle = "#23262d"; rr(sx+u*0.92, cy+u*0.3, u*0.2, u*0.13, u*0.04); ctx.fill();
     rr(sx-u*1.08, cy+u*0.3, u*0.16, u*0.13, u*0.04); ctx.fill();
-    ctx.fillStyle = "#f2f3f0"; rr(sx+u*0.58, cy+u*0.3, u*0.34, u*0.13, u*0.02); ctx.fill();
+    ctx.fillStyle = "#f2f3f0"; rr(sx+u*0.64, cy+u*0.32, u*0.24, u*0.1, u*0.02); ctx.fill();
     ctx.strokeStyle = "#8a9099"; ctx.lineWidth = Math.max(1,u*0.015); ctx.stroke();
-    if (u > 60 && car.plate) { ctx.fillStyle = "#141a24"; ctx.font = "bold " + Math.max(9,u*0.09) + "px Arial"; ctx.textAlign="center"; ctx.fillText(car.plate, sx+u*0.75, cy+u*0.4); }
+    if (u > 55 && car.plate) { ctx.fillStyle = "#141a24"; ctx.font = "bold " + Math.max(7,u*0.07) + "px Arial"; ctx.textAlign="center"; ctx.fillText(car.plate, sx+u*0.76, cy+u*0.395); }
+  }
+
+  // Cached car sprites (perf, moelzy 20:38 still lagging): drawCarRaw is
+  // ~200 canvas ops; render each car once to an offscreen canvas keyed by
+  // type/colour/plate/fog bucket/size bucket (police blink phase included)
+  // and blit it. Same art, a fraction of the per-frame work.
+  var _carCache = {};
+  function drawCar(ctx, sx, size, car, fogB, H){
+    try {
+      var u = Math.max(10, Math.round(size/6)*6);
+      var blink = car.carType==="police" ? ((Date.now()%1000)<500?1:0) : 0;
+      var key = (car.carType||"sedan")+"|"+(car.colour||"")+"|"+(car.plate||"")+"|"+Math.round(fogB*4)+"|"+u+"|"+blink;
+      var spr = _carCache[key];
+      if (!spr) {
+        if (Object.keys(_carCache).length > 60) _carCache = {};
+        spr = document.createElement("canvas");
+        spr.width = Math.ceil(u*2.6); spr.height = Math.ceil(u*1.95);
+        var sctx = spr.getContext("2d");
+        if (!sctx) throw new Error("no ctx");
+        drawCarRaw(sctx, u*1.3, u, car, fogB, u*1.95);
+        _carCache[key] = spr;
+      }
+      var scale = size/u;
+      ctx.drawImage(spr, sx-u*1.3*scale, H/2-u*0.975*scale, spr.width*scale, spr.height*scale);
+    } catch (e) { drawCarRaw(ctx, sx, size, car, fogB, H); }
   }
 
   // Outback Ranger police NPCs (31 Dec, moelzy): human-realistic proportions —
@@ -3872,7 +3898,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         // Auto steps internal resolution + column width down together
         // (display size unchanged); 3 smooth seconds step back up, never
         // above the start tier. Changes are seconds apart, so no flicker.
-        var _tiers = [[1280,720,2],[800,450,4],[640,360,4],[512,288,5]];
+        var _tiers = [[1280,720,2],[640,360,5],[512,288,6],[448,252,6]]; // lower adaptive floor, 480-frame dwell below unchanged
         var _tier = state._perfTier == null ? (state._perfPhone ? 1 : 0) : state._perfTier;
         var _startTier = state._perfPhone ? 1 : 0;
         if (state.fps < 30 && _tier < 3 && nowF - (state._dynAt || 0) > 1500) {
@@ -4795,9 +4821,10 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       else if (t.kind==="rock") size = Math.min(size, 170);
       else if (t.kind==="tree"||t.kind==="palm") size = Math.min(size, 330);
       else if (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") size = Math.min(100, Math.max(11, 172/Math.max(dist,0.9))); // realistic human scale (1 Jan 2027, moelzy: Rangers towered)
-      else if (t.kind==="traffic") size = Math.min(158, Math.max(13, 238/Math.max(dist,0.9))); // realistic car/ute scale (moelzy 1 Jan: cars too big)
+      else if (t.kind==="traffic") size = Math.min(92, Math.max(10, 148/Math.max(dist,0.9))); // car scale v2 (moelzy 20:38: giant purple car filled screen) — width 2.24u max ~206px vs human cap 100
       else if (t.kind==="sign"||t.kind==="doorframe"||t.kind==="building") size = Math.min(300, Math.max(16, 330/Math.max(dist,0.9))); // sit on downsized walls
       else size = Math.min(size, 300);
+      size *= Math.min(1, H/450); // perf tiers shrink canvas: scale sprites too, else cars/NPCs grow relative to screen
       var fogB = Math.max(0.25, 1 - dist / 12);
       // Proper depth occlusion (31 Dec, moelzy): clip EVERY sprite column by
       // column against the wall z-buffer — nothing behind a solid opaque
@@ -6845,7 +6872,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         // Gum-leaf texture on the sprite canopy too (31 Dec): hanging leaf
         // strokes, sunlit gold-green on the sun side, dark twigs in the gaps.
         ctx.lineCap="round";
-        for (var lf2=0; lf2<110; lf2++){
+        for (var lf2=0; lf2<(size>110?110:size>60?44:16); lf2++){ // perf LOD: leaf strokes scale with on-screen size
           var la=((lf2*137+seed*11)%360)*Math.PI/180, lr=((lf2*61+seed)%80)/80;
           var lx2=sx+Math.cos(la)*size*0.78*lr, ly2=H/2-th*0.52+Math.sin(la)*size*0.38*lr;
           var ll2=size*(0.045+((lf2*7)%5)*0.012);
@@ -6915,7 +6942,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.beginPath(); ctx.arc(bcMx, bcMy, Math.max(0.7, bcR*0.035), 0, Math.PI*2); ctx.fill();
         }
         if (isVeh) {
-          drawCar(ctx, sx, Math.min(158, Math.max(13, 238/Math.max(dist,0.9))), isVeh2 ? { carType:"ute", colour:"#e53935", plate:"NED-88" } : { carType:"ute", colour:"#ff8f00", plate:"NED-77" }, fogB, H); // ute same realistic scale as traffic
+          drawCar(ctx, sx, Math.min(92, Math.max(10, 148/Math.max(dist,0.9)))*Math.min(1,H/450), isVeh2 ? { carType:"ute", colour:"#a83a32", plate:"NED-88" } : { carType:"ute", colour:"#c07a2e", plate:"NED-77" }, fogB, H); // dusty ute colours, same smaller scale
         } else {
           // halo behind the glass
           var bcHalo = ctx.createRadialGradient(sx, bcY, 1, sx, bcY, bcR*1.7);
