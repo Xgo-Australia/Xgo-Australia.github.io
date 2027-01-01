@@ -5993,17 +5993,112 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       } else if (t.kind === "civilian") {
         drawHumanNPC(ctx, sx, size, t, fogB, H, false);
       } else {
-        // Marker: beacon pillar of light + floating diamond. Gold = vehicle.
+        // Realistic mission beacon (ned-kelly-beacon-20270101-1627): no
+        // longer a flat diamond on a solid beam — a tapered volumetric
+        // shaft of light with a soft core, a pool of light and shadow on
+        // the ground, and a faceted glass diamond in a brushed-brass
+        // frame with corner rivets, a glowing heart, a specular streak
+        // and drifting dust motes in the shaft. Gold = vehicle (ute kept).
         var isVeh = (Math.abs(t.x - state.vehicle.x) < 0.6 && Math.abs(t.y - state.vehicle.y) < 0.6) || (state.vehicle2 && Math.abs(t.x - state.vehicle2.x) < 0.6 && Math.abs(t.y - state.vehicle2.y) < 0.6);
         var isVeh2 = state.vehicle2 && Math.abs(t.x - state.vehicle2.x) < 0.6 && Math.abs(t.y - state.vehicle2.y) < 0.6;
-        var beam = ctx.createLinearGradient(0, H/2 - size*2, 0, H/2 + size);
-        beam.addColorStop(0, "rgba(255,255,255,0)"); beam.addColorStop(1, t.colour);
-        ctx.fillStyle = beam; ctx.fillRect(sx - size*0.15, H/2 - size*2, size*0.3, size*3);
+        var bcNow = Date.now();
+        var bcR = Math.min(size*0.46, 44) * (1 + 0.035*Math.sin(bcNow/340));
+        var bcY = H/2 + Math.sin(bcNow/700 + (t.x||0)) * Math.min(3, bcR*0.07);
+        var bcTop = bcY - bcR*3.4, bcGround = bcY + bcR*1.9;
+        var bcSeed = Math.abs(Math.sin((t.x||0)*29.7 + (t.y||0)*47.3)) * 100;
+        // ground shadow + warm pool where the shaft lands
+        ctx.fillStyle = "rgba(24,14,6,0.30)"; ctx.beginPath();
+        ctx.ellipse(sx, bcGround, bcR*1.05, Math.max(1.5, bcR*0.22), 0, 0, Math.PI*2); ctx.fill();
+        var bcPool = ctx.createRadialGradient(sx, bcGround, 1, sx, bcGround, bcR*1.5);
+        bcPool.addColorStop(0, "rgba(255,214,120,0.34)");
+        bcPool.addColorStop(1, "rgba(255,190,80,0)");
+        ctx.fillStyle = bcPool; ctx.beginPath();
+        ctx.ellipse(sx, bcGround, bcR*1.5, Math.max(2, bcR*0.34), 0, 0, Math.PI*2); ctx.fill();
+        // tapered outer shaft, fading with height
+        var bcShaft = ctx.createLinearGradient(0, bcTop, 0, bcGround);
+        bcShaft.addColorStop(0, "rgba(255,226,150,0)");
+        bcShaft.addColorStop(0.55, "rgba(255,214,110,0.13)");
+        bcShaft.addColorStop(1, "rgba(255,200,90,0.30)");
+        ctx.fillStyle = bcShaft; ctx.beginPath();
+        ctx.moveTo(sx - bcR*0.34, bcTop); ctx.lineTo(sx + bcR*0.34, bcTop);
+        ctx.lineTo(sx + bcR*0.92, bcGround); ctx.lineTo(sx - bcR*0.92, bcGround);
+        ctx.closePath(); ctx.fill();
+        // bright inner core of the shaft
+        var bcCore = ctx.createLinearGradient(0, bcTop, 0, bcGround);
+        bcCore.addColorStop(0, "rgba(255,244,200,0)");
+        bcCore.addColorStop(1, "rgba(255,236,170,0.38)");
+        ctx.fillStyle = bcCore; ctx.beginPath();
+        ctx.moveTo(sx - bcR*0.11, bcTop); ctx.lineTo(sx + bcR*0.11, bcTop);
+        ctx.lineTo(sx + bcR*0.34, bcGround); ctx.lineTo(sx - bcR*0.34, bcGround);
+        ctx.closePath(); ctx.fill();
+        // dust motes drifting up inside the shaft
+        for (var bcM=0; bcM<14; bcM++) {
+          var bcFrac = ((bcSeed*7 + bcM*23 + bcNow/90) % 100) / 100;
+          var bcMy = bcGround - bcFrac * (bcGround - bcTop);
+          var bcSpread = bcR * (0.85 - 0.55*bcFrac);
+          var bcMx = sx + Math.sin(bcSeed + bcM*2.39) * bcSpread * 0.8;
+          ctx.fillStyle = "rgba(255,232,170," + (0.55*(1-bcFrac)).toFixed(3) + ")";
+          ctx.beginPath(); ctx.arc(bcMx, bcMy, Math.max(0.7, bcR*0.035), 0, Math.PI*2); ctx.fill();
+        }
         if (isVeh) {
           drawCar(ctx, sx, Math.min(158, Math.max(13, 238/Math.max(dist,0.9))), isVeh2 ? { carType:"ute", colour:"#e53935", plate:"NED-88" } : { carType:"ute", colour:"#ff8f00", plate:"NED-77" }, fogB, H); // ute same realistic scale as traffic
         } else {
-          ctx.fillStyle = t.colour; ctx.beginPath(); ctx.moveTo(sx, H/2 - size*0.7); ctx.lineTo(sx + size*0.4, H/2); ctx.lineTo(sx, H/2 + size*0.7); ctx.lineTo(sx - size*0.4, H/2); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+          // halo behind the glass
+          var bcHalo = ctx.createRadialGradient(sx, bcY, 1, sx, bcY, bcR*1.7);
+          bcHalo.addColorStop(0, "rgba(255,220,130,0.42)");
+          bcHalo.addColorStop(1, "rgba(255,200,90,0)");
+          ctx.fillStyle = bcHalo; ctx.beginPath();
+          ctx.arc(sx, bcY, bcR*1.7, 0, Math.PI*2); ctx.fill();
+          var bcW = bcR*0.62, bcH = bcR*1.05;
+          // faceted glass: four shaded faces meeting at the heart
+          var bcFaces = [
+            [sx, bcY-bcH, sx+bcW, bcY, "#ffe9a8"],
+            [sx+bcW, bcY, sx, bcY+bcH, "#d99a2b"],
+            [sx, bcY+bcH, sx-bcW, bcY, "#b57a1e"],
+            [sx-bcW, bcY, sx, bcY-bcH, "#f7cf6e"]
+          ];
+          for (var bcFi=0; bcFi<4; bcFi++) {
+            var bcF = bcFaces[bcFi];
+            ctx.fillStyle = shade(bcF[4], 0.55 + 0.45*fogB); ctx.beginPath();
+            ctx.moveTo(bcF[0], bcF[1]); ctx.lineTo(bcF[2], bcF[3]);
+            ctx.lineTo(sx, bcY); ctx.closePath(); ctx.fill();
+          }
+          // inner facet lines + white-hot heart
+          ctx.strokeStyle = "rgba(255,250,230,0.55)";
+          ctx.lineWidth = Math.max(1, bcR*0.035);
+          ctx.beginPath();
+          ctx.moveTo(sx, bcY-bcH); ctx.lineTo(sx, bcY+bcH);
+          ctx.moveTo(sx-bcW, bcY); ctx.lineTo(sx+bcW, bcY); ctx.stroke();
+          var bcHeart = ctx.createRadialGradient(sx, bcY, 1, sx, bcY, bcR*0.42);
+          bcHeart.addColorStop(0, "rgba(255,255,246,0.95)");
+          bcHeart.addColorStop(0.45, "rgba(255,230,150,0.55)");
+          bcHeart.addColorStop(1, "rgba(255,210,100,0)");
+          ctx.fillStyle = bcHeart; ctx.beginPath();
+          ctx.arc(sx, bcY, bcR*0.42, 0, Math.PI*2); ctx.fill();
+          // specular streak down the sunlit face
+          ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(1.2, bcR*0.07);
+          ctx.beginPath();
+          ctx.moveTo(sx - bcW*0.18, bcY - bcH*0.72);
+          ctx.lineTo(sx - bcW*0.52, bcY - bcH*0.10); ctx.stroke();
+          // brushed-brass frame with corner rivets
+          ctx.strokeStyle = shade("#8a6420", 0.55 + 0.45*fogB);
+          ctx.lineWidth = Math.max(1.6, bcR*0.11); ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(sx, bcY-bcH); ctx.lineTo(sx+bcW, bcY);
+          ctx.lineTo(sx, bcY+bcH); ctx.lineTo(sx-bcW, bcY);
+          ctx.closePath(); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,226,160,0.65)";
+          ctx.lineWidth = Math.max(0.8, bcR*0.035);
+          ctx.beginPath();
+          ctx.moveTo(sx, bcY-bcH); ctx.lineTo(sx-bcW, bcY); ctx.stroke();
+          var bcRivets = [[sx, bcY-bcH], [sx+bcW, bcY], [sx, bcY+bcH], [sx-bcW, bcY]];
+          for (var bcRi=0; bcRi<4; bcRi++) {
+            ctx.fillStyle = shade("#c9a24a", 0.55 + 0.45*fogB); ctx.beginPath();
+            ctx.arc(bcRivets[bcRi][0], bcRivets[bcRi][1], Math.max(1.4, bcR*0.09), 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "rgba(255,246,220,0.9)"; ctx.beginPath();
+            ctx.arc(bcRivets[bcRi][0]-bcR*0.03, bcRivets[bcRi][1]-bcR*0.03, Math.max(0.6, bcR*0.032), 0, Math.PI*2); ctx.fill();
+          }
         }
       }
       ctx.globalAlpha = 1;
