@@ -3758,11 +3758,76 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           }
         }
       }
-      for (var g=0;g<26;g++){ var gx = _projX(-1.25 + g*0.1), gh2 = 22+((g*37)%20);
-        if (gx < -60 || gx > W + 60) continue;
-        ctx.strokeStyle="rgba(58,42,30,.9)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(gx,H/2); ctx.quadraticCurveTo(gx+3,H/2-gh2*.6,gx+7,H/2-gh2); ctx.stroke();
-        for (var gc=0;gc<5;gc++){ ctx.fillStyle = gc%2?"#3e542c":"#546836"; // opaque horizon canopy
-          ctx.beginPath(); ctx.ellipse(gx+7+((gc*23+g*7)%29)-14, H/2-gh2-6-((gc*13)%14), 15+((gc*7+g)%10), 8+((gc*5)%6), (gc-2)*.18, 0, Math.PI*2); ctx.fill(); } }
+      // Realistic horizon gum-tree line (ned-kelly-horizon-gums-20270101-1702):
+      // no longer blob canopies on sticks — each distant eucalypt has a
+      // leaning tapered trunk, gnarled forking branches and a sparse,
+      // drooping canopy of small olive leaf clusters, dark in shadow on
+      // the left with a warm dusk rim toward the sun, over a scrubby
+      // shadow at its base. Seeded per tree, so nothing flickers, and
+      // heights scale with the screen in portrait and landscape.
+      for (var g=0;g<26;g++){
+        var gx = _projX(-1.25 + g*0.1);
+        if (gx < -70 || gx > W + 70) continue;
+        var gHash = function(n){ var v = Math.sin(g*127.1 + n*311.7) * 43758.5453; return v - Math.floor(v); };
+        var gh2 = H*(0.055 + gHash(1)*0.045);          // tree height
+        var gLean = (gHash(2)-0.5) * gh2*0.22;
+        var gBase = H/2 + 1, gTopX = gx + gLean, gTopY = gBase - gh2;
+        var gTw = Math.max(1.6, gh2*0.045);            // trunk half-width
+        // scrubby shadow pooling at the base
+        ctx.fillStyle = "rgba(46,30,18,0.45)";
+        ctx.beginPath(); ctx.ellipse(gx - gh2*0.10, gBase, gh2*0.34, Math.max(1.5, gh2*0.045), 0, 0, Math.PI*2); ctx.fill();
+        // forking branches first, behind the canopy
+        var gForks = [[-0.34,-0.86],[0.30,-0.92],[-0.12,-1.0],[0.14,-1.06]];
+        ctx.strokeStyle = "rgba(74,56,40,0.95)"; ctx.lineCap = "round";
+        for (var gfb=0; gfb<gForks.length; gfb++){
+          var gFx = gTopX + gForks[gfb][0]*gh2*(0.8+gHash(10+gfb)*0.4);
+          var gFy = gBase + gForks[gfb][1]*gh2;
+          ctx.lineWidth = Math.max(1, gTw*0.55);
+          ctx.beginPath();
+          ctx.moveTo(gx + gLean*0.55, gBase - gh2*0.55);
+          ctx.quadraticCurveTo(gx + gLean*0.8 + (gFx-gTopX)*0.35, gBase - gh2*0.82, gFx, gFy);
+          ctx.stroke();
+        }
+        // tapered trunk, pale bark lit on the sun side, dark at the foot
+        var gTg = ctx.createLinearGradient(gx-gTw, 0, gx+gTw, 0);
+        gTg.addColorStop(0, "#6e5a44"); gTg.addColorStop(0.45, "#c9b294");
+        gTg.addColorStop(0.75, "#a68a68"); gTg.addColorStop(1, "#5d4a36");
+        ctx.fillStyle = gTg;
+        ctx.beginPath();
+        ctx.moveTo(gx - gTw*1.4, gBase);
+        ctx.quadraticCurveTo(gx - gTw*0.7, gBase - gh2*0.4, gTopX - gTw*0.4, gBase - gh2*0.72);
+        ctx.lineTo(gTopX + gTw*0.4, gBase - gh2*0.72);
+        ctx.quadraticCurveTo(gx + gTw*0.7, gBase - gh2*0.4, gx + gTw*1.4, gBase);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(52,38,26,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(gx - gTw*1.4, gBase); ctx.lineTo(gx - gTw*0.9, gBase - gh2*0.14);
+        ctx.lineTo(gx + gTw*0.9, gBase - gh2*0.14); ctx.lineTo(gx + gTw*1.4, gBase);
+        ctx.closePath(); ctx.fill();
+        // sparse drooping canopy: small leaf clusters at the branch ends
+        for (var gcp=0; gcp<gForks.length; gcp++){
+          var gCx = gTopX + gForks[gcp][0]*gh2*(0.8+gHash(10+gcp)*0.4);
+          var gCy = gBase + gForks[gcp][1]*gh2;
+          var gCr = gh2*(0.20 + gHash(20+gcp)*0.09);
+          for (var glf=0; glf<10; glf++){
+            var gLa = gHash(30+gcp*17+glf) * Math.PI*2;
+            var gLr = gCr * (0.2 + gHash(60+gcp*17+glf)*0.85);
+            var gLx = gCx + Math.cos(gLa)*gLr*1.3;
+            var gLy = gCy + Math.sin(gLa)*gLr*0.55 + gLr*0.22;   // droop
+            var gSun = (gLx - gCx) / (gCr + 1);
+            ctx.fillStyle = gSun > 0.35 ? "rgba(128,142,84,0.95)" : (gSun < -0.3 ? "rgba(40,58,36,0.95)" : "rgba(82,104,62,0.95)");
+            ctx.beginPath();
+            ctx.ellipse(gLx, gLy, Math.max(1.6, gCr*0.20), Math.max(1, gCr*0.10), 0.7 + gHash(90+glf)*0.7, 0, Math.PI*2);
+            ctx.fill();
+          }
+          // warm dusk rim on the sun edge of each clump
+          ctx.strokeStyle = "rgba(255,176,102,0.45)";
+          ctx.lineWidth = Math.max(0.8, gCr*0.06);
+          ctx.beginPath();
+          ctx.ellipse(gCx, gCy + gCr*0.12, gCr*1.22, gCr*0.62, 0, -0.9, 0.7);
+          ctx.stroke();
+        }
+      }
     } else {
       ctx.fillStyle = "rgba(255,255,255,0.8)";
       for (var st = 0; st < 40; st++){ var sx = (st * 173) % W, sy = (st * 97) % Math.floor(H/3); ctx.fillRect(sx, sy, 2, 2); }
