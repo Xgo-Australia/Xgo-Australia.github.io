@@ -8293,8 +8293,88 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       }
     }
     gum(W*0.10, H*0.30); gum(W*0.22, H*0.22); gum(W*0.86, H*0.34); gum(W*0.95, H*0.24);
-    ctx.strokeStyle = "#7a9a4a"; ctx.lineWidth = 2;
-    for (var g2=0; g2<24; g2++){ var gx = ((g2*137)%100)/100*W, gy = H*(0.68 + ((g2*61)%28)/100); ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - 4, gy - 10); ctx.moveTo(gx, gy); ctx.lineTo(gx + 4, gy - 9); ctx.stroke(); }
+    // Realistic spinifex clumps (ned-kelly-spinifex-20270101-2042): dry
+    // outback grass hummocks either side of the dirt road — a dark litter
+    // base, dozens of curved straw/olive blades fanning and drooping with
+    // sunlit tips, a few tall seed-head stalks and a long dusk shadow —
+    // instead of 24 flat green V-strokes scattered across the road.
+    (function spinifex(){
+      var horizonY = H*0.62;
+      var bladeCols = ["rgba(168,124,62,0.9)", "rgba(122,116,62,0.9)",
+                       "rgba(196,156,84,0.92)", "rgba(96,92,48,0.9)",
+                       "rgba(214,176,104,0.9)"];
+      // seeded clumps, far ones first so near clumps overlap naturally
+      var clumps = [];
+      for (var ci=0; ci<36; ci++){
+        var depth = ((ci*61 + 17) % 100)/100;          // 0 horizon, 1 viewer
+        var side = ci%2 ? 1 : -1;
+        var roadHalf = 0.035 + 0.12*depth;             // keep off the road
+        var spread = ((ci*137 + 29) % 100)/100;
+        var cxFrac = 0.5 + side*(roadHalf + 0.035 + spread*(0.44 - roadHalf));
+        clumps.push({d: depth, x: Math.max(W*0.015, Math.min(W*0.985, cxFrac*W)),
+                     y: horizonY + (0.05 + 0.93*depth)*(H - horizonY), seed: ci});
+      }
+      clumps.sort(function(a, b){ return a.d - b.d; });
+      ctx.lineCap = "round";
+      for (var k=0; k<clumps.length; k++){
+        var c = clumps[k], s = c.seed;
+        var ch = H*(0.022 + 0.072*c.d) * (H > W ? 0.85 : 1);  // clump height
+        var cw = ch*1.15;                                      // clump half-width
+        // long dusk shadow raking left (sun low on the right)
+        ctx.fillStyle = "rgba(42,18,8,0.30)";
+        ctx.beginPath();
+        ctx.ellipse(c.x - cw*0.85, c.y + ch*0.05, cw*1.25, Math.max(1.2, ch*0.10), -0.06, 0, Math.PI*2);
+        ctx.fill();
+        // dark litter mound at the heart of the hummock
+        ctx.fillStyle = "rgba(58,40,20,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y - ch*0.06, cw*0.62, ch*0.20, 0, 0, Math.PI*2);
+        ctx.fill();
+        // blades: curved, fanning out and drooping, seeded so no flicker
+        var blades = 22 + (s%3)*5;
+        for (var b=0; b<blades; b++){
+          var fan = ((b*53 + s*31) % 100)/100 - 0.5;          // -0.5..0.5
+          var len = ch*(0.55 + ((b*37 + s*17) % 60)/100);     // varied length
+          var rootX = c.x + fan*cw*0.7;
+          var tipX = c.x + fan*cw*2.1;
+          var tipY = c.y - len*(1 - Math.abs(fan)*0.55);
+          ctx.strokeStyle = bladeCols[(b + s)%bladeCols.length];
+          ctx.lineWidth = Math.max(0.8, ch*0.035*(1 - Math.abs(fan)*0.4));
+          ctx.beginPath();
+          ctx.moveTo(rootX, c.y);
+          ctx.quadraticCurveTo(rootX + fan*cw*0.8, c.y - len*0.85, tipX, tipY);
+          ctx.stroke();
+          // sunlit tip catching the last light
+          if ((b + s)%4 === 0){
+            ctx.strokeStyle = "rgba(255,206,140,0.75)";
+            ctx.lineWidth = Math.max(0.7, ch*0.028);
+            ctx.beginPath();
+            ctx.moveTo(tipX - fan*cw*0.22, tipY + len*0.16);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+          }
+        }
+        // a few tall seed-head stalks on the bigger foreground clumps
+        if (c.d > 0.45){
+          for (var sh2=0; sh2<3; sh2++){
+            var lean = (((s + sh2)*41) % 100)/100 - 0.5;
+            var stalkH = ch*(1.25 + sh2*0.14);
+            var headX = c.x + lean*cw*1.1, headY = c.y - stalkH;
+            ctx.strokeStyle = "rgba(150,112,58,0.9)";
+            ctx.lineWidth = Math.max(0.8, ch*0.03);
+            ctx.beginPath();
+            ctx.moveTo(c.x + lean*cw*0.3, c.y);
+            ctx.quadraticCurveTo(c.x + lean*cw*0.7, c.y - stalkH*0.7, headX, headY);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(222,184,116,0.95)";
+            ctx.beginPath();
+            ctx.ellipse(headX, headY - ch*0.05, Math.max(1, ch*0.045),
+                        Math.max(1.6, ch*0.11), lean*0.7, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      }
+    })();
     ctx.strokeStyle = "rgba(20,10,30,0.8)"; ctx.lineWidth = 2;
     for (var b2=0; b2<4; b2++){ var bx2 = W*(0.3 + b2*0.12), by2 = H*(0.16 + b2*0.03); ctx.beginPath(); ctx.moveTo(bx2 - 8, by2); ctx.quadraticCurveTo(bx2, by2 - 6, bx2 + 8, by2); ctx.stroke(); }
   }
