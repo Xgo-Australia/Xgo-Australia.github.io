@@ -35,6 +35,7 @@
 <!-- ned-kelly-country-centre-20270101-2030: tiny outback country town centre plaza, centre opened up -->
 <!-- ned-kelly-car-scale-perf-20270101-2038: cars realistic smaller dusty, cached sprites, deeper phone perf -->
 <!-- ned-kelly-sharp-graphics-20270101-2048: Auto sharp again 1024x576/3px, adaptive recovery fixed, no blurry floor -->
+<!-- ned-kelly-ground-toast-20270101-2049: seamless red dirt no square tiles, objective/toast no overlap, cached gradients -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -128,7 +129,7 @@
   #menuBgCanvas{width:100%;max-width:900px;height:auto;border-radius:12px;display:block;margin:0 auto 10px}
   /* Fix (Joel, 13 Dec): event/message text is a small toast at the TOP of the canvas,
      never in the middle over the gun. It fades out after a few seconds (see showGameMsg). */
-  #page-play.active #gameMsg{position:absolute;left:50%;transform:translateX(-50%);top:6px;bottom:auto;z-index:6;max-width:40%;text-align:center;font-size:11px;background:rgba(10,0,20,.75);margin:0;padding:6px 10px;border-radius:8px;pointer-events:none;transition:opacity .6s}
+  #page-play.active #gameMsg{position:absolute;left:50%;transform:translateX(-50%);top:40px;bottom:auto;z-index:6;max-width:40%;text-align:center;font-size:11px;background:rgba(10,0,20,.75);margin:0;padding:6px 10px;border-radius:8px;pointer-events:none;transition:opacity .6s}
   #page-play.active #gameMsg.toast-hide{opacity:0}
   #page-play.active #stick{display:block;position:absolute;left:8px;bottom:50px;z-index:6}
   #page-play.active #touchActions{display:block;position:absolute;right:6px;bottom:50px;width:114px;height:114px;z-index:6;margin:0}
@@ -136,7 +137,7 @@
   @media (max-width:640px){
     #page-play.active #missionTracker{max-width:52%}
     #page-play.active #miniCanvas{width:56px!important;height:56px!important}
-    #page-play.active #gameMsg{top:6px;max-width:38%;font-size:11px}
+    #page-play.active #gameMsg{top:40px;max-width:38%;font-size:11px}
   }
   /* v1.8.1 — Season banner menu, gold pro style (original Xgo/Ned Kelly only) */
   header{background:#0d0d0d;border-bottom:3px solid #ffcd00}
@@ -4113,20 +4114,18 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       var _flow = ((state.px*Math.cos(state.angle)+state.py*Math.sin(state.angle))%1+1)%1;
       for (var _gb=0;_gb<12;_gb++){
         var _gt2=(_gb+_flow)/12, _gy3=H/2+Math.pow(_gt2,2.1)*(H/2), _gh3=Math.max(1,(H/2)*0.012*(0.3+_gt2*2.2));
-        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.10)":"rgba(255,220,180,0.05)";
+        ctx.fillStyle=_gb%2?"rgba(0,0,0,0.035)":"rgba(255,220,180,0.02)"; // seamless dirt: faint tone only, no tile bands
         ctx.fillRect(0,_gy3,W,_gh3);
       }
-      // Converging ground texture lines to the vanishing point.
-      ctx.strokeStyle="rgba(0,0,0,0.13)"; ctx.lineWidth=1;
-      var _vpx=W/2-Math.sin(state.angle)*W*0.05;
-      for (var _gl=-4;_gl<=4;_gl++){ if(!_gl)continue;
-        ctx.beginPath(); ctx.moveTo(_vpx+_gl*W*0.012,H/2); ctx.lineTo(W/2+_gl*W*0.19,H); ctx.stroke(); }
+      // No converging lines: with the bands they made square tile boxes
+      // on the ground (moelzy 20:49). Dirt texture below gives depth.
     }
     var _inside = playerInside(), _beach = state.mapId === "beach";
     if (_beach && !_inside) {
       // Beach: sand floor, wet-sand band, ocean with moving surf to the east.
-      var sandG = ctx.createLinearGradient(0,H/2,0,H);
-      sandG.addColorStop(0,"#c8a468"); sandG.addColorStop(0.4,"#dcb87e"); sandG.addColorStop(1,"#a87f4c");
+      if (!state._sandG || state._sandG.k !== H) { var _sg = ctx.createLinearGradient(0,H/2,0,H);
+        _sg.addColorStop(0,"#c8a468"); _sg.addColorStop(0.4,"#dcb87e"); _sg.addColorStop(1,"#a87f4c"); state._sandG = {k:H,g:_sg}; }
+      var sandG = state._sandG.g;
       ctx.fillStyle = sandG; ctx.fillRect(0,H/2,W,H/2);
       var east = Math.max(0, Math.cos(state.angle)); // ocean is east
       if (east > 0.03) {
@@ -4158,8 +4157,9 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     }
     if (state.mapId === "bush" && !_inside) {
       // Bush floor: dark leaf litter, fern green, dusk light through trees, mist.
-      var bushG = ctx.createLinearGradient(0,H/2,0,H);
-      bushG.addColorStop(0,"#4a5a34"); bushG.addColorStop(0.45,"#3a4a2a"); bushG.addColorStop(1,"#26331e");
+      if (!state._bushG || state._bushG.k !== H) { var _bg2 = ctx.createLinearGradient(0,H/2,0,H);
+        _bg2.addColorStop(0,"#4a5a34"); _bg2.addColorStop(0.45,"#3a4a2a"); _bg2.addColorStop(1,"#26331e"); state._bushG = {k:H,g:_bg2}; }
+      var bushG = state._bushG.g;
       ctx.fillStyle = bushG; ctx.fillRect(0,H/2,W,H/2);
       for (var bl=0;bl<(H<=360?56:130);bl++){ ctx.fillStyle = bl%3?"rgba(30,44,24,0.5)":"rgba(120,110,60,0.35)";
         ctx.fillRect((bl*197)%W, H/2+((bl*89)%(H/2)), 5, 2); }
@@ -4221,7 +4221,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.lineTo(W/2 + W*0.045, H); ctx.lineTo(W/2 - W*0.045, H);
       ctx.closePath(); ctx.fill();
       // Dust patches + darker damp-earth blotches in perspective rows.
-      for (var _dp=0; _dp<(H<=360?24:46); _dp++){
+      for (var _dp=0; _dp<(H<=360?18:32); _dp++){
         var _drow = ((_dp*37)%100)/100, _dy = _hz + Math.pow(_drow,1.7)*(H/2);
         var _dsc = 0.15 + _drow*1.15;
         var _dx = ((((_dp*173)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
@@ -4231,7 +4231,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fill();
       }
       // Scattered stones: dark body, sunlit top edge, tiny shadow.
-      for (var _st2=0; _st2<(H<=360?36:90); _st2++){
+      for (var _st2=0; _st2<(H<=360?24:54); _st2++){
         var _srow = ((_st2*53)%100)/100, _sy2 = _hz + Math.pow(_srow,1.6)*(H/2);
         var _ssc = 0.25 + _srow*1.5, _sx2 = ((((_st2*211)%100)/100 - state.angle*0.16) % 1 + 1) % 1 * W;
         var _sw = (3+((_st2*17)%6))*_ssc, _sh2 = _sw*0.55;
@@ -4244,11 +4244,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       }
       // Dry grass tufts near the street edges: thin straw blades.
       ctx.lineCap = "round";
-      for (var _gt=0; _gt<34; _gt++){
+      for (var _gt=0; _gt<24; _gt++){
         var _grow = ((_gt*41)%100)/100, _gy2 = _hz + Math.pow(_grow,1.55)*(H/2);
         var _gsc = 0.3 + _grow*1.4;
         var _gx2 = (_gt%2 ? 0.86+((_gt*23)%12)/100 : 0.02+((_gt*29)%12)/100)*W;
-        for (var _bl=0; _bl<6; _bl++){
+        for (var _bl=0; _bl<5; _bl++){
           var _lean = ((_bl*37+_gt*11)%21-10)/10;
           ctx.strokeStyle = _bl%3===0 ? "rgba(196,164,92,0.85)" : "rgba(150,124,66,0.8)";
           ctx.lineWidth = Math.max(1, 1.6*_gsc);
