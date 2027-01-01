@@ -31,6 +31,7 @@
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <!-- ned-kelly-real-buildings-20270101-1938 -->
 <!-- ned-kelly-priority-fix-20270101-2007: lag/flicker/NPC-in-walls/tutorial/movement -->
+<!-- ned-kelly-map-chooser-20270101-2016: Start Play asks which map, picture cards -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -578,6 +579,35 @@ html{scroll-padding-bottom:96px}
  #settingsCard .set-group{margin-top:7px}
 }
 </style>
+<style>
+/* Map chooser (1 Jan 2027, moelzy: help people choose which map) */
+#mapChooser{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:14px;background:linear-gradient(180deg,rgba(3,5,14,.72),rgba(3,5,14,.92));color:#fff}
+#mapChooser[hidden]{display:none}
+.map-chooser-box{width:min(760px,100%);max-height:94dvh;overflow:auto;background:rgba(8,12,28,.94);border:2px solid rgba(255,205,0,.75);border-radius:18px;padding:16px 16px 14px;box-shadow:0 16px 50px rgba(0,0,0,.65);text-align:center}
+.map-chooser-box h2{margin:0;font-size:24px;letter-spacing:.4px;color:#ffcd00}
+.map-chooser-sub{margin:5px 0 13px;font-size:14.5px;color:#dbe7ff}
+.map-cards{display:grid;grid-template-columns:1fr;gap:11px}
+.map-card{position:relative;display:block;width:100%;text-align:left;border:2px solid rgba(255,255,255,.28);border-radius:15px;overflow:hidden;padding:0;background:#101a33;color:#fff;cursor:pointer;font:inherit}
+.map-card:active,.map-card:focus-visible{border-color:#ffcd00;outline:3px solid rgba(255,205,0,.55);outline-offset:2px}
+.map-card .map-pic{display:block;height:104px;background-size:cover;background-position:center}
+.map-card.town .map-pic{background-image:linear-gradient(180deg,transparent 40%,rgba(4,8,22,.55)),var(--pic-town)}
+.map-card.beach .map-pic{background-image:linear-gradient(180deg,transparent 40%,rgba(4,8,22,.55)),var(--pic-beach)}
+.map-card.bush .map-pic{background-image:linear-gradient(180deg,transparent 40%,rgba(4,8,22,.55)),var(--pic-bush)}
+.map-card .map-txt{display:block;padding:9px 12px 11px}
+.map-card .map-name{display:block;font-size:19px;font-weight:bold}
+.map-card .map-desc{display:block;margin-top:2px;font-size:13.5px;line-height:1.35;color:#dbe7ff}
+.map-card .map-go{display:inline-block;margin-top:7px;background:#ffcd00;color:#1a1400;font-weight:bold;font-size:13.5px;border-radius:999px;padding:5px 13px}
+.map-card .map-last{position:absolute;top:9px;right:9px;background:rgba(5,10,24,.85);color:#ffe9a8;border:1px solid rgba(255,205,0,.8);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:bold}
+.map-card.current{border-color:#ffcd00}
+#mapChooserBack{margin-top:13px;width:100%;min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:#26335e;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+@media (min-width:640px){.map-cards{grid-template-columns:repeat(3,1fr)}.map-card .map-pic{height:128px}}
+@media (orientation:landscape) and (max-height:560px){
+ .map-chooser-box{padding:10px 14px}.map-chooser-box h2{font-size:20px}.map-chooser-sub{margin:3px 0 9px;font-size:13px}
+ .map-cards{grid-template-columns:repeat(3,1fr);gap:9px}.map-card .map-pic{height:76px}
+ .map-card .map-name{font-size:16px}.map-card .map-desc{font-size:12px}.map-card .map-txt{padding:7px 10px 9px}
+ #mapChooserBack{min-height:40px;margin-top:9px}
+}
+</style>
 </head>
 <body>
 <div id="frontScreen" role="dialog" aria-label="Ned Kelly Future Killer front screen">
@@ -616,6 +646,33 @@ html{scroll-padding-bottom:96px}
 Outback Rangers patrol three maps: <b>Outback Town</b>, <b>Beach</b> and the new <b>Bush Forest</b> creek and log cabin.
 5 story missions, Free Roam and Wave Arena. Original Xgo game — fictional future, no real police, no real money.</div>
   <p class="front-note">AI-generated realistic picture — not a photograph &bull; Original Xgo game</p>
+</div>
+<div id="mapChooser" role="dialog" aria-modal="true" aria-label="Choose your map" hidden>
+  <div class="map-chooser-box">
+    <h2>Choose your map</h2>
+    <p class="map-chooser-sub">Tap a picture to start playing there.</p>
+    <div class="map-cards">
+      <button class="map-card town" type="button" data-map="town" aria-label="Play Outback Town">
+        <span class="map-pic" role="img" aria-label="Realistic picture of the outback town"></span>
+        <span class="map-txt"><span class="map-name">Outback Town</span>
+        <span class="map-desc">Streets, the pub and shops. Open doors and go inside buildings.</span>
+        <span class="map-go">&#9654; Play Town</span></span>
+      </button>
+      <button class="map-card beach" type="button" data-map="beach" aria-label="Play Beach">
+        <span class="map-pic" role="img" aria-label="Realistic picture of the beach"></span>
+        <span class="map-txt"><span class="map-name">Beach</span>
+        <span class="map-desc">Sand, waves and the pier. Swim-free fun by the lifeguard tower.</span>
+        <span class="map-go">&#9654; Play Beach</span></span>
+      </button>
+      <button class="map-card bush" type="button" data-map="bush" aria-label="Play Bush Forest">
+        <span class="map-pic" role="img" aria-label="Realistic picture of the bush forest"></span>
+        <span class="map-txt"><span class="map-name">Bush Forest</span>
+        <span class="map-desc">Big gum trees, a creek and a log cabin on a dirt track.</span>
+        <span class="map-go">&#9654; Play Bush</span></span>
+      </button>
+    </div>
+    <button id="mapChooserBack" type="button">&#8592; Back</button>
+  </div>
 </div>
 <button id="frontBackBtn" type="button">&#8592; Front screen</button>
 
@@ -973,7 +1030,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 </style>
 <section class="page" id="page-how">
     <div class="card"><h2 class="how-head">How to play</h2>
-      <p class="how-sub">Pick a map and mode on the front screen, then tap <b>Start Play</b>. Here is everything, in pictures:</p>
+      <p class="how-sub">Tap <b>Start Play</b>, then tap a map picture — Town, Beach or Bush Forest. Here is everything, in pictures:</p>
       <div class="how-grid">
         <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the thumbstick you push to move" focusable="false">
 <defs><radialGradient id="hwStick" cx="35%" cy="30%"><stop offset="0" stop-color="#9fd8ff"/><stop offset=".55" stop-color="#2b6cb0"/><stop offset="1" stop-color="#123a63"/></radialGradient></defs>
@@ -1072,7 +1129,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 <rect x="43" y="12" width="18" height="40" rx="3" fill="#274d33" stroke="#c8a165"/>
 <path d="M52 16 l6 14 h-4 l6 12 H44 l6-12 h-4Z" fill="#3f9e5f"/>
 <rect x="50" y="42" width="4" height="9" fill="#6b4a2b"/>
-</svg></div><div class="how-txt"><b>Pick a map</b><span><b>Outback Town</b>, <b>Beach</b> or <b>Bush Forest</b> — choose on the front screen, then Start Play.</span></div></div>
+</svg></div><div class="how-txt"><b>Pick a map</b><span><b>Outback Town</b>, <b>Beach</b> or <b>Bush Forest</b> — tap Start Play, then tap the map picture you want.</span></div></div>
         <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of hearts for lives and the square reload button" focusable="false">
 <g fill="#e63946" stroke="#8f1d2c" stroke-width="1.4">
 <path d="M16 22 q-8-9-14-2 q-5 7 14 18 q19-11 14-18 q-6-7-14 2Z" transform="translate(2,-4) scale(.92)"/>
@@ -8753,9 +8810,56 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   function nav(page){var b=document.querySelector('nav button[data-page="'+page+'"]'); if(b)b.click();}
   function leaveFront(){front.classList.add("hidden"); back.style.display="none";}
   function showFront(){front.classList.remove("hidden"); back.style.display="none"; window.scrollTo(0,0);}
-  function startPlay(){leaveFront(); var s=document.getElementById("startBtnBig"); if(s)s.click(); else nav("play");}
-  document.getElementById("frontStart").addEventListener("click",startPlay);
-  document.getElementById("frontMissionsStart").addEventListener("click",function(){var m=document.getElementById("modeSelect"); if(m)m.value="story"; var fm=document.getElementById("frontMissionMap"),ms=document.getElementById("mapSelect"); if(fm&&ms)ms.value=fm.value; startPlay();});
+  var _chooserBypass=false;
+  function currentMap(){
+    var ms=document.getElementById("mapSelect");
+    if(ms&&ms.value) return ms.value;
+    try{var saved=window.localStorage&&window.localStorage.getItem("nedKellyMap"); if(saved==="town"||saved==="beach"||saved==="bush") return saved;}catch(e){}
+    return "town";
+  }
+  function syncMap(map){
+    if(map!=="town"&&map!=="beach"&&map!=="bush") map="town";
+    ["mapSelect","frontMap","frontMissionMap"].forEach(function(id){var el=document.getElementById(id); if(el)el.value=map;});
+    try{if(window.localStorage)window.localStorage.setItem("nedKellyMap",map);}catch(e){}
+    return map;
+  }
+  function markCurrentMap(){
+    var cur=currentMap();
+    document.querySelectorAll("#mapChooser .map-card").forEach(function(card){
+      var isCur=card.getAttribute("data-map")===cur;
+      card.classList.toggle("current",isCur);
+      var badge=card.querySelector(".map-last");
+      if(isCur&&!badge){badge=document.createElement("span");badge.className="map-last";badge.textContent="Last played";card.appendChild(badge);}
+      if(!isCur&&badge)badge.remove();
+    });
+  }
+  function openMapChooser(){
+    markCurrentMap();
+    var c=document.getElementById("mapChooser"); if(c)c.hidden=false;
+    var cur=document.querySelector("#mapChooser .map-card.current"); if(cur)cur.focus();
+  }
+  function closeMapChooser(){var c=document.getElementById("mapChooser"); if(c)c.hidden=true;}
+  function startPlay(){closeMapChooser(); leaveFront(); _chooserBypass=true; var s=document.getElementById("startBtnBig"); if(s)s.click(); else nav("play"); _chooserBypass=false;}
+  document.getElementById("frontStart").addEventListener("click",openMapChooser);
+  document.querySelectorAll("#mapChooser .map-card").forEach(function(card){
+    card.addEventListener("click",function(){syncMap(card.getAttribute("data-map")); startPlay();});
+  });
+  document.getElementById("mapChooserBack").addEventListener("click",function(){closeMapChooser(); showFront();});
+  document.getElementById("mapChooser").addEventListener("click",function(e){if(e.target===this){closeMapChooser(); showFront();}});
+  // Every other Start entry asks for a map first too (restart/play-again do not).
+  ["startBtnBig","tilePlay","startBtn","howStartBtn","lobbyPlayTile","lobbyGoBtn","rankedGoBtn","storeGoBtn","passGoBtn"].forEach(function(id){
+    var el=document.getElementById(id); if(!el)return;
+    el.addEventListener("click",function(e){if(_chooserBypass)return; e.preventDefault(); e.stopImmediatePropagation(); openMapChooser();},true);
+  });
+  var _navPlay=document.querySelector('nav button[data-page="play"]');
+  if(_navPlay)_navPlay.addEventListener("click",function(e){if(_chooserBypass)return; e.preventDefault(); e.stopImmediatePropagation(); openMapChooser();},true);
+  // Restore saved map + keep Settings/front selects synced and saved.
+  var _savedMap=null; try{_savedMap=window.localStorage&&window.localStorage.getItem("nedKellyMap");}catch(e){}
+  syncMap(_savedMap||currentMap());
+  ["mapSelect","frontMap","frontMissionMap"].forEach(function(id){
+    var el=document.getElementById(id); if(el)el.addEventListener("change",function(){syncMap(this.value);});
+  });
+  document.getElementById("frontMissionsStart").addEventListener("click",function(){var m=document.getElementById("modeSelect"); if(m)m.value="story"; var fm=document.getElementById("frontMissionMap"); if(fm)syncMap(fm.value); openMapChooser();});
   document.getElementById("frontMap").addEventListener("change",function(){var ms=document.getElementById("mapSelect"); if(ms)ms.value=this.value; var mm=document.getElementById("frontMissionMap"); if(mm)mm.value=this.value;});
   document.getElementById("frontMissionMap").addEventListener("change",function(){var ms=document.getElementById("mapSelect"); if(ms)ms.value=this.value; var fm=document.getElementById("frontMap"); if(fm)fm.value=this.value;});
   var opt=document.getElementById("frontOptionsPanel"), mis=document.getElementById("frontMissionsPanel");
