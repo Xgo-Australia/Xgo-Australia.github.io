@@ -891,26 +891,156 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     </div>
   </section>
 
-  <section class="page" id="page-how">
-    <div class="card"><h2>How to play — a real game</h2>
-      <ol>
-        <li>Choose a difficulty on the Menu page, then press Start game.</li>
-        <li>Move with <strong>W A S D</strong> (or the arrow keys). Look with the mouse, or drag on a touch screen.</li>
-        <li>Tag the red Outback Ranger police with your Neon Blaster — click, press Space, or tap FIRE. Each robot is worth 20 points.</li>
-        <li><strong>Boxes:</strong> green health boxes (+25 health), yellow ammo boxes (+8 shots) and purple gun boxes (unlock the Blaster Rifle and Rocket Blaster) — 10 boxes around the city, and each one comes back 20 seconds after you take it. <strong>Cars:</strong> two driveable utes (gold + red) — walk near one and tap the big ENTER VEHICLE button, or press E. <strong>Wanted:</strong> stars rise when you tag rangers and fall when you hide — lay low at the hideout to cool down 3x faster. <strong>View:</strong> tap the small VIEW 1ST / VIEW 3RD button in game (or press V) to switch instantly between first-person weapon view and third-person seeing Ned from behind. Settings Camera view does the same and your choice is saved.</li>
-        <li>Outback Ranger police move and shoot light bolts back. If a bolt hits you, you lose health. Health 0 costs a life.</li>
-        <li>You have 12 shots before you must reload (R, or the Reload button). Reloading takes about 1 second.</li>
-        <li>Energy cores are bonus targets worth 10 points and do not shoot back.</li>
-        <li><strong>Crypto coins (new in v100.0):</strong> Bitcoin ₿ +50, Morpho M +40, Ethereum Ξ +35 and Solana ◎ +25 spawn around the city — walk over its little crate to collect it. Building doors start closed — walk up and tap Open Door (or press E) to swing a door open and enter, tap again to close it. In-game demo coins only — no real crypto, no real money, no real trading.</li>
-        <li><strong>Levels:</strong> every 500 points you level up (+50 bonus). <strong>Streak:</strong> tag rangers without taking a hit to build a streak — your best streak saves on this device.</li>
-        <li>Clear all the Outback Ranger police in a wave to go to the next wave. Clear Wave 5 to win. Lose all your lives and it is game over.</li>
-        <li><strong>Story mode:</strong> follow the mission text — reach the green hideout, tag 10 Outback Ranger police, then press <strong>E</strong> near the gold vehicle to get in, drive with W A S D (A / D steer), and drive to the blue escape zone. <strong>Free Roam:</strong> explore Neon Outback City with no timer — tag Outback Ranger police, drive the vehicle, and watch your wanted level.</li>
-        <li><strong>Wanted level:</strong> rangers that spot you raise your wanted level (0–5 stars). Higher wanted means more rangers appear and they shoot faster. Break line of sight and stay away from robots to cool down.</li>
-      </ol>
-      <p class="hint">This is a friendly futuristic game. There is no blood, no gore, and no real weapon. Outback Ranger police simply pop in a flash of light and a new wave appears.</p>
-    <div class="card" id="aboutNedCard"><h2>About Ned Kelly — a fictional futuristic reimagining</h2>
+  <style>
+/* ned-kelly-howto-picture-rows-20270101-1704 — picture key-point How to Play (moelzy 1 Jan: pictures of the icons, easy for kids) */
+#page-how{padding-bottom:70px}
+#page-how .how-head{margin:0 0 2px;font-size:19px}
+#page-how .how-sub{margin:0 0 10px;font-size:12.5px;color:#bcd7f5}
+#page-how .how-grid{display:grid;grid-template-columns:1fr;gap:7px}
+#page-how .how-row{display:flex;gap:10px;align-items:center;background:rgba(8,14,34,.66);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:7px 10px 7px 7px}
+#page-how .how-pic{flex:0 0 52px;width:52px;height:52px;border-radius:10px;background:radial-gradient(circle at 50% 35%,rgba(90,140,220,.35),rgba(5,10,24,.9));border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
+#page-how .how-pic svg{width:46px;height:46px;display:block}
+#page-how .how-txt{min-width:0}
+#page-how .how-txt b{display:block;font-size:13.5px;color:#ffd166;line-height:1.25}
+#page-how .how-txt span{display:block;font-size:12.5px;line-height:1.4;color:#eaf6ff}
+#page-how .how-txt span b,#page-how .how-sub b,#page-how .how-note b{display:inline;color:#ffd166;font-size:inherit}
+#page-how .how-note{margin:10px 0 0;font-size:12px;line-height:1.45;color:#bcd7f5}
+#page-how #aboutNedCard{margin-top:10px}
+#page-how #aboutNedCard summary{cursor:pointer;font-size:13px;font-weight:bold;color:#ffd166}
+#page-how #aboutNedCard p{font-size:12px;line-height:1.5}
+#page-how #howStartBtn{margin-top:12px}
+@media (orientation:landscape) and (min-width:640px){
+ #page-how .how-grid{grid-template-columns:1fr 1fr}
+ #page-how .how-pic{flex-basis:46px;width:46px;height:46px}
+ #page-how .how-pic svg{width:41px;height:41px}
+}
+</style>
+<section class="page" id="page-how">
+    <div class="card"><h2 class="how-head">How to play</h2>
+      <p class="how-sub">Pick a map and mode on the front screen, then tap <b>Start Play</b>. Here is everything, in pictures:</p>
+      <div class="how-grid">
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the thumbstick you push to move" focusable="false">
+<defs><radialGradient id="hwStick" cx="35%" cy="30%"><stop offset="0" stop-color="#9fd8ff"/><stop offset=".55" stop-color="#2b6cb0"/><stop offset="1" stop-color="#123a63"/></radialGradient></defs>
+<ellipse cx="32" cy="54" rx="20" ry="5" fill="rgba(0,0,0,.45)"/>
+<circle cx="32" cy="38" r="19" fill="#101a2e" stroke="#5b7fb8" stroke-width="2"/>
+<circle cx="32" cy="38" r="13" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+<path d="M32 30 L27 42 L37 42 Z" fill="#24344f"/>
+<circle cx="32" cy="27" r="10" fill="url(#hwStick)" stroke="#cfe9ff" stroke-width="1.5"/>
+<ellipse cx="28" cy="23" rx="4" ry="2.6" fill="rgba(255,255,255,.75)"/>
+<path d="M32 4 l4 6 h-8 Z M32 60 l-4-6 h8 Z M4 32 l6-4 v8 Z M60 32 l-6 4 v-8 Z" fill="#ffcd00"/>
+</svg></div><div class="how-txt"><b>Move &amp; look</b><span>Push the <b>left thumbstick</b> (or <b>W A S D</b>) to walk. <b>Drag the screen</b> to look around.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the blaster and target for tagging Rangers" focusable="false">
+<defs><linearGradient id="hwGun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dee8"/><stop offset=".5" stop-color="#7c8a9c"/><stop offset="1" stop-color="#3c4656"/></linearGradient></defs>
+<circle cx="47" cy="17" r="11" fill="none" stroke="#ff4757" stroke-width="2.5"/>
+<path d="M47 2v7M47 25v7M32 17h7M55 17h7" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="47" cy="17" r="2.6" fill="#ff4757"/>
+<path d="M6 40 L34 34 L38 38 L24 42 L22 52 L14 54 L12 44 L6 46 Z" fill="url(#hwGun)" stroke="#1c2431" stroke-width="1.6"/>
+<rect x="30" y="32" width="10" height="5" rx="2" fill="#2b3444"/>
+<circle cx="19" cy="40" r="4.5" fill="#4a5568" stroke="#cbd5e0"/>
+<path d="M40 36 l7-2 M41 40 l6 1" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="8" y="46" width="7" height="9" rx="2" transform="rotate(14 11 50)" fill="#6b4a2b"/>
+</svg></div><div class="how-txt"><b>Tag the Rangers</b><span>Tap <b>FIRE</b> / <b>X SHOOT</b> (Space or click). Each Ranger tagged = <b>20 points</b>. Dodge their light bolts!</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the cream first-aid tin with a red cross" focusable="false">
+<defs><linearGradient id="hwTin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e3"/><stop offset=".6" stop-color="#e8dcc0"/><stop offset="1" stop-color="#b8a67e"/></linearGradient></defs>
+<ellipse cx="32" cy="56" rx="19" ry="4.5" fill="rgba(0,0,0,.45)"/>
+<rect x="13" y="16" width="38" height="38" rx="5" fill="url(#hwTin)" stroke="#8a7a55" stroke-width="1.8"/>
+<rect x="13" y="16" width="38" height="8" rx="4" fill="#d9c9a3" stroke="#8a7a55"/>
+<rect x="28" y="12" width="8" height="7" rx="2" fill="#9aa3ad" stroke="#5b6672"/>
+<path d="M28 30h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#d62828" stroke="#8f1d1d"/>
+<path d="M16 50 q6 3 12 0 M40 22 q5 2 8 0" stroke="rgba(120,100,60,.55)" fill="none" stroke-width="1.6"/>
+</svg></div><div class="how-txt"><b>Health tin</b><span>Walk over the <b>cream tin with the red cross</b> for <b>+25 health</b>.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the olive ammo tin with brass cartridges" focusable="false">
+<defs><linearGradient id="hwAmmo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8450"/><stop offset=".6" stop-color="#55603a"/><stop offset="1" stop-color="#39412a"/></linearGradient></defs>
+<ellipse cx="32" cy="56" rx="19" ry="4.5" fill="rgba(0,0,0,.45)"/>
+<rect x="12" y="18" width="40" height="36" rx="4" fill="url(#hwAmmo)" stroke="#2c3320" stroke-width="1.8"/>
+<rect x="12" y="18" width="40" height="8" rx="4" fill="#66714a" stroke="#2c3320"/>
+<path d="M18 14 q14-7 28 0" fill="none" stroke="#39412a" stroke-width="3"/>
+<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="#e8e4c8" letter-spacing="1">AMMO</text>
+<g fill="#d9a441" stroke="#8a5a14"><rect x="20" y="47" width="4" height="6" rx="1"/><rect x="27" y="47" width="4" height="6" rx="1"/><rect x="34" y="47" width="4" height="6" rx="1"/><rect x="41" y="47" width="4" height="6" rx="1"/></g>
+</svg></div><div class="how-txt"><b>Ammo tin</b><span>Walk over the <b>olive AMMO tin</b> for <b>+8 shots</b>.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the timber gun crate" focusable="false">
+<defs><linearGradient id="hwWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b07a45"/><stop offset=".6" stop-color="#8a5a30"/><stop offset="1" stop-color="#65401f"/></linearGradient></defs>
+<ellipse cx="32" cy="56" rx="20" ry="4.5" fill="rgba(0,0,0,.45)"/>
+<rect x="11" y="15" width="42" height="39" rx="3" fill="url(#hwWood)" stroke="#4c2f16" stroke-width="1.8"/>
+<path d="M11 28h42M11 41h42" stroke="#5d3a1c" stroke-width="2"/>
+<rect x="11" y="15" width="7" height="39" fill="rgba(0,0,0,.18)"/><rect x="46" y="15" width="7" height="39" fill="rgba(0,0,0,.18)"/>
+<path d="M20 36 L42 32 L45 35 L33 38 L32 45 L26 46 L25 39 L20 40 Z" fill="rgba(40,24,10,.75)"/>
+<circle cx="28" cy="37" r="3.4" fill="rgba(40,24,10,.75)"/>
+<g fill="#3a2410"><circle cx="15" cy="19" r="1.4"/><circle cx="49" cy="19" r="1.4"/><circle cx="15" cy="50" r="1.4"/><circle cx="49" cy="50" r="1.4"/></g>
+</svg></div><div class="how-txt"><b>Gun crate</b><span>The <b>timber crate</b> unlocks the Blaster Rifle + Rocket Blaster. Pickups come back after 20 seconds.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the gold ute with the small E enter button" focusable="false">
+<defs><linearGradient id="hwUte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#e0a81e"/><stop offset="1" stop-color="#9c6f0e"/></linearGradient></defs>
+<ellipse cx="30" cy="53" rx="24" ry="4.5" fill="rgba(0,0,0,.45)"/>
+<path d="M5 42 L8 31 L20 29 L26 19 L40 19 L45 29 L56 31 L57 42 L50 42 A7 7 0 0 0 36 42 L24 42 A7 7 0 0 0 10 42 Z" fill="url(#hwUte)" stroke="#6e4f08" stroke-width="1.7"/>
+<path d="M28 22 L38 22 L41 29 L27 29 Z" fill="#bfe3f2" stroke="#5b7a8a"/>
+<path d="M45 30 L56 32" stroke="#6e4f08" stroke-width="2"/>
+<circle cx="17" cy="43" r="6.5" fill="#1c1c22" stroke="#8a8f98" stroke-width="2"/><circle cx="43" cy="43" r="6.5" fill="#1c1c22" stroke="#8a8f98" stroke-width="2"/>
+<circle cx="17" cy="43" r="2.2" fill="#c8ccd4"/><circle cx="43" cy="43" r="2.2" fill="#c8ccd4"/>
+<rect x="38" y="2" width="24" height="15" rx="7.5" fill="#0b3d2e" stroke="#00e5a0" stroke-width="1.8"/>
+<text x="50" y="13.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="bold" fill="#a7f3d0">E</text>
+</svg></div><div class="how-txt"><b>Drive a ute</b><span>Walk to a gold or red ute and tap the small <b>E ENTER</b> (or press <b>E</b>). <b>E</b> opens doors too.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of wanted stars over the green hideout" focusable="false">
+<path d="M10 34 L32 14 L54 34 L49 34 L49 54 L15 54 L15 34 Z" fill="#2e7d4f" stroke="#17452c" stroke-width="1.8"/>
+<rect x="27" y="40" width="10" height="14" fill="#5d3a1c"/>
+<rect x="19" y="38" width="7" height="7" fill="#ffe9a8"/><rect x="39" y="38" width="7" height="7" fill="#ffe9a8"/>
+<g fill="#ffcd00" stroke="#9c7a00" stroke-width="1">
+<path d="M14 4 l2 4.4 4.8.6-3.5 3.3 1 4.7-4.3-2.4-4.3 2.4 1-4.7L7.2 9l4.8-.6Z"/>
+<path d="M32 1 l2.4 5.2 5.7.7-4.2 3.9 1.2 5.6-5.1-2.8-5.1 2.8 1.2-5.6-4.2-3.9 5.7-.7Z"/>
+<path d="M50 4 l2 4.4 4.8.6-3.5 3.3 1 4.7-4.3-2.4-4.3 2.4 1-4.7L43.2 9l4.8-.6Z"/></g>
+</svg></div><div class="how-txt"><b>Wanted stars</b><span>Tagging Rangers raises your <b>stars (0–5)</b>. Hide at the <b>green hideout</b> to cool down 3× faster.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of Ned iron helmet with the view button" focusable="false">
+<defs><linearGradient id="hwHelm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ccd4"/><stop offset=".55" stop-color="#7c828e"/><stop offset="1" stop-color="#454b57"/></linearGradient></defs>
+<path d="M22 8 h20 v34 a10 10 0 0 1-20 0 Z" fill="url(#hwHelm)" stroke="#2c313a" stroke-width="1.8"/>
+<rect x="27" y="22" width="10" height="4" rx="2" fill="#10131a"/>
+<path d="M26 12 v30 M38 12 v30" stroke="rgba(255,255,255,.35)" stroke-width="1.6"/>
+<g fill="#2c313a"><circle cx="25" cy="14" r="1.3"/><circle cx="39" cy="14" r="1.3"/><circle cx="25" cy="46" r="1.3"/><circle cx="39" cy="46" r="1.3"/></g>
+<path d="M8 30 q6-9 14-9 M56 30 q-6-9-14-9" fill="none" stroke="#00c2ff" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M8 30 l-1-6 M8 30 l6-2 M56 30 l1-6 M56 30 l-6-2" stroke="#00c2ff" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="14" y="52" width="36" height="10" rx="5" fill="#101a2e" stroke="#5b7fb8"/>
+<text x="32" y="59.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.5" font-weight="bold" fill="#cfe9ff">VIEW 1ST/3RD</text>
+</svg></div><div class="how-txt"><b>Change your view</b><span>Tap <b>VIEW 1ST / VIEW 3RD</b> (or <b>V</b>) — through Ned’s eyes, or see Ned from behind.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the A jump and B kneel buttons with dash lines" focusable="false">
+<path d="M4 22h14M2 32h16M6 42h12" stroke="#00c2ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="42" cy="20" r="13" fill="#1e9e57" stroke="#bff0d4" stroke-width="2"/>
+<text x="42" y="26" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#fff">A</text>
+<circle cx="24" cy="46" r="12" fill="#c0392b" stroke="#f5c6c0" stroke-width="2"/>
+<text x="24" y="52" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#fff">B</text>
+<path d="M40 44 q8-6 14 0 M44 52 q6-4 11 0" fill="none" stroke="#ffcd00" stroke-width="2.6" stroke-linecap="round"/>
+</svg></div><div class="how-txt"><b>Jump, kneel, dash</b><span><b>A JUMP</b> hops. <b>B KNEEL</b> steadies your aim. Hold <b>DASH</b> to sprint.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the Town, Beach and Bush Forest maps" focusable="false">
+<rect x="3" y="12" width="18" height="40" rx="3" fill="#3a2c22" stroke="#c8a165"/>
+<path d="M6 52 V30 l6-5 6 5 v22 M9 52v-9h6v9" fill="#8a6a4a"/>
+<rect x="23" y="12" width="18" height="40" rx="3" fill="#f2d492" stroke="#c8a165"/>
+<path d="M23 40 q5-4 9 0 q5 4 9 0 v12 H23Z" fill="#1e88c7"/>
+<path d="M32 34 q-6-8-12-6 M32 34 q0-10 7-11 M32 34 q7-6 9 1" stroke="#2e9e57" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<rect x="43" y="12" width="18" height="40" rx="3" fill="#274d33" stroke="#c8a165"/>
+<path d="M52 16 l6 14 h-4 l6 12 H44 l6-12 h-4Z" fill="#3f9e5f"/>
+<rect x="50" y="42" width="4" height="9" fill="#6b4a2b"/>
+</svg></div><div class="how-txt"><b>Pick a map</b><span><b>Outback Town</b>, <b>Beach</b> or <b>Bush Forest</b> — choose on the front screen, then Start Play.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of hearts for lives and the square reload button" focusable="false">
+<g fill="#e63946" stroke="#8f1d2c" stroke-width="1.4">
+<path d="M16 22 q-8-9-14-2 q-5 7 14 18 q19-11 14-18 q-6-7-14 2Z" transform="translate(2,-4) scale(.92)"/>
+<path d="M44 14 q-6-7-11-1.5 Q29 18 44 27 q15-9 11-14.5 Q50 7 44 14Z"/>
+</g>
+<rect x="30" y="34" width="26" height="26" rx="5" fill="#3a1030" stroke="#ff7ac0" stroke-width="2.2"/>
+<path d="M50 43 a8 8 0 1 0 2 7" fill="none" stroke="#ffd6ec" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M53 40 v7 h-7" fill="none" stroke="#ffd6ec" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 50 h14 M8 56 h10" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+</svg></div><div class="how-txt"><b>Lives &amp; reload</b><span>You get <b>12 shots</b>, then tap <b>RELOAD □</b> (or <b>R</b>). Health at 0 loses a life. Clear Wave 5 to win!</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the glowing amber energy core bonus" focusable="false">
+<defs><radialGradient id="hwCore" cx="42%" cy="38%"><stop offset="0" stop-color="#fff7d6"/><stop offset=".45" stop-color="#ffb703"/><stop offset="1" stop-color="#b35c00"/></radialGradient></defs>
+<ellipse cx="32" cy="55" rx="16" ry="4" fill="rgba(0,0,0,.45)"/>
+<circle cx="32" cy="30" r="17" fill="none" stroke="#9aa3ad" stroke-width="4"/>
+<path d="M32 13 L43 30 L32 47 L21 30 Z" fill="url(#hwCore)" stroke="#7a3d00" stroke-width="1.6"/>
+<path d="M21 30h22M32 13v34" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>
+<circle cx="32" cy="30" r="4" fill="#fffbe8"/>
+<g fill="#ffd166"><circle cx="10" cy="14" r="2"/><circle cx="54" cy="12" r="2.4"/><circle cx="56" cy="44" r="2"/><circle cx="8" cy="42" r="1.7"/></g>
+</svg></div><div class="how-txt"><b>Bonus points</b><span>Glowing <b>energy cores</b> = +10. Demo coins are just for fun — no real money.</span></div></div>
+      </div>
+      <p class="how-note">Friendly game: no blood, no gore, no real weapon — Rangers pop in a flash of light. Story mode has 5 missions; Free Roam has no timer.</p>
+    <details class="card" id="aboutNedCard"><summary>About Ned Kelly — a fictional futuristic reimagining</summary>
       <p>The real Ned Kelly (1855–1880) was an Australian bushranger in the 1870s, famous for the iron helmet and armour his gang made. This game is <strong>not</strong> history: it reimagines Ned Kelly as a fictional futuristic outlaw hero in 2077, in neon iron armour, fighting Outback Ranger police in a made-up neon city. It is not a likeness of a real person, it does not glorify crime, and nothing here is a true account of Ned Kelly's life. The enemies are fictional Outback Ranger police characters with a generic RANGER badge — no real police insignia, logos or likenesses.</p>
-    </div>
+    </details>
       <button class="btn" id="howStartBtn">Start game</button>
     </div>
   </section>
