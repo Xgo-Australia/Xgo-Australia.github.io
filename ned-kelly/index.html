@@ -6599,22 +6599,174 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
           ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
         } else if (t.kind === "logseat") {
-          var lg = ctx.createLinearGradient(0, gY-size*0.34, 0, gY);
-          lg.addColorStop(0, shade("#8a6248", fogB)); lg.addColorStop(1, shade("#4e3428", fogB));
+          // Realistic campfire log seat (ned-kelly-logseat-20270101-2327):
+          // a solid fallen gum log, not a flat ellipse - rough bark with
+          // longitudinal ridges and furrows, a pale worn-smooth seat patch
+          // on top where people sit, sawn ends with growth rings, radial
+          // checks and a bark rim, knots and a broken branch stub, warm
+          // firelight on the campfire side, dust caked underneath and a
+          // long soft dusk shadow. Same place and footprint; seeded by
+          // position, capped, no flicker.
+          var lsSeed = Math.abs(Math.sin(t.x*23.71 + t.y*41.13));
+          var lsCy = gY - size*0.17, lsRx = size*0.52, lsRy = size*0.19;
+          // long soft dusk shadow and disturbed dirt/ash at the base
+          ctx.fillStyle = "rgba(30,16,10,0.20)"; ctx.beginPath();
+          ctx.ellipse(sx+size*0.30, gY+size*0.045, size*0.62, size*0.060, 0.04, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = shade("#7d5a3c", fogB); ctx.beginPath();
+          ctx.ellipse(sx, gY+size*0.020, size*0.54, size*0.052, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(190,176,160,0.35)"; ctx.beginPath();
+          ctx.ellipse(sx-size*0.10, gY+size*0.012, size*0.34, size*0.032, 0, 0, Math.PI*2); ctx.fill();
+          // bark body: dusk-lit crown shading down to a dark underside
+          var lg = ctx.createLinearGradient(0, lsCy-lsRy, 0, lsCy+lsRy);
+          lg.addColorStop(0, shade("#9a7350", fogB));
+          lg.addColorStop(0.34, shade("#7a563c", fogB));
+          lg.addColorStop(0.72, shade("#553a2a", fogB));
+          lg.addColorStop(1, shade("#38261c", fogB));
           ctx.fillStyle = lg;
-          ctx.beginPath(); ctx.ellipse(sx, gY-size*0.17, size*0.52, size*0.19, 0, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = shade("#c8a878", fogB);
-          ctx.beginPath(); ctx.ellipse(sx-size*0.50, gY-size*0.17, size*0.075, size*0.17, 0, 0, Math.PI*2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(sx+size*0.50, gY-size*0.17, size*0.075, size*0.17, 0, 0, Math.PI*2); ctx.fill();
-          ctx.strokeStyle = "rgba(80,52,32,0.55)"; ctx.lineWidth = Math.max(1, size*0.014);
-          ctx.beginPath(); ctx.ellipse(sx-size*0.50, gY-size*0.17, size*0.04, size*0.10, 0, 0, Math.PI*2); ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(sx+size*0.50, gY-size*0.17, size*0.04, size*0.10, 0, 0, Math.PI*2); ctx.stroke();
-          ctx.strokeStyle = "rgba(52,32,18,0.4)";
-          for (var lg2=0; lg2<3; lg2++){
+          ctx.beginPath(); ctx.ellipse(sx, lsCy, lsRx, lsRy, 0, 0, Math.PI*2); ctx.fill();
+          // clip detail to the log body
+          ctx.save();
+          ctx.beginPath(); ctx.ellipse(sx, lsCy, lsRx, lsRy, 0, 0, Math.PI*2); ctx.clip();
+          // longitudinal bark ridges and dark furrows, seeded wobble,
+          // following the curve of the log (denser/darker low down)
+          ctx.lineCap = "round";
+          for (var br=0; br<9; br++){
+            var brF = -0.78 + br*0.195;               // -1 top .. 1 bottom
+            var brY = lsCy + lsRy*brF;
+            var brHalf = lsRx*Math.sqrt(Math.max(0.05, 1-brF*brF))*0.98;
+            ctx.strokeStyle = br%2 ? "rgba(40,24,14,0.55)" : "rgba(190,148,102,0.42)";
+            ctx.lineWidth = Math.max(1, size*(br%2 ? 0.016 : 0.011));
             ctx.beginPath();
-            ctx.moveTo(sx-size*0.44, gY-size*(0.26-lg2*0.09));
-            ctx.lineTo(sx+size*0.44, gY-size*(0.24-lg2*0.09));
+            for (var bs9=0; bs9<=5; bs9++){
+              var bu9 = -1 + bs9*0.4;
+              var bx9 = sx + bu9*brHalf;
+              var by9 = brY + size*0.008*Math.sin(lsSeed*40 + br*3.1 + bs9*2.3)
+                        + lsRy*0.10*bu9*bu9*(brF > 0 ? 1 : -0.4);
+              if (bs9===0) ctx.moveTo(bx9, by9); else ctx.lineTo(bx9, by9);
+            }
             ctx.stroke();
+          }
+          // short vertical bark cracks breaking up the ridges
+          ctx.strokeStyle = "rgba(34,20,12,0.6)"; ctx.lineWidth = Math.max(1, size*0.010);
+          for (var bc=0; bc<7; bc++){
+            var bcU = -0.72 + bc*0.24 + 0.05*Math.sin(lsSeed*31+bc*4.7);
+            var bcF = -0.35 + 0.65*Math.abs(Math.sin(lsSeed*17+bc*2.9));
+            var bcX = sx + bcU*lsRx*Math.sqrt(Math.max(0.1,1-bcF*bcF));
+            var bcY = lsCy + lsRy*bcF;
+            ctx.beginPath();
+            ctx.moveTo(bcX, bcY-size*0.030);
+            ctx.lineTo(bcX+size*0.010*Math.sin(bc*5.3), bcY+size*0.012);
+            ctx.lineTo(bcX-size*0.006, bcY+size*0.038);
+            ctx.stroke();
+          }
+          // pale worn-smooth seat patch on the crown, polished by use,
+          // with fine lengthwise grain and two darker sit-worn hollows
+          var seatG = ctx.createLinearGradient(0, lsCy-lsRy, 0, lsCy-lsRy*0.1);
+          seatG.addColorStop(0, shade("#c9a878", fogB));
+          seatG.addColorStop(1, shade("#a37f54", fogB));
+          ctx.fillStyle = seatG; ctx.beginPath();
+          ctx.ellipse(sx, lsCy-lsRy*0.62, lsRx*0.86, lsRy*0.42, 0, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "rgba(110,78,46,0.45)"; ctx.lineWidth = Math.max(1, size*0.007);
+          for (var sg=0; sg<4; sg++){
+            var sgY = lsCy - lsRy*(0.86 - sg*0.17);
+            var sgHalf = lsRx*(0.62 + 0.10*Math.sin(sg*2.1+lsSeed*9));
+            ctx.beginPath();
+            ctx.moveTo(sx-sgHalf, sgY+size*0.010);
+            ctx.quadraticCurveTo(sx, sgY-size*0.012, sx+sgHalf, sgY+size*0.008);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(96,64,38,0.30)";
+          ctx.beginPath(); ctx.ellipse(sx-lsRx*0.34, lsCy-lsRy*0.66, lsRx*0.26, lsRy*0.24, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(sx+lsRx*0.30, lsCy-lsRy*0.62, lsRx*0.24, lsRy*0.22, 0, 0, Math.PI*2); ctx.fill();
+          // knots in the bark with growth-ring halos
+          var lsKnots = [[-0.38,0.30],[0.16,0.52],[0.58,0.18]];
+          for (var lk=0; lk<3; lk++){
+            var lkX = sx + lsKnots[lk][0]*lsRx, lkY = lsCy + lsKnots[lk][1]*lsRy;
+            ctx.strokeStyle = "rgba(150,112,72,0.5)"; ctx.lineWidth = Math.max(1, size*0.008);
+            ctx.beginPath(); ctx.ellipse(lkX, lkY, size*0.038, size*0.024, 0.15, 0, Math.PI*2); ctx.stroke();
+            ctx.fillStyle = shade("#4a3222", fogB); ctx.beginPath();
+            ctx.ellipse(lkX, lkY, size*0.024, size*0.015, 0.15, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = shade("#2a1c12", fogB); ctx.beginPath();
+            ctx.ellipse(lkX, lkY, size*0.010, size*0.006, 0.15, 0, Math.PI*2); ctx.fill();
+          }
+          // warm firelight wash on the side facing the campfire and
+          // dust caked along the underside where it meets the dirt
+          var fireSide = t.x < 12 ? 1 : -1;
+          var fireG = ctx.createLinearGradient(sx-fireSide*lsRx, 0, sx+fireSide*lsRx, 0);
+          fireG.addColorStop(0, "rgba(255,150,70,0)");
+          fireG.addColorStop(0.72, "rgba(255,150,70,0.05)");
+          fireG.addColorStop(1, "rgba(255,166,84,0.30)");
+          ctx.fillStyle = fireG;
+          ctx.fillRect(sx-lsRx, lsCy-lsRy, lsRx*2, lsRy*2);
+          ctx.fillStyle = "rgba(166,104,58,0.34)"; ctx.beginPath();
+          ctx.ellipse(sx, lsCy+lsRy*0.88, lsRx*0.94, lsRy*0.30, 0, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+          // dusk rim light along the crown
+          ctx.strokeStyle = "rgba(255,196,138,0.55)"; ctx.lineWidth = Math.max(1, size*0.011);
+          ctx.beginPath();
+          ctx.ellipse(sx, lsCy, lsRx*0.995, lsRy*0.995, 0, Math.PI*1.08, Math.PI*1.92);
+          ctx.stroke();
+          // broken branch stub poking from the upper bark
+          var stubX = sx + (lsSeed > 0.5 ? -0.30 : 0.34)*lsRx;
+          var stubY = lsCy - lsRy*0.78;
+          ctx.strokeStyle = shade("#5d4030", fogB); ctx.lineWidth = Math.max(2, size*0.045);
+          ctx.beginPath(); ctx.moveTo(stubX, stubY+size*0.02);
+          ctx.lineTo(stubX+size*0.035, stubY-size*0.055); ctx.stroke();
+          ctx.fillStyle = shade("#c9a876", fogB); ctx.beginPath();
+          ctx.ellipse(stubX+size*0.037, stubY-size*0.058, size*0.020, size*0.013, 0.5, 0, Math.PI*2); ctx.fill();
+          // sawn ends: pale heartwood, growth rings, radial checks,
+          // dark bark rim, shaded toward the underside
+          for (var le=0; le<2; le++){
+            var leDir = le ? 1 : -1;
+            var leX = sx + leDir*lsRx*0.965;
+            var leRx = size*0.082, leRy = lsRy*0.96;
+            ctx.fillStyle = shade("#4e3428", fogB); ctx.beginPath();
+            ctx.ellipse(leX, lsCy, leRx*1.14, leRy*1.02, 0, 0, Math.PI*2); ctx.fill();
+            var endG = ctx.createLinearGradient(0, lsCy-leRy, 0, lsCy+leRy);
+            endG.addColorStop(0, shade("#dcbd8e", fogB));
+            endG.addColorStop(0.55, shade("#c8a878", fogB));
+            endG.addColorStop(1, shade("#9a764e", fogB));
+            ctx.fillStyle = endG; ctx.beginPath();
+            ctx.ellipse(leX, lsCy, leRx, leRy, 0, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = "rgba(110,76,44,0.55)"; ctx.lineWidth = Math.max(1, size*0.007);
+            for (var ring=1; ring<=3; ring++){
+              ctx.beginPath();
+              ctx.ellipse(leX, lsCy, leRx*(0.28+ring*0.22), leRy*(0.28+ring*0.22), 0, 0, Math.PI*2);
+              ctx.stroke();
+            }
+            ctx.fillStyle = shade("#8a623e", fogB); ctx.beginPath();
+            ctx.ellipse(leX, lsCy, leRx*0.16, leRy*0.16, 0, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = "rgba(70,44,24,0.7)"; ctx.lineWidth = Math.max(1, size*0.009);
+            for (var chk=0; chk<3; chk++){
+              var chkA = lsSeed*6.28 + le*2.4 + chk*2.15;
+              ctx.beginPath();
+              ctx.moveTo(leX+Math.cos(chkA)*leRx*0.18, lsCy+Math.sin(chkA)*leRy*0.18);
+              ctx.lineTo(leX+Math.cos(chkA)*leRx*0.96, lsCy+Math.sin(chkA)*leRy*0.96);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = "rgba(255,205,160,0.5)"; ctx.lineWidth = Math.max(1, size*0.008);
+            ctx.beginPath();
+            ctx.ellipse(leX, lsCy, leRx*1.05, leRy*0.99, 0, Math.PI*1.15, Math.PI*1.85);
+            ctx.stroke();
+          }
+          // dry grass tufts and small stones tucked against the log
+          for (var lgr=0; lgr<7; lgr++){
+            var lgrX = sx + size*Math.sin(lgr*4.13+lsSeed*20)*0.50;
+            var lgrH = size*(0.06+0.045*Math.abs(Math.sin(lgr*5.7+lsSeed*8)));
+            ctx.strokeStyle = lgr%3 ? "rgba(168,140,84,0.75)" : "rgba(122,128,72,0.8)";
+            ctx.lineWidth = Math.max(1, size*0.008);
+            ctx.beginPath(); ctx.moveTo(lgrX, gY+size*0.025);
+            ctx.quadraticCurveTo(lgrX+size*0.010*Math.sin(lgr*7.1), gY-lgrH*0.6,
+                                 lgrX+size*0.032*Math.sin(lgr*2.7+1), gY-lgrH);
+            ctx.stroke();
+          }
+          ctx.fillStyle = shade("#8a7a68", fogB);
+          for (var lst=0; lst<4; lst++){
+            ctx.beginPath();
+            ctx.ellipse(sx+size*Math.sin(lst*5.31+2.2)*0.48,
+                        gY+size*(0.030+0.016*Math.abs(Math.sin(lst*3.3))),
+                        size*(0.018+0.010*Math.abs(Math.sin(lst*6.7))), size*0.010, lst*0.8, 0, Math.PI*2);
+            ctx.fill();
           }
         } else { // crate
           var cw = size*0.78, ch = size*0.66, cTop = gY - ch;
