@@ -7593,8 +7593,152 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.beginPath(); ctx.moveTo(W*0.42, H); ctx.lineTo(W*0.58, H); ctx.lineTo(W*0.53, H*0.62); ctx.lineTo(W*0.47, H*0.62); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "rgba(0,0,0,0.15)";
     for (var tr=0; tr<8; tr++){ var ty = H*0.66 + tr*H*0.04; ctx.fillRect(W*0.485, ty, W*0.03, 3); }
-    ctx.fillStyle = "#3a2a1a";
-    for (var fp=0; fp<5; fp++){ var fx = W*(0.36 - fp*0.02), fy = H*(0.98 - fp*0.07), fh = H*(0.05 + fp*0.008); ctx.fillRect(fx, fy - fh, 5, fh); }
+    // Realistic split-rail fence (ned-kelly-split-rail-fence-20270101-2007):
+    // weathered grey-brown posts with grain, angled caps, sunlit edges and
+    // bolt heads, two sagging rails each side of the dirt road receding to
+    // the horizon, long dusk shadows and dry grass at the post bases —
+    // instead of five flat 5px rectangles floating on one side.
+    (function splitRailFence(){
+      var horizonY = H*0.62;
+      // post stations: t=0 nearest the viewer, t=1 at the horizon.
+      // x follows the road edge inward; height shrinks with distance.
+      var stations = [0, 0.22, 0.42, 0.60, 0.76, 0.89, 1];
+      function station(side, t){
+        var baseY = H*(0.995 - 0.345*t*t - 0.03*t);
+        var edgeX = W*(side < 0 ? 0.295 + 0.16*t : 0.705 - 0.16*t);
+        var ph = H*(0.115*(1-t) + 0.018) * (H > W ? 0.82 : 1);
+        var pw = Math.max(2.2, Math.min(W, H)*0.016*(1-t) + 1.6);
+        return {x: edgeX, y: baseY, h: ph, w: pw, t: t};
+      }
+      for (var sideI=0; sideI<2; sideI++){
+        var side = sideI ? 1 : -1;
+        var posts = stations.map(function(t){ return station(side, t); });
+        // long dusk shadows raking left across the dirt (sun low right)
+        for (var sh=0; sh<posts.length; sh++){
+          var sp = posts[sh];
+          ctx.fillStyle = "rgba(46,20,10,0.32)";
+          ctx.beginPath();
+          ctx.moveTo(sp.x - sp.w*0.4, sp.y);
+          ctx.lineTo(sp.x - sp.h*0.85, sp.y + sp.h*0.10);
+          ctx.lineTo(sp.x - sp.h*0.85 + sp.w*0.8, sp.y + sp.h*0.13);
+          ctx.lineTo(sp.x + sp.w*0.5, sp.y + sp.h*0.03);
+          ctx.closePath(); ctx.fill();
+        }
+        // sagging split rails between posts (drawn behind the posts)
+        var railFracs = [0.80, 0.47];
+        for (var r=0; r<railFracs.length; r++){
+          for (var i=0; i<posts.length-1; i++){
+            var a = posts[i], b = posts[i+1];
+            var ay = a.y - a.h*railFracs[r], by = b.y - b.h*railFracs[r];
+            var sag = (a.h + b.h)*0.035;
+            var thickA = Math.max(1.6, a.h*0.085), thickB = Math.max(1.2, b.h*0.085);
+            var mx = (a.x + b.x)/2, my = (ay + by)/2 + sag;
+            // rail body: weathered timber, warmer toward the sun
+            var rg = ctx.createLinearGradient(a.x, ay - thickA, a.x, ay + thickA);
+            rg.addColorStop(0, "#8a6b4a"); rg.addColorStop(0.45, "#6e5136");
+            rg.addColorStop(1, "#4a3421");
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.moveTo(a.x, ay - thickA/2);
+            ctx.quadraticCurveTo(mx, my - thickA*0.42, b.x, by - thickB/2);
+            ctx.lineTo(b.x, by + thickB/2);
+            ctx.quadraticCurveTo(mx, my + thickA*0.42, a.x, ay + thickA/2);
+            ctx.closePath(); ctx.fill();
+            // sunlit top edge of the rail
+            ctx.strokeStyle = "rgba(255,190,120,0.55)";
+            ctx.lineWidth = Math.max(1, thickA*0.22); ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(a.x, ay - thickA/2);
+            ctx.quadraticCurveTo(mx, my - thickA*0.42, b.x, by - thickB/2);
+            ctx.stroke();
+            // dark grain line along the rail + a knot or two
+            ctx.strokeStyle = "rgba(38,24,14,0.55)";
+            ctx.lineWidth = Math.max(0.8, thickA*0.14);
+            ctx.beginPath(); ctx.moveTo(a.x, ay + thickA*0.12);
+            ctx.quadraticCurveTo(mx, my + thickA*0.1, b.x, by + thickB*0.12);
+            ctx.stroke();
+            if (i < 3){
+              ctx.fillStyle = "rgba(40,26,16,0.7)";
+              ctx.beginPath();
+              ctx.ellipse(a.x + (b.x-a.x)*0.38, ay + (by-ay)*0.38 + sag*0.7,
+                          Math.max(1, thickA*0.2), Math.max(0.8, thickA*0.14),
+                          0, 0, Math.PI*2);
+              ctx.fill();
+            }
+          }
+        }
+        // posts: tapered, slight lean on a couple, angled weathered cap
+        for (var p=0; p<posts.length; p++){
+          var post = posts[p];
+          var lean = ((p*37 + sideI*13) % 5 - 2) * post.w*0.14;
+          var topX = post.x + lean, topY = post.y - post.h;
+          var pg = ctx.createLinearGradient(post.x - post.w, 0, post.x + post.w, 0);
+          pg.addColorStop(0, "#4c3826"); pg.addColorStop(0.55, "#7d5f40");
+          pg.addColorStop(1, "#a37c52");
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.moveTo(post.x - post.w*0.62, post.y);
+          ctx.lineTo(topX - post.w*0.42, topY + post.w*0.5);
+          ctx.lineTo(topX + post.w*0.05, topY);            // angled cap peak
+          ctx.lineTo(topX + post.w*0.46, topY + post.w*0.42);
+          ctx.lineTo(post.x + post.w*0.62, post.y);
+          ctx.closePath(); ctx.fill();
+          // sunlit right edge + shadowed left edge
+          ctx.strokeStyle = "rgba(255,196,128,0.7)";
+          ctx.lineWidth = Math.max(1, post.w*0.2); ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(topX + post.w*0.05, topY);
+          ctx.lineTo(topX + post.w*0.46, topY + post.w*0.42);
+          ctx.lineTo(post.x + post.w*0.62, post.y);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(30,18,10,0.6)";
+          ctx.beginPath();
+          ctx.moveTo(topX - post.w*0.42, topY + post.w*0.5);
+          ctx.lineTo(post.x - post.w*0.62, post.y);
+          ctx.stroke();
+          // vertical grain cracks
+          ctx.strokeStyle = "rgba(42,28,16,0.55)";
+          ctx.lineWidth = Math.max(0.7, post.w*0.12);
+          for (var gr=0; gr<3; gr++){
+            var gxOff = (gr-1)*post.w*0.26;
+            ctx.beginPath();
+            ctx.moveTo(topX + gxOff, topY + post.h*0.14);
+            ctx.quadraticCurveTo(post.x + gxOff*1.2, post.y - post.h*0.5,
+                                 post.x + gxOff*1.3, post.y - post.h*0.06);
+            ctx.stroke();
+          }
+          // bolt heads where the rails meet the post
+          for (var bt=0; bt<railFracs.length; bt++){
+            var boltY = post.y - post.h*railFracs[bt];
+            var boltX = post.x + lean*railFracs[bt];
+            ctx.fillStyle = "#2e2015";
+            ctx.beginPath();
+            ctx.arc(boltX, boltY, Math.max(0.9, post.w*0.17), 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,214,160,0.8)";
+            ctx.beginPath();
+            ctx.arc(boltX - post.w*0.05, boltY - post.w*0.05,
+                    Math.max(0.4, post.w*0.06), 0, Math.PI*2);
+            ctx.fill();
+          }
+          // dirt mound + dry grass tuft at the base
+          ctx.fillStyle = "rgba(120,74,40,0.75)";
+          ctx.beginPath();
+          ctx.ellipse(post.x, post.y + 1, post.w*1.5, Math.max(1.4, post.w*0.42),
+                      0, 0, Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(176,148,84,0.9)";
+          ctx.lineWidth = Math.max(0.8, post.w*0.14); ctx.lineCap = "round";
+          for (var gt=0; gt<5; gt++){
+            var gLean = (gt-2)*post.w*0.34;
+            ctx.beginPath();
+            ctx.moveTo(post.x + (gt-2)*post.w*0.22, post.y);
+            ctx.quadraticCurveTo(post.x + gLean, post.y - post.h*0.07,
+                                 post.x + gLean*1.5, post.y - post.h*0.11);
+            ctx.stroke();
+          }
+        }
+      }
+    })();
     function gum(tx, th){
       // Realistic eucalypt (1 Jan): tapered trunk with mottled shedding
       // bark (cream, grey, salmon patches, dark stocking at the base),
