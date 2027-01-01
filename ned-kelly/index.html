@@ -4148,10 +4148,53 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       ctx.clip();
       ctx.globalAlpha = 1;
       if (t.kind === "peer") {
-        ctx.fillStyle = "#00e5a0"; ctx.fillRect(sx - size*0.4, H/2 - size*0.3, size*0.8, size*0.9);
-        ctx.fillStyle = "#004d40"; ctx.beginPath(); ctx.arc(sx, H/2 - size*0.35, size*0.4, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.font = Math.max(14, size*0.25) + "px Arial"; ctx.textAlign = "center";
-        ctx.fillText(t.name || "Friend", sx, H/2 - size*0.9);
+        // Realistic co-op teammate (ned-kelly-peer-mate-20270101-1642):
+        // no longer a flat green rectangle with a dome — your mate is a
+        // proper human figure (same realistic body, walk cycle and
+        // shading as the townsfolk, at true human scale) standing in a
+        // soft teal teammate ring on the ground, with a small teal
+        // chevron and a dark name plate above their head so you can
+        // spot and revive them at a glance. Name text is drawn as-is.
+        var prGround = H/2 + size*1.51;
+        var prPulse = 0.5 + 0.5*Math.sin(Date.now()/380);
+        // soft teal ring + pool of light at their feet
+        var prPool = ctx.createRadialGradient(sx, prGround, 1, sx, prGround, size*0.85);
+        prPool.addColorStop(0, "rgba(0,229,160,0.26)");
+        prPool.addColorStop(1, "rgba(0,229,160,0)");
+        ctx.fillStyle = prPool; ctx.beginPath();
+        ctx.ellipse(sx, prGround, size*0.85, Math.max(2, size*0.20), 0, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "rgba(0,229,160," + (0.55+0.35*prPulse).toFixed(3) + ")";
+        ctx.lineWidth = Math.max(1.5, size*0.045); ctx.beginPath();
+        ctx.ellipse(sx, prGround, size*(0.62+0.04*prPulse), Math.max(2, size*0.15), 0, 0, Math.PI*2); ctx.stroke();
+        ctx.strokeStyle = "rgba(210,255,240,0.55)";
+        ctx.lineWidth = Math.max(1, size*0.02); ctx.beginPath();
+        ctx.ellipse(sx, prGround, size*0.62, Math.max(2, size*0.15), 0, Math.PI*1.05, Math.PI*1.6); ctx.stroke();
+        // the mate themselves: realistic human figure, civilian clothes
+        drawHumanNPC(ctx, sx, size, t, fogB, H, false);
+        // teal chevron + dark name plate above the head
+        var prHeadTop = H/2 - size*0.72; // head top: feet H/2+1.51u, head centre 2.0u above feet
+        var prName = t.name || "Friend";
+        var prFont = Math.max(11, Math.min(17, size*0.30));
+        ctx.font = "bold " + prFont + "px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var prTextW = ctx.measureText(prName).width;
+        var prPlateW = prTextW + prFont*1.1, prPlateH = prFont*1.45;
+        var prPlateY = prHeadTop - prPlateH - size*0.34;
+        ctx.fillStyle = "rgba(6,26,22,0.78)"; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(sx-prPlateW/2, prPlateY, prPlateW, prPlateH, prPlateH/2);
+        else ctx.rect(sx-prPlateW/2, prPlateY, prPlateW, prPlateH);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(0,229,160,0.85)"; ctx.lineWidth = Math.max(1, size*0.025); ctx.stroke();
+        ctx.fillStyle = "#eafff6";
+        ctx.fillText(prName, sx, prPlateY + prPlateH/2 + 1);
+        // bouncing chevron pointing down at your mate
+        var prChY = prPlateY + prPlateH + size*0.10 + Math.sin(Date.now()/300)*Math.min(3, size*0.05);
+        var prChW = Math.max(5, size*0.16), prChH = Math.max(4, size*0.13);
+        ctx.fillStyle = "rgba(0,229,160,0.95)"; ctx.beginPath();
+        ctx.moveTo(sx-prChW, prChY); ctx.lineTo(sx+prChW, prChY); ctx.lineTo(sx, prChY+prChH);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath();
+        ctx.moveTo(sx-prChW*0.55, prChY+prChH*0.12); ctx.lineTo(sx, prChY+prChH*0.72);
+        ctx.lineTo(sx-prChW*0.55, prChY+prChH*0.72); ctx.closePath(); ctx.fill();
       } else if (t.kind === "rock") {
         // Realistic granite boulder (1 Jan 2027): no longer a smooth
         // brown dome — an angular faceted outline (seeded per rock so
