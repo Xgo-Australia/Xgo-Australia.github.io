@@ -766,7 +766,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div><h2>&#9881; Settings</h2><p>2077 Neo-Outback &bull; Season 1 &bull; AI-generated realistic pictures — not photographs</p></div></div>
       <div class="set-groups">
       <div class="set-group"><h3>Gameplay</h3>
-      <div class="set-row "><label>Difficulty<span class="set-detail">Ranger speed, damage and lives.</span></label><select id="difficultySelect" aria-label="difficultySelect"><option value="easy" data-detail="Outback Ranger police slow, 8 damage, 5 lives.">Easy</option><option value="normal" selected data-detail="Outback Ranger police medium, 10 damage, 3 lives.">Normal</option><option value="hard" data-detail="Outback Ranger police fast, 14 damage, 2 lives.">Hard</option></select></div>
+      <div class="set-row "><label>Difficulty<span class="set-detail">Ranger speed, damage and lives.</span></label><select id="difficultySelect" aria-label="difficultySelect"><option value="easy" data-detail="Outback Ranger police slow, 6 damage, 5 lives. Bolts can miss.">Easy</option><option value="normal" selected data-detail="Outback Ranger police medium, 8 damage, 4 lives. Bolts can miss.">Normal</option><option value="hard" data-detail="Outback Ranger police fast, 12 damage, 3 lives. Bolts can miss.">Hard</option></select></div>
       <div class="set-row "><label>Map<span class="set-detail">Town, Beach or Bush Forest.</span></label><select id="mapSelect" aria-label="mapSelect"><option value="town" selected data-detail="Solid buildings — open doors and enter.">Outback Town</option><option value="beach" data-detail="Sand, ocean waves, pier, lifeguard tower, beach huts.">Beach</option><option value="bush" data-detail="Dense gums, ferns, creek, dirt track, log cabin.">Bush Forest</option></select></div>
       <div class="set-row "><label>Game mode<span class="set-detail">Story, Free Roam or Wave Arena.</span></label><select id="modeSelect" aria-label="modeSelect"><option value="story" selected data-detail="5 story missions, hideout to escape.">Story</option><option value="freeroam" data-detail="Explore the map, no timer.">Free Roam</option><option value="waves" data-detail="Clear 5 waves of Outback Ranger police.">Wave Arena</option></select></div>
       </div>
@@ -974,7 +974,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="barwrap">Ammo: <span id="ammoNow">12</span>/12<div id="ammoBar"><div id="ammoFill"></div></div><div id="reloadBar" style="display:none"><div id="reloadFill"></div></div></div>
       <button class="btn" id="weaponBtn" type="button" style="min-width:150px">Weapon: Pistol (1–5)</button>
     </div>
-    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button" aria-label="Enter vehicle — tap or press E" title="Enter vehicle (E)">E<span class="ev-action">ENTER</span></button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><div id="objectivePill" role="status"></div><div id="tutorialCard" hidden><h2>How to play</h2><div class="tut-row"><span class="tut-ic tut-move"></span><p><b>Move</b> with the round stick. Drag the screen to look around.</p></div><div class="tut-row"><span class="tut-ic tut-fire"></span><p><b>Tag the Rangers</b> — aim the + at them and tap <b>FIRE</b>.</p></div><div class="tut-row"><span class="tut-ic tut-marker"></span><p><b>Follow the glowing marker</b> and the goal at the top of the screen.</p></div><div class="tut-row"><span class="tut-ic tut-tin"></span><p><b>Pick up tins</b> — red cross fixes health, green tin gives ammo.</p></div><div class="tut-btns"><button id="tutSkip" type="button">Skip</button><button id="tutGo" type="button">Got it — play!</button></div></div><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
+    <div class="wrap" style="margin-top:10px"><canvas id="gameCanvas" width="1920" height="1080"></canvas><div id="crosshair">+</div><button id="missionsBtn" type="button" aria-expanded="false" aria-controls="missionTracker">&#9776; Missions</button><button id="enterVehicleBtn" type="button" aria-label="Enter vehicle — tap or press E" title="Enter vehicle (E)">E<span class="ev-action">ENTER</span></button><button id="doorBtn" type="button">Open door</button><ul id="missionTracker" aria-label="Story missions"></ul><div id="objectivePill" role="status"></div><div id="tutorialCard" hidden><h2>How to play</h2><div class="tut-row"><span class="tut-ic tut-move"></span><p><b>Move</b> with the round stick. Drag the screen to look around.</p></div><div class="tut-row"><span class="tut-ic tut-fire"></span><p><b>Tag the Rangers</b> — aim the + at them and tap <b>FIRE</b>.</p></div><div class="tut-row"><span class="tut-ic tut-marker"></span><p><b>Follow the glowing marker</b> and the goal at the top of the screen.</p></div><div class="tut-row"><span class="tut-ic tut-tin"></span><p><b>Pick up tins</b> — red cross fixes health, green tin gives ammo.</p></div><div class="tut-row"><span class="tut-ic tut-fire"></span><p><b>Keep moving</b> — Ranger bolts can miss. Standing still is safe: they hold fire while you read. Lose a life and you respawn safe at the start.</p></div><div class="tut-btns"><button id="tutSkip" type="button">Skip</button><button id="tutGo" type="button">Got it — play!</button></div></div><p class="hint" id="gameMsg">Click the game screen, then move with W A S D and look with the mouse. Click or tap SHOOT to tag a Outback Ranger officer. Press Space to jump, C to kneel, R to reload. On a phone, use the on-screen arrows to move, drag the screen to look, and tap FIRE.</p></div>
     <p class="hint" id="missionNow">Mission: —</p>
     <div class="row minimap-row" style="align-items:center"><canvas id="miniCanvas" width="200" height="200"></canvas><p style="flex:1">Mini-map: white dot is you, red dots are Outback Ranger police, green is the hideout, gold and red are the vehicles, blue is the escape zone.</p></div>
     <div id="wheelMenu" role="menu" aria-label="More options">
@@ -1099,7 +1099,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
 <rect x="28" y="12" width="8" height="7" rx="2" fill="#9aa3ad" stroke="#5b6672"/>
 <path d="M28 30h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#d62828" stroke="#8f1d1d"/>
 <path d="M16 50 q6 3 12 0 M40 22 q5 2 8 0" stroke="rgba(120,100,60,.55)" fill="none" stroke-width="1.6"/>
-</svg></div><div class="how-txt"><b>Health tin</b><span>Walk over the <b>cream tin with the red cross</b> for <b>+25 health</b>.</span></div></div>
+</svg></div><div class="how-txt"><b>Health tin</b><span>Walk over the <b>cream tin with the red cross</b> for <b>+35 health</b>.</span></div></div>
         <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of the olive ammo tin with brass cartridges" focusable="false">
 <defs><linearGradient id="hwAmmo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a8450"/><stop offset=".6" stop-color="#55603a"/><stop offset="1" stop-color="#39412a"/></linearGradient></defs>
 <ellipse cx="32" cy="56" rx="19" ry="4.5" fill="rgba(0,0,0,.45)"/>
@@ -1239,10 +1239,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
 <script>
 (function(){
   "use strict";
+  // ned-kelly-gameplay-fair-20270101-2355: standing-still death fix +
+  // modern gameplay pass (fair Ranger fire, safe respawn, responsive
+  // movement, aim/pickup/driving/objective detail). Original only.
   var DIFF = {
-    easy:   { robotSpeed:0.35, robotDamage:8,  lives:5, shotGap:2600, robotCount:3, robotHp:1 },
-    normal: { robotSpeed:0.55, robotDamage:10, lives:3, shotGap:2000, robotCount:4, robotHp:2 },
-    hard:   { robotSpeed:0.85, robotDamage:14, lives:2, shotGap:1500, robotCount:5, robotHp:3 }
+    easy:   { robotSpeed:0.35, robotDamage:6,  lives:5, shotGap:3000, robotCount:3, robotHp:1 },
+    normal: { robotSpeed:0.55, robotDamage:8,  lives:4, shotGap:2400, robotCount:4, robotHp:2 },
+    hard:   { robotSpeed:0.85, robotDamage:12, lives:3, shotGap:1800, robotCount:5, robotHp:3 }
   };
   var MAX_WAVE = 5, MAG = 12;
   // v1.8.6 — FIVE weapons (Joel's exact list), all original code. Each has its own
@@ -1658,9 +1661,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       return p.kind==="doorframe"||p.kind==="table"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="signpost"||_clearOf(p); });
   }
   function spawnRobot(){
-    var p = randomOpen(), d = diff();
-    var dx = p.x - state.px, dy = p.y - state.py;
-    if (Math.sqrt(dx*dx+dy*dy) < 4) { p = randomOpen(); }
+    var d = diff(), p = randomOpen(), bestD = -1;
+    for (var si=0; si<14; si++){
+      var cand = randomOpen();
+      var cdx = cand.x - state.px, cdy = cand.y - state.py;
+      var cd = Math.sqrt(cdx*cdx+cdy*cdy);
+      if (cd > bestD) { bestD = cd; p = cand; }
+      if (cd >= 6) break;
+    }
     var rob = { x:p.x, y:p.y, r:0.35, speed:d.robotSpeed + 0.1 + Math.random()*0.2,
       dir:Math.random()*Math.PI*2, colour:"#31517d", hp:2, maxHp:2, kind:"robot",
       aiState:"guard", patrolX:p.x, patrolY:p.y, homeX:p.x, homeY:p.y, coverX:p.x, coverY:p.y, coverUntil:0, fleeUntil:0,
@@ -2406,8 +2414,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     for (var i=state.pickups.length-1;i>=0;i--){
       var pk = state.pickups[i];
       var dx = pk.x - state.px, dy = pk.y - state.py;
-      if (Math.sqrt(dx*dx+dy*dy) < 0.9) {
-        if (pk.pickup === "health") { state.health = Math.min(100, state.health + 25); showGameMsg("Health box! +25 health."); }
+      if (Math.sqrt(dx*dx+dy*dy) < 1.05) {
+        if (pk.pickup === "health" && state.health >= 100) { continue; }
+        if (pk.pickup === "ammo" && state.ammo >= curWeapon().mag) { continue; }
+        markActive();
+        if (pk.pickup === "health") { state.health = Math.min(100, state.health + 35); showGameMsg("Health tin! +35 health."); }
         else if (pk.pickup === "gun") {
           var locked = [];
           for (var li=0;li<WEAPONS.length;li++) if (!state.unlocked[li]) locked.push(li);
@@ -2450,7 +2461,23 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (state.mode === "waves") kid = "Tag all the Rangers — " + state.enemies.length + " left (wave " + state.wave + "/5)";
       else if (state.mode === "story" && state.mission === 1) kid = "Tag the Rangers " + state.missionTags + "/10";
       else if (state.mode === "story" && state.mission === 0) kid = "Follow the marker to the hideout";
-      else if (state.mode === "freeroam") kid = "Explore the town — tag Rangers, grab tins";
+      else if (state.mode === "freeroam") kid = "Explore " + mapDef().name + " — tag Rangers, grab tins";
+      var tgt = null;
+      if (state.mode === "story" && state.mission === 0) tgt = HIDEOUT;
+      else if (state.mode === "story" && state.mission === 4) tgt = ESCAPE;
+      else if (state.markers && state.markers.length) tgt = state.markers[0];
+      else if (state.enemies && state.enemies.length) {
+        var nd = 1e9;
+        for (var oi=0; oi<state.enemies.length; oi++){
+          var odx = state.enemies[oi].x-state.px, ody = state.enemies[oi].y-state.py;
+          var od = Math.sqrt(odx*odx+ody*ody); if (od < nd) { nd = od; tgt = state.enemies[oi]; }
+        }
+      }
+      if (tgt && state.playing) {
+        var tdx = tgt.x-state.px, tdy = tgt.y-state.py;
+        kid += " · " + Math.max(1, Math.round(Math.sqrt(tdx*tdx+tdy*tdy)*4)) + "m";
+      }
+      if (state.health <= 30 && state.playing) kid += " · Find a red-cross tin!";
       pill.textContent = "\u25C6 " + kid;
     }
   }
@@ -2462,7 +2489,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     try { done = !!(window.localStorage && window.localStorage.getItem("nedKellyTutorialDone")); } catch (e) {}
     if (done) { card.hidden = true; return; }
     card.hidden = false; state.paused = true;
-    var finish = function(){ card.hidden = true; state.paused = false;
+    var finish = function(){ card.hidden = true; state.paused = false; state.graceUntil = Date.now()+4000; state.lastActiveAt = Date.now();
       try { if (window.localStorage) window.localStorage.setItem("nedKellyTutorialDone", "1"); } catch (e) {} };
     var go = $("tutGo"), sk = $("tutSkip");
     if (go) go.onclick = finish;
@@ -2660,7 +2687,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.enemies = [];
     var count = d.robotCount + state.wave - 1;
     for (var i=0;i<count;i++){
-      var p = randomOpen();
+      var p = randomOpen(), bd = -1;
+      for (var wi=0; wi<14; wi++){ var wc = randomOpen();
+        var wdx = wc.x-state.px, wdy = wc.y-state.py, wd = Math.sqrt(wdx*wdx+wdy*wdy);
+        if (wd > bd) { bd = wd; p = wc; } if (wd >= 6) break; }
       var wr = { x:p.x, y:p.y, r:0.35, speed:d.robotSpeed + state.wave*0.08 + Math.random()*0.2,
         dir:Math.random()*Math.PI*2, colour:"#31517d", hp:(d.robotHp || 2), maxHp:(d.robotHp || 2), kind:"robot",
         aiState:"guard", patrolX:p.x, patrolY:p.y, homeX:p.x, homeY:p.y, coverX:p.x, coverY:p.y, coverUntil:0, fleeUntil:0,
@@ -2762,7 +2792,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.squads = [];
     spawnTrees();
     state.mode = $("modeSelect") ? $("modeSelect").value : "story";
-    state.playing = true; state.paused = false; maybeTutorial(); state.won = false; state.over = false; state.gameNo++;
+    state.playing = true; state.paused = false; state.graceUntil = Date.now()+4000; state.lastActiveAt = Date.now(); state.lastHurtAt = 0; state.idleWarned = false; maybeTutorial(); state.won = false; state.over = false; state.gameNo++;
     state.sound = $("soundToggle").checked;
     state.aiOn = $("aiToggle") ? $("aiToggle").checked : true;
     state.ambience = $("ambienceSelect") ? $("ambienceSelect").value : "outback";
@@ -2804,6 +2834,19 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     renderScores();
     showPage("score");
   }
+  function markActive(){ state.lastActiveAt = Date.now(); state.idleWarned = false; }
+  function playerIdleMs(){ return Date.now() - (state.lastActiveAt || Date.now()); }
+  function respawnSafe(){
+    var sp = mapDef().spawn;
+    state.px = sp.x; state.py = sp.y; state.angle = sp.angle;
+    state.moveVel = {x:0,y:0}; state.lookVel = 0; state.vehVel = 0;
+    state.inVehicle = false; state.vehicleActive = null;
+    state.alert = Math.min(state.alert || 0, 15); state.wanted = 0; state.hiddenTime = 0;
+    state.health = 100; state.ammo = curWeapon().mag;
+    state.weaponAmmo[state.weapon || 0] = state.ammo;
+    state.graceUntil = Date.now() + 5000; state.lastActiveAt = Date.now();
+    state.lastEnemyShot = Date.now();
+  }
   function loseLife(){
     // Co-op: first time down in multiplayer, a teammate can revive you instead of losing a life.
     if (state.mp && state.mp.connected && !state.downed) {
@@ -2818,15 +2861,15 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.lives--;
     tone(196, 0.3, "sawtooth", 0.06);
     if (state.lives <= 0) { state.health = 0; updateHud(); finishGame("Game over — out of lives."); return; }
-    state.health = 100;
+    respawnSafe();
     if (state.mode === "story") {
-      showGameMsg("Hit! You lost a life. " + state.lives + " lives left — the mission continues.");
+      showGameMsg("Down! Back at the start, safe for 5 seconds. " + state.lives + " lives left — mission progress kept.");
       state.enemies = []; for (var i=0;i<4;i++) spawnRobot();
     } else if (state.mode === "freeroam") {
-      showGameMsg("Hit! You lost a life. " + state.lives + " lives left.");
+      showGameMsg("Down! Back at the start, safe for 5 seconds. " + state.lives + " lives left.");
       state.enemies = []; for (var j=0;j<6;j++) spawnRobot();
     } else {
-      showGameMsg("Hit! You lost a life. " + state.lives + " lives left — Wave " + state.wave + " restarts.");
+      showGameMsg("Down! Back at the start, safe for 5 seconds. " + state.lives + " lives left — Wave " + state.wave + " restarts.");
       spawnWave();
     }
     updateHud();
@@ -2863,6 +2906,15 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (state.jumpH <= 0 && state.jumpVel < 0) { state.jumping = false; state.jumpT = 0; state.jumpH = 0; state.landBlend = 1; sfx("land"); } }
     if (state.landBlend) state.landBlend = Math.max(0, state.landBlend - 0.18);
     ambientEventTick();
+    // Modern fairness: health slowly returns if you avoid damage for 8s.
+    if (!state.downed && state.health > 0 && state.health < 100 &&
+        Date.now() - (state.lastHurtAt || 0) > 8000) {
+      state.health = Math.min(100, state.health + 0.25);
+    }
+    if (playerIdleMs() > 6000 && !state.idleWarned) {
+      state.idleWarned = true;
+      showGameMsg("You are safe standing still — Rangers hold fire. Push the stick, WASD, or say \"forward\" when ready.");
+    }
     dwellCheck();
     if (state.aiOn) { updateAI(); moveTraffic(); moveCivilians(); aiDirectorTick(); }
     state.recoil = Math.max(0, (state.recoil || 0) - 0.25);
@@ -2894,7 +2946,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
   var MOVE_SPEED = { forward:0.27, walk:0.12, strafe:0.155, back:0.16, dash:0.40,
-                     aimForward:0.115, aimStrafe:0.08, accel:0.62, brake:0.6, decel:0.55 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
+                     aimForward:0.13, aimStrafe:0.09, accel:0.74, brake:0.72, decel:0.70 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
     var steps = 4, movedX = 0, movedY = 0;
@@ -2922,11 +2974,16 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var steer = 0;
       if (vk["a"] || vk["arrowleft"]) steer -= 1;
       if (vk["d"] || vk["arrowright"]) steer += 1;
-      state.angle += steer * 0.035 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.25);
+      if (state.stickActive) steer += state.stickX || 0;
+      steer = Math.max(-1, Math.min(1, steer));
+      state.angle += steer * 0.045 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.35);
       var target = 0;
-      if (vk["w"] || vk["arrowup"]) target = 0.42;
-      if (vk["s"] || vk["arrowdown"]) target = -0.22;
-      state.vehVel += (target - state.vehVel) * (target ? 0.18 : 0.22);
+      if (vk["w"] || vk["arrowup"]) target = 0.46;
+      if (vk["s"] || vk["arrowdown"]) target = -0.24;
+      if (state.stickActive && Math.abs(state.stickY || 0) > 0.08)
+        target = state.stickY < 0 ? 0.46 * (-state.stickY) : -0.24 * state.stickY;
+      if (target || steer) markActive();
+      state.vehVel += (target - state.vehVel) * (target ? 0.24 : 0.30);
       if (!target && Math.abs(state.vehVel) < 0.004) state.vehVel = 0;
       var vm = slideMove(Math.cos(state.angle) * state.vehVel, Math.sin(state.angle) * state.vehVel, 0.3);
       if (Math.abs(vm.x) + Math.abs(vm.y) < Math.abs(state.vehVel) * 0.2) state.vehVel *= 0.4;
@@ -2966,8 +3023,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       dashBtn.classList.toggle("dashing", !!state.dashing);
       dashBtn.classList.toggle("locked", !!state.dashLocked); }
     // Analogue curve: fine control near centre (walk), jog at full push.
-    var curve = analogue ? Math.pow(inMag, 1.35) : inMag;
-    var pace = analogue && inMag < 0.55 && !state.dashing ? MOVE_SPEED.walk / MOVE_SPEED.forward : 1;
+    var curve = analogue ? Math.pow(inMag, 1.12) : inMag;
+    var pace = analogue && inMag < 0.35 && !state.dashing ? 0.65 : 1;
     var dirF = inMag > 0.001 ? inF / inMag : 0, dirS = inMag > 0.001 ? inS / inMag : 0;
     var fMag = dirF * curve * (dirF >= 0 ? fwdSp * pace : MOVE_SPEED.back * (1 - 0.4 * slowAmt));
     var sMag = dirS * curve * strSp * (analogue ? Math.max(pace, 0.7) : 1);
@@ -2977,6 +3034,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (mag > cap) { dx *= cap/mag; dy *= cap/mag; }
     if (!state.moveVel) state.moveVel = {x:0, y:0};
     var hasInput = inMag > 0.02;
+    if (hasInput) markActive();
     var dot = state.moveVel.x * dx + state.moveVel.y * dy;
     var ease = !hasInput ? MOVE_SPEED.decel : (dot < 0 ? MOVE_SPEED.brake : MOVE_SPEED.accel);
     if (state.jumping) ease *= 0.45; // reduced air control
@@ -3037,8 +3095,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var now = Date.now();
     var d = diff();
     var sc2 = aiScale();
+    if (state.downed) return;
+    if (now < (state.graceUntil || 0)) return; // spawn/respawn/tutorial grace
+    if (playerIdleMs() > 5000) return; // standing still reading = safe, no unfair death
     if (now - state.lastEnemyShot < d.shotGap * sc2.shotGapMul) return;
-    // The nearest Outback Ranger officer in view shoots a light bolt — suppressors shoot first.
     var order = state.enemies.slice().sort(function(a,b){ return (b.aiState === "suppress" ? 1 : 0) - (a.aiState === "suppress" ? 1 : 0); });
     for (var i=0;i<order.length;i++){
       var t = order[i];
@@ -3046,17 +3106,38 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var dist = Math.sqrt(dx*dx+dy*dy);
       var ang = Math.atan2(dy, dx);
       var diffAng = Math.abs(((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      // Outback Ranger officer fires toward the player regardless of view; it hits if close and roughly facing.
-      var facing = Math.abs(((Math.atan2(-dy,-dx) - Math.atan2(state.py-t.y, state.px-t.x) + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      var canShoot = (!state.aiOn || ["hunt","flank","distract","guard","protect","suppress"].indexOf(t.aiState) >= 0) && hasLOS(t.x, t.y, state.px, state.py); // v2.0: no shooting through walls, no shooting from cover
-      if (canShoot && dist < 7 && diffAng < 1.2) {
+      var canShoot = (!state.aiOn || ["hunt","flank","distract","guard","protect","suppress"].indexOf(t.aiState) >= 0) && hasLOS(t.x, t.y, state.px, state.py);
+      if (canShoot && dist < 7) {
         state.lastEnemyShot = now;
         t.shootT = Date.now();
         state.flash = 1;
+        // Bolts can miss: distance, movement, dash, kneel, jump and
+        // driving all make Ned harder to hit (modern fairness).
+        var hitChance = d.robotDamage <= 6 ? 0.38 : d.robotDamage <= 8 ? 0.50 : 0.62;
+        if (dist > 5) hitChance -= 0.16; else if (dist < 2.5) hitChance += 0.08;
+        if ((state.moveSpeedNow || 0) > 1.2) hitChance -= 0.18;
+        if (state.dashing) hitChance -= 0.14;
+        if (state.crouched) hitChance -= 0.14;
+        if (state.jumping) hitChance -= 0.14;
+        if (state.inVehicle) hitChance -= 0.20;
+        if (diffAng > 1.2) hitChance -= 0.15; // shot from behind: warning chance
+        hitChance = Math.max(0.12, Math.min(0.72, hitChance));
+        if (Math.random() > hitChance) {
+          sfx("bolt");
+          if (now - (state.lastMissMsgAt || 0) > 4000) {
+            state.lastMissMsgAt = now;
+            showGameMsg("Bolt missed you — keep moving!");
+          }
+          updateHud();
+          return;
+        }
         var dmg = state.crouched ? Math.ceil(d.robotDamage / 2) : d.robotDamage;
+        if (dist > 5) dmg = Math.max(3, Math.ceil(dmg * 0.7));
+        if (state.health <= 25) dmg = Math.max(3, Math.ceil(dmg / 2)); // low-health mercy
         state.health -= dmg;
-        sfx("bolt"); sfx("hurt"); state.shake = 8;
-        showGameMsg("A Outback Ranger officer bolt hit you! -" + dmg + " health." + (state.crouched ? " (kneeling — half damage)" : ""));
+        state.lastHurtAt = now;
+        sfx("bolt"); sfx("hurt"); state.shake = 6;
+        showGameMsg("Ranger bolt hit! -" + dmg + " health." + (state.crouched ? " (kneeling — half damage)" : " Keep moving — bolts can miss."));
         if (state.health <= 0) { state.health = 0; updateHud(); loseLife(); }
         updateHud();
         return;
@@ -3119,6 +3200,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     for (var i=0;i<targets.length;i++){
       var t = targets[i], dx = t.x - state.px, dy = t.y - state.py, dist = Math.sqrt(dx*dx+dy*dy);
       if (dist > 12) continue;
+      if (!hasLOS(state.px, state.py, t.x, t.y)) continue;
       var ang = Math.atan2(dy, dx);
       var diff = ((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI;
       if (Math.abs(diff) > 0.5) continue;
@@ -3140,6 +3222,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   function fire(){
     if (!state.playing || state.paused) return;
+    markActive();
     applyAimAssist((state.aimAssistStrength == null ? 0.6 : state.aimAssistStrength) * 0.7);
     if (state.inVehicle) { showGameMsg("You cannot fire while driving — press E to get out first."); return; }
     if (state.reloading) { showGameMsg("Reloading — wait a moment."); return; }
@@ -3148,7 +3231,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var nowF = Date.now();
     if (nowF - (state.lastFireAt || 0) < w.fireMs) return;
     state.lastFireAt = nowF;
-    if (state.ammo <= 0) { showGameMsg("Out of ammo — press R to reload your " + w.name + "!"); tone(110, 0.15, "square", 0.05); return; }
+    if (state.ammo <= 0) { showGameMsg("Out of ammo — reloading your " + w.name + "…"); tone(110, 0.15, "square", 0.05); reload(); return; }
     state.ammo--; state.weaponAmmo[state.weapon || 0] = state.ammo; state.shots++; state.lastShotAt = Date.now();
     state.noiseX = state.px; state.noiseY = state.py;
     // Shooting makes shops/civilians close up for a while — the world reacts.
@@ -3183,8 +3266,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var dist = Math.sqrt(dx*dx + dy*dy);
       var ang = Math.atan2(dy, dx);
       var diffAng = Math.abs(((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI);
-      var aimTol = (state.aiming ? 0.15 : 0.25) + w.spread * 0.3; // iron sights: steadier, narrower, better aim; shotgun spread is wider
-      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD) { best = t; bestD = diffAng/dist; }
+      var aimTol = (state.aiming ? 0.20 : 0.32) + w.spread * 0.3; // iron sights: steadier, narrower, better aim; shotgun spread is wider
+      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD && hasLOS(state.px, state.py, t.x, t.y)) { best = t; bestD = diffAng/dist; }
     }
     if (best) {
       best.hitT = Date.now();
@@ -3242,7 +3325,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         state.bonuses.push({ x:b.x, y:b.y, r:0.3, speed:0.3, dir:Math.random()*Math.PI*2, moving:true, colour:"#ffcd00", kind:"bonus" });
       }
     } else {
-      showGameMsg("Missed — aim at a Outback Ranger officer and try again.");
+      showGameMsg("Missed — put the + on a Ranger (walls block shots) and fire again.");
     }
     updateHud();
     draw();
@@ -9840,10 +9923,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     else if (cmd === "aim") toggleAim();
     else if (cmd === "pause") { var pb = $("pauseBtn"); if (pb) pb.click(); }
     else if (cmd === "vehicle") toggleVehicle();
+    else if (cmd === "stop") { state.keys["w"]=state.keys["s"]=state.keys["a"]=state.keys["d"]=false; state.moveVel={x:0,y:0}; }
     else if (cmd === "forward" || cmd === "back" || cmd === "left" || cmd === "right") {
       var k = { forward:"w", back:"s", left:"a", right:"d" }[cmd];
       state.keys[k] = true;
-      setTimeout(function(){ state.keys[k] = false; }, 600);
+      markActive(); setTimeout(function(){ state.keys[k] = false; }, 900);
     }
   }
   function bciStatus(msg){ var el = $("bciStatus"); if (el) el.textContent = "Brain Interface: " + msg; }
@@ -9884,6 +9968,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         else if (txt.indexOf("kneel") >= 0 || txt.indexOf("crouch") >= 0) bciCommand("crouch");
         else if (txt.indexOf("reload") >= 0) bciCommand("reload");
         else if (txt.indexOf("aim") >= 0) bciCommand("aim");
+        else if (txt.indexOf("stop") >= 0) bciCommand("stop");
         else if (txt.indexOf("pause") >= 0) bciCommand("pause");
         else if (txt.indexOf("vehicle") >= 0 || txt.indexOf("drive") >= 0) bciCommand("vehicle");
         else if (txt.indexOf("forward") >= 0 || txt.indexOf("ahead") >= 0) bciCommand("forward");
@@ -10238,7 +10323,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         if (nub) nub.style.transform = "translate(" + (dx * r.width * 0.32) + "px," + (dy * r.height * 0.32) + "px)";
         // Analogue with a dead zone: a small push = a slow realistic step,
         // full push left/right = the capped side-step pace, never a slide.
-        var dz = 0.12;
+        var dz = 0.07;
         var scaled = len < dz ? 0 : (len - dz) / (1 - dz);
         var ax = len > 0.001 ? dx / len * scaled : 0;
         var ay = len > 0.001 ? dy / len * scaled : 0;
@@ -10290,7 +10375,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     canvas.addEventListener("touchend", function(){ state.dragging = false; });
     document.addEventListener("keydown", function(e){
       var key = (e.key || "").toLowerCase();
-      state.keys[key] = true;
+      state.keys[key] = true; markActive();
       if (state.bci && state.bci.mode === "switch" && (key === " " || key === "enter")) {
         e.preventDefault();
         var hl = document.querySelector(".scan-on");
@@ -10307,6 +10392,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
     document.addEventListener("keyup", function(e){ state.keys[(e.key || "").toLowerCase()] = false; });
+    window.addEventListener("blur", function(){ state.keys = {}; state.stickActive = false; state.dashHeld = false; });
     updateHud();
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", bind); } else { bind(); }
@@ -10315,7 +10401,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   window.__nedKellyTest = { state: state, startGame: startGame, fire: fire,
     toggleVehicle: toggleVehicle, checkMission: checkMission, updateWanted: updateWanted,
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
-    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, moveToward: moveToward, npcStep: npcStep, npcPath: npcPath, moveEnemies: moveEnemies, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
+    spawnRobot: spawnRobot, enemyShoot: enemyShoot, loseLife: loseLife, respawnSafe: respawnSafe, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, moveToward: moveToward, npcStep: npcStep, npcPath: npcPath, moveEnemies: moveEnemies, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, toggleCameraView: function(){ if(window.__nedToggleCamera) window.__nedToggleCamera(); }, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
