@@ -7059,8 +7059,114 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     for (var bgc=0; bgc<4; bgc++){ var bcx = W*(0.12 + bgc*0.24), bcy = H*(0.10 + (bgc%2)*0.07);
       ctx.fillStyle = "rgba(255,235,220,0.22)"; ctx.beginPath(); ctx.ellipse(bcx, bcy, W*0.09, H*0.03, 0, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = "rgba(60,20,60,0.16)"; ctx.beginPath(); ctx.ellipse(bcx + W*0.02, bcy + H*0.015, W*0.07, H*0.02, 0, 0, Math.PI*2); ctx.fill(); }
-    ctx.fillStyle = "#8c2f1b";
-    for (var m=0;m<6;m++){ var mw = W*0.12, mx = (m*0.17+0.02)*W, mh = H*0.06 + ((m*53)%3)*H*0.02; ctx.fillRect(mx, H*0.62 - mh, mw, mh); ctx.fillStyle = "rgba(255,180,120,0.25)"; ctx.fillRect(mx, H*0.62 - mh, mw, mh*0.25); ctx.fillStyle = "#8c2f1b"; }
+    // Realistic flat-topped mesas (ned-kelly-mesas-20270101-1807):
+    // hard dark caprock, layered rust/ochre/purple strata, vertical
+    // gully streaks, talus scree aprons and dusk haze — two rows for
+    // depth instead of flat red rectangles on the horizon.
+    (function mesas(){
+      var baseY = H*0.62;
+      var rows = [
+        {haze:0.42, list:[[-0.04,0.30,0.055],[0.20,0.26,0.042],[0.42,0.34,0.062],[0.72,0.28,0.048],[0.94,0.24,0.058]]},
+        {haze:0.10, list:[[0.02,0.24,0.082],[0.30,0.20,0.064],[0.55,0.26,0.092],[0.82,0.22,0.070]]}
+      ];
+      for (var r=0; r<rows.length; r++){
+        var row = rows[r];
+        for (var m=0; m<row.list.length; m++){
+          var spec = row.list[m];
+          var cx = (spec[0] + spec[1]/2) * W, mw = spec[1]*W, mh = spec[2]*H;
+          var topY = baseY - mh, capHalf = mw*0.30, baseHalf = mw*0.5;
+          var seed = r*17 + m*31;
+          function j(n, amt){ return (((seed + n*37) % 11) - 5) / 5 * amt; }
+          // silhouette: flat cap, stepped cliff, sloping talus to base
+          var pts = [
+            [cx-capHalf, topY],
+            [cx+capHalf*0.92, topY + j(1, mh*0.03)],
+            [cx+capHalf + mw*0.05, topY + mh*0.22],
+            [cx+capHalf + mw*0.03, topY + mh*0.45],
+            [cx+baseHalf, baseY],
+            [cx-baseHalf, baseY],
+            [cx-capHalf - mw*0.04, topY + mh*0.48],
+            [cx-capHalf - mw*0.06, topY + mh*0.24]
+          ];
+          function trace(){
+            ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+            for (var p=1; p<pts.length; p++) ctx.lineTo(pts[p][0], pts[p][1]);
+            ctx.closePath();
+          }
+          // body: sun side (right, toward the setting sun) warmer
+          var body = ctx.createLinearGradient(cx-baseHalf, 0, cx+baseHalf, 0);
+          body.addColorStop(0, "#5e2a33"); body.addColorStop(0.45, "#8c3a26");
+          body.addColorStop(0.8, "#b0562f"); body.addColorStop(1, "#c96a38");
+          trace(); ctx.fillStyle = body; ctx.fill();
+          ctx.save(); trace(); ctx.clip();
+          // sedimentary strata: wavy horizontal bands
+          var bands = ["rgba(70,32,44,0.55)","rgba(214,138,84,0.5)","rgba(122,52,40,0.55)",
+                       "rgba(232,170,104,0.42)","rgba(88,40,48,0.5)","rgba(196,104,62,0.5)"];
+          for (var b=0; b<7; b++){
+            var by = topY + mh*(0.16 + b*0.12), bh = mh*(0.05 + ((seed+b*13)%3)*0.02);
+            ctx.fillStyle = bands[(b+seed)%bands.length];
+            ctx.beginPath();
+            ctx.moveTo(cx-baseHalf-4, by + j(b+2, mh*0.02));
+            for (var sx=0; sx<=4; sx++)
+              ctx.lineTo(cx-baseHalf + (sx/4)*mw, by + Math.sin(sx*1.7 + seed + b)*mh*0.018);
+            ctx.lineTo(cx+baseHalf+4, by + bh); ctx.lineTo(cx-baseHalf-4, by + bh);
+            ctx.closePath(); ctx.fill();
+          }
+          // vertical gully streaks down the cliff face
+          for (var g=0; g<9; g++){
+            var gx = cx - capHalf + (g/8)*capHalf*2 + j(g+9, mw*0.02);
+            ctx.strokeStyle = g%2 ? "rgba(52,24,32,0.5)" : "rgba(255,190,130,0.28)";
+            ctx.lineWidth = Math.max(1, mw*0.012);
+            ctx.beginPath(); ctx.moveTo(gx, topY + mh*0.1);
+            ctx.quadraticCurveTo(gx + j(g+20, mw*0.03), topY + mh*0.5,
+                                 gx + j(g+30, mw*0.05), baseY - mh*0.08);
+            ctx.stroke();
+          }
+          // talus scree: pale rubble fan over the lower slopes
+          var talus = ctx.createLinearGradient(0, baseY - mh*0.42, 0, baseY);
+          talus.addColorStop(0, "rgba(222,160,105,0)");
+          talus.addColorStop(1, "rgba(222,160,105,0.55)");
+          ctx.fillStyle = talus; ctx.fillRect(cx-baseHalf, baseY - mh*0.42, mw, mh*0.42);
+          for (var s=0; s<26; s++){
+            var sx2 = cx - baseHalf + (((seed*7 + s*53) % 97)/97)*mw;
+            var sy2 = baseY - mh*0.36 + (((seed*3 + s*29) % 89)/89)*mh*0.34;
+            ctx.fillStyle = s%3 ? "rgba(90,44,34,0.6)" : "rgba(240,196,140,0.65)";
+            ctx.beginPath();
+            ctx.ellipse(sx2, sy2, Math.max(1.2, mw*0.014), Math.max(0.8, mw*0.008),
+                        (s%5)*0.4, 0, Math.PI*2);
+            ctx.fill();
+          }
+          ctx.restore();
+          // hard caprock slab with a sunlit top rim
+          ctx.fillStyle = "#4a2430";
+          ctx.beginPath();
+          ctx.moveTo(cx-capHalf-mw*0.015, topY + mh*0.13);
+          ctx.lineTo(cx-capHalf, topY); ctx.lineTo(cx+capHalf*0.92, topY + j(1, mh*0.03));
+          ctx.lineTo(cx+capHalf+mw*0.02, topY + mh*0.13);
+          ctx.lineTo(cx+capHalf*0.6, topY + mh*0.17); ctx.lineTo(cx-capHalf*0.55, topY + mh*0.17);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,196,128,0.85)";
+          ctx.lineWidth = Math.max(1.4, mh*0.035); ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(cx-capHalf, topY);
+          ctx.lineTo(cx+capHalf*0.92, topY + j(1, mh*0.03)); ctx.stroke();
+          // sparse spinifex dots along the cap edge
+          ctx.strokeStyle = "rgba(46,52,34,0.85)"; ctx.lineWidth = Math.max(1, mh*0.02);
+          for (var t=0; t<7; t++){
+            var tx2 = cx - capHalf + (t/6)*capHalf*1.8 + j(t+40, mw*0.015);
+            var th2 = mh*0.07;
+            ctx.beginPath();
+            ctx.moveTo(tx2, topY); ctx.lineTo(tx2-th2*0.5, topY-th2);
+            ctx.moveTo(tx2, topY); ctx.lineTo(tx2, topY-th2*1.15);
+            ctx.moveTo(tx2, topY); ctx.lineTo(tx2+th2*0.5, topY-th2);
+            ctx.stroke();
+          }
+          // dusk haze so the far row sits back in the air
+          if (row.haze > 0){
+            trace(); ctx.fillStyle = "rgba(196,120,110," + row.haze + ")"; ctx.fill();
+          }
+        }
+      }
+    })();
     ctx.fillStyle = "#5a3a22"; ctx.fillRect(0, H*0.62, W, H*0.38);
     ctx.fillStyle = "#c98d5a";
     ctx.beginPath(); ctx.moveTo(W*0.42, H); ctx.lineTo(W*0.58, H); ctx.lineTo(W*0.53, H*0.62); ctx.lineTo(W*0.47, H*0.62); ctx.closePath(); ctx.fill();
