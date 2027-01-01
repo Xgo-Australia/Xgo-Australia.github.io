@@ -24,6 +24,7 @@
 <!-- ned-kelly-dry-grass-tufts-20270101-1312 -->
 <!-- ned-kelly-feather-palm-20270101-1327 -->
 <!-- ned-kelly-beach-umbrella-20270101-1352 -->
+<!-- ned-kelly-surfboard-20270101-1422 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4897,10 +4898,212 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillStyle = shade("#8a6d3b", fogB);
         ctx.beginPath(); ctx.arc(uAx, uAy - size*0.175, Math.max(1.5, size*0.026), 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "surfboard") {
-        ctx.fillStyle = shade(t.colour||"#ffca28", fogB);
-        ctx.beginPath(); ctx.ellipse(sx,H/2,size*0.16,size*0.62,0.16,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.beginPath(); ctx.ellipse(sx,H/2,size*0.055,size*0.58,0.16,0,Math.PI*2); ctx.fill();
+        // Realistic surfboard stuck upright in the sand (1 Jan): no
+        // longer a flat ellipse — pointed nose, rounded squash tail
+        // buried in a disturbed sand mound, glossy deck gradient with
+        // darker rails, centre stringer, resin pinlines and colour
+        // bands, wax bumps, grooved traction pad, leash plug with a
+        // coiled legrope trailing into the sand, sand grains stuck to
+        // the tail, and a long soft dusk shadow. Slight lean, seeded
+        // per board so nothing flickers.
+        var sbSeed = Math.abs(Math.sin(t.x*31.17 + t.y*47.83)) * 100;
+        var sbCol = t.colour || "#ffca28";
+        var sbBaseY = H/2 + size*0.60;              // tail buried here
+        var sbTopY  = H/2 - size*0.72;              // nose tip
+        var sbLean  = size * (0.05 + (Math.floor(sbSeed) % 5) * 0.012);
+        var sbCx = sx + sbLean * 0.5;               // deck centre x mid-board
+        function sbX(f){ return sx + sbLean * f; }  // centreline, f=0 tail..1 nose
+        function sbY(f){ return sbBaseY + (sbTopY - sbBaseY) * f; }
+        function sbHalf(f){                        // half-width profile
+          // control points: squash tail, wide middle, pointed nose,
+          // cosine-interpolated so the rails curve smoothly
+          var pts = [[0,0.52],[0.15,0.82],[0.4,1],[0.65,0.95],[0.85,0.70],[0.96,0.34],[1,0.03]];
+          for (var i = 1; i < pts.length; i++){
+            if (f <= pts[i][0]){
+              var a = pts[i-1], b = pts[i], u = (f - a[0]) / (b[0] - a[0]);
+              u = 0.5 - 0.5 * Math.cos(u * Math.PI);
+              return size * 0.185 * (a[1] + (b[1] - a[1]) * u);
+            }
+          }
+          return size * 0.006;
+        }
+        // long soft shadow stretching away from the dusk sun
+        ctx.fillStyle = "rgba(30,18,8,0.30)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.34, sbBaseY + size*0.03, size*0.52, size*0.065, -0.06, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(30,18,8,0.16)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.55, sbBaseY + size*0.055, size*0.42, size*0.045, -0.06, 0, Math.PI*2); ctx.fill();
+        // coiled legrope trailing from the tail plug into the sand
+        ctx.strokeStyle = shade("#263238", fogB); ctx.lineCap = "round";
+        ctx.lineWidth = Math.max(1.4, size*0.020);
+        ctx.beginPath();
+        for (var lc = 0; lc <= 26; lc++){
+          var lf = lc / 26;
+          var lx3 = sbX(0.06) + size*0.10 + lf*size*0.52;
+          var ly3 = sbY(0.06) + Math.sin(lf*Math.PI*5.2) * size*0.028 * (1-lf*0.4) + lf*size*0.10;
+          if (lc === 0) ctx.moveTo(sbX(0.07), sbY(0.07)); else ctx.lineTo(lx3, ly3);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,224,178,0.35)"; ctx.lineWidth = Math.max(1, size*0.007);
+        ctx.beginPath();
+        for (var lc2 = 0; lc2 <= 26; lc2++){
+          var lf2 = lc2 / 26;
+          var lx4 = sbX(0.06) + size*0.10 + lf2*size*0.52;
+          var ly4 = sbY(0.06) + Math.sin(lf2*Math.PI*5.2) * size*0.028 * (1-lf2*0.4) + lf2*size*0.10 - size*0.008;
+          if (lc2 === 0) ctx.moveTo(sbX(0.07), sbY(0.07) - size*0.008); else ctx.lineTo(lx4, ly4);
+        }
+        ctx.stroke();
+        // ankle cuff lying in the sand at the end of the cord
+        ctx.save();
+        ctx.translate(sbX(0.06) + size*0.66, sbBaseY + size*0.045); ctx.rotate(-0.28);
+        ctx.fillStyle = shade("#37474f", fogB);
+        ctx.beginPath(); ctx.ellipse(0, 0, size*0.085, size*0.038, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = shade("#546e7a", fogB);
+        ctx.beginPath(); ctx.ellipse(0, -size*0.012, size*0.070, size*0.026, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(20,26,30,0.85)";
+        ctx.beginPath(); ctx.ellipse(0, -size*0.014, size*0.042, size*0.015, 0, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        // deck outline path (reused for fill + clip)
+        function sbPath(scale){
+          ctx.beginPath();
+          var steps = 22, i, f;
+          for (i = 0; i <= steps; i++){ f = i/steps;
+            var px = sbX(f) - sbHalf(f)*scale, py = sbY(f);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          for (i = steps; i >= 0; i--){ f = i/steps;
+            ctx.lineTo(sbX(f) + sbHalf(f)*scale, sbY(f));
+          }
+          ctx.closePath();
+        }
+        // dark rail edge behind the deck, offset to the shaded side
+        ctx.save(); ctx.translate(-size*0.016, size*0.006);
+        sbPath(1.04); ctx.fillStyle = shade(sbCol, fogB*0.42); ctx.fill();
+        ctx.restore();
+        // glossy deck: sunlit on the right rail, shaded on the left
+        var sbGrad = ctx.createLinearGradient(sx - size*0.20, 0, sx + size*0.24, 0);
+        sbGrad.addColorStop(0, shade(sbCol, fogB*0.55));
+        sbGrad.addColorStop(0.38, shade(sbCol, fogB*0.92));
+        sbGrad.addColorStop(0.68, shade(sbCol, Math.min(1.25, fogB*1.18)));
+        sbGrad.addColorStop(1, shade(sbCol, fogB*0.72));
+        sbPath(1); ctx.fillStyle = sbGrad; ctx.fill();
+        ctx.save(); sbPath(1); ctx.clip();
+        // resin colour bands sweeping across the deck
+        var sbBands = [[0.30, 0.055, "#ffffff", 0.85], [0.38, 0.030, "#263238", 0.55],
+                       [0.62, 0.045, "#ffffff", 0.70], [0.70, 0.022, "#263238", 0.45]];
+        for (var bb = 0; bb < sbBands.length; bb++){
+          var bf = sbBands[bb][0], bh = sbBands[bb][1];
+          ctx.globalAlpha = sbBands[bb][3];
+          ctx.fillStyle = shade(sbBands[bb][2], fogB);
+          ctx.beginPath();
+          ctx.moveTo(sbX(bf) - size*0.24, sbY(bf) + size*0.05);
+          ctx.quadraticCurveTo(sbX(bf), sbY(bf) - size*0.015, sbX(bf) + size*0.24, sbY(bf) - size*0.07);
+          ctx.lineTo(sbX(bf) + size*0.24, sbY(bf) - size*0.07 - bh*size*2.2);
+          ctx.quadraticCurveTo(sbX(bf), sbY(bf) - size*0.015 - bh*size*2.2, sbX(bf) - size*0.24, sbY(bf) + size*0.05 - bh*size*2.2);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // centre stringer, nose to tail
+        ctx.strokeStyle = "rgba(92,58,32,0.75)"; ctx.lineWidth = Math.max(1, size*0.011);
+        ctx.beginPath(); ctx.moveTo(sbX(0.02), sbY(0.02));
+        ctx.quadraticCurveTo(sbCx, H/2 - size*0.06, sbX(0.985), sbY(0.985)); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,240,214,0.35)"; ctx.lineWidth = Math.max(1, size*0.005);
+        ctx.beginPath(); ctx.moveTo(sbX(0.02) + size*0.008, sbY(0.02));
+        ctx.quadraticCurveTo(sbCx + size*0.008, H/2 - size*0.06, sbX(0.985) + size*0.004, sbY(0.985)); ctx.stroke();
+        // pinlines following both rails
+        ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = Math.max(1, size*0.008);
+        for (var pl = -1; pl <= 1; pl += 2){
+          ctx.beginPath();
+          for (var pi = 2; pi <= 20; pi++){ var pf = pi/22;
+            var ppx = sbX(pf) + pl * sbHalf(pf) * 0.86, ppy = sbY(pf);
+            if (pi === 2) ctx.moveTo(ppx, ppy); else ctx.lineTo(ppx, ppy);
+          }
+          ctx.stroke();
+        }
+        // wax bumps through the standing zone
+        for (var wx = 0; wx < 90; wx++){
+          var wf = 0.30 + ((Math.floor(sbSeed*3 + wx*37) % 100) / 100) * 0.42;
+          var woff = (((Math.floor(sbSeed*7 + wx*53) % 100) / 100) - 0.5) * 1.5;
+          var wxx = sbX(wf) + woff * sbHalf(wf) * 0.8, wyy = sbY(wf);
+          ctx.fillStyle = wx % 3 ? "rgba(255,252,240,0.18)" : "rgba(120,90,50,0.12)";
+          ctx.beginPath(); ctx.ellipse(wxx, wyy, size*0.013, size*0.008, 0.4, 0, Math.PI*2); ctx.fill();
+        }
+        // grooved traction pad over the tail, with arch bar + kick
+        var tpF0 = 0.045, tpF1 = 0.27;
+        ctx.fillStyle = shade("#212121", fogB);
+        ctx.beginPath();
+        ctx.moveTo(sbX(tpF0) - sbHalf(tpF0)*0.92, sbY(tpF0));
+        ctx.lineTo(sbX(tpF1) - sbHalf(tpF1)*0.88, sbY(tpF1));
+        ctx.quadraticCurveTo(sbX(tpF1), sbY(tpF1) - size*0.03, sbX(tpF1) + sbHalf(tpF1)*0.88, sbY(tpF1));
+        ctx.lineTo(sbX(tpF0) + sbHalf(tpF0)*0.92, sbY(tpF0));
+        ctx.quadraticCurveTo(sbX(tpF0), sbY(tpF0) + size*0.02, sbX(tpF0) - sbHalf(tpF0)*0.92, sbY(tpF0));
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = Math.max(1, size*0.008);
+        for (var tg = 1; tg <= 6; tg++){
+          var tgf = tpF0 + (tpF1 - tpF0) * tg / 7;
+          ctx.beginPath();
+          ctx.moveTo(sbX(tgf) - sbHalf(tgf)*0.84, sbY(tgf));
+          ctx.quadraticCurveTo(sbX(tgf), sbY(tgf) + size*0.018, sbX(tgf) + sbHalf(tgf)*0.84, sbY(tgf));
+          ctx.stroke();
+        }
+        // raised arch bar down the pad centre
+        ctx.fillStyle = "rgba(255,255,255,0.13)";
+        ctx.beginPath();
+        ctx.moveTo(sbX(tpF0) - size*0.020, sbY(tpF0));
+        ctx.lineTo(sbX(tpF1) - size*0.016, sbY(tpF1));
+        ctx.lineTo(sbX(tpF1) + size*0.016, sbY(tpF1));
+        ctx.lineTo(sbX(tpF0) + size*0.020, sbY(tpF0));
+        ctx.closePath(); ctx.fill();
+        // leash plug: small dark cup with metal pin near the tail
+        ctx.fillStyle = shade("#111111", fogB);
+        ctx.beginPath(); ctx.arc(sbX(0.075) + size*0.045, sbY(0.075), Math.max(1.6, size*0.020), 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "rgba(220,228,232,0.9)"; ctx.lineWidth = Math.max(1, size*0.007);
+        ctx.beginPath(); ctx.moveTo(sbX(0.075) + size*0.032, sbY(0.075)); ctx.lineTo(sbX(0.075) + size*0.058, sbY(0.075)); ctx.stroke();
+        // sun glint running down the glossy right rail
+        var sbGlint = ctx.createLinearGradient(0, sbTopY, 0, sbBaseY);
+        sbGlint.addColorStop(0, "rgba(255,236,200,0.34)");
+        sbGlint.addColorStop(0.45, "rgba(255,236,200,0.10)");
+        sbGlint.addColorStop(1, "rgba(255,236,200,0)");
+        ctx.fillStyle = sbGlint;
+        ctx.beginPath();
+        ctx.moveTo(sbX(0.97) + sbHalf(0.97)*0.55, sbY(0.97));
+        ctx.quadraticCurveTo(sbX(0.55) + sbHalf(0.55)*0.92, sbY(0.55), sbX(0.10) + sbHalf(0.10)*0.80, sbY(0.10));
+        ctx.lineTo(sbX(0.10) + sbHalf(0.10)*0.62, sbY(0.10));
+        ctx.quadraticCurveTo(sbX(0.55) + sbHalf(0.55)*0.72, sbY(0.55), sbX(0.97) + sbHalf(0.97)*0.3, sbY(0.97));
+        ctx.closePath(); ctx.fill();
+        // sand grains stuck to the buried tail + a few pressure dings
+        for (var sg = 0; sg < 26; sg++){
+          var sgf = 0.01 + ((Math.floor(sbSeed*5 + sg*41) % 100) / 100) * 0.13;
+          var sgo = (((Math.floor(sbSeed*9 + sg*29) % 100) / 100) - 0.5) * 1.7;
+          ctx.fillStyle = sg % 2 ? "rgba(232,201,150,0.85)" : "rgba(190,152,96,0.85)";
+          ctx.beginPath(); ctx.arc(sbX(sgf) + sgo*sbHalf(sgf)*0.85, sbY(sgf), Math.max(0.8, size*0.008), 0, Math.PI*2); ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(60,40,20,0.18)"; ctx.lineWidth = Math.max(1, size*0.006);
+        for (var dg = 0; dg < 4; dg++){
+          var dgf = 0.42 + dg*0.13;
+          ctx.beginPath(); ctx.arc(sbX(dgf) + (dg%2 ? 1 : -1)*sbHalf(dgf)*0.42, sbY(dgf), size*0.020, 0.4, 2.4); ctx.stroke();
+        }
+        ctx.restore();
+        // crisp outline + nose highlight
+        sbPath(1); ctx.strokeStyle = shade(sbCol, fogB*0.45);
+        ctx.lineWidth = Math.max(1, size*0.010); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,244,220,0.8)"; ctx.lineWidth = Math.max(1, size*0.009);
+        ctx.beginPath();
+        ctx.moveTo(sbX(0.90) + sbHalf(0.90)*0.9, sbY(0.90));
+        ctx.quadraticCurveTo(sbX(0.97) + sbHalf(0.97)*0.7, sbY(0.97), sbX(1), sbY(1));
+        ctx.stroke();
+        // disturbed sand mound the tail is planted in, with pebbles
+        ctx.fillStyle = shade("#c9a468", fogB);
+        ctx.beginPath(); ctx.ellipse(sx, sbBaseY + size*0.035, size*0.30, size*0.062, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = shade("#e0bc82", fogB);
+        ctx.beginPath(); ctx.ellipse(sx + size*0.03, sbBaseY + size*0.018, size*0.20, size*0.040, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(90,64,36,0.55)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.02, sbBaseY + size*0.030, size*0.13, size*0.026, 0, 0, Math.PI*2); ctx.fill();
+        for (var sp = 0; sp < 9; sp++){
+          var spx = sx + (((Math.floor(sbSeed*11 + sp*43) % 100) / 100) - 0.5) * size*0.55;
+          var spy = sbBaseY + size*0.02 + (sp % 3) * size*0.022;
+          ctx.fillStyle = sp % 3 === 0 ? shade("#8d7a63", fogB) : shade("#b49b72", fogB);
+          ctx.beginPath(); ctx.ellipse(spx, spy, size*0.016, size*0.010, sp*0.6, 0, Math.PI*2); ctx.fill();
+        }
       } else if (t.kind === "post") {
         ctx.fillStyle = shade("#5d4037", fogB); ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.14,size*0.85);
         ctx.fillStyle = "rgba(255,220,180,0.25)"; ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.045,size*0.85);
