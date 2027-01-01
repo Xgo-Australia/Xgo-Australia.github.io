@@ -23,6 +23,7 @@
 <!-- ned-kelly-timber-table-lantern-20270101-1232 -->
 <!-- ned-kelly-dry-grass-tufts-20270101-1312 -->
 <!-- ned-kelly-feather-palm-20270101-1327 -->
+<!-- ned-kelly-beach-umbrella-20270101-1352 -->
 <!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
@@ -4648,16 +4649,151 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         ctx.fillStyle = "rgba(255,206,150,0.14)";
         ctx.beginPath(); ctx.ellipse(pTopX + size*0.42, pTopY - size*0.30, size*0.42, size*0.16, -0.4, 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "umbrella") {
-        ctx.strokeStyle = "#eceff1"; ctx.lineWidth = Math.max(2,size*0.04);
-        ctx.beginPath(); ctx.moveTo(sx,H/2+size*0.55); ctx.lineTo(sx+size*0.12,H/2-size*0.42); ctx.stroke();
-        for (var up=0; up<6; up++){
-          ctx.fillStyle = up%2 ? "#ffffff" : shade(t.colour||"#ff7043", fogB);
-          ctx.beginPath(); ctx.moveTo(sx+size*0.12,H/2-size*0.48);
-          ctx.lineTo(sx-size*0.85+up*size*0.32, H/2-size*0.08);
-          ctx.lineTo(sx-size*0.53+up*size*0.32, H/2-size*0.08);
+        // Realistic beach umbrella (1 Jan): eight curved fabric gore
+        // panels alternating colour and cream, scalloped rim with a
+        // hanging valance, stitched seams and rib tips, a vent cap
+        // and finial, and a tilted two-piece pole with tilt collar
+        // and crank, planted in a disturbed sand mound. Panels are
+        // shaded darker away from the dusk sun, sunlit on its side.
+        var uSeed = Math.abs(Math.sin(t.x*29.13 + t.y*53.71));
+        var uGround = H/2 + size*0.55;
+        var uTilt = size*(0.10 + uSeed*0.07);            // lean into the breeze
+        var uSway = Math.sin(Date.now()/1600 + t.x*2.3) * size*0.008;
+        var uAx = sx + uTilt + uSway, uAy = H/2 - size*0.54;   // canopy apex
+        var uW = size*0.96;                              // canopy half width
+        var uCol = t.colour || "#ff7043";
+        function uRimX(f){ return uAx + f*uW; }
+        function uRimY(f){ return uAy + size*(0.44 - Math.abs(f)*0.13); }
+        // long soft shadow away from the dusk sun
+        ctx.fillStyle = "rgba(40,26,12,0.30)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.38, uGround + size*0.03, size*0.88, size*0.085, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(40,26,12,0.16)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.72, uGround + size*0.045, size*0.58, size*0.06, 0, 0, Math.PI*2); ctx.fill();
+        // disturbed sand mound where the pole is planted
+        ctx.fillStyle = shade("#d9bc8a", fogB);
+        ctx.beginPath(); ctx.ellipse(sx, uGround + size*0.012, size*0.24, size*0.045, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = shade("#c8a878", fogB);
+        ctx.beginPath(); ctx.ellipse(sx - size*0.05, uGround + size*0.004, size*0.15, size*0.032, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(90,64,36,0.55)";
+        for (var uPeb = 0; uPeb < 7; uPeb++){
+          var uPf = ((Math.floor(uSeed*91 + uPeb*37) % 100) / 100) - 0.5;
+          ctx.beginPath();
+          ctx.ellipse(sx + uPf*size*0.4, uGround + size*0.02 + (uPeb % 3)*size*0.012,
+                      Math.max(1, size*0.014), Math.max(1, size*0.008), 0, 0, Math.PI*2);
+          ctx.fill();
+        }
+        // shaded underside glimpsed under the front rim
+        ctx.fillStyle = "rgba(46,32,24,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(uRimX(-0.82), uRimY(-0.82));
+        ctx.quadraticCurveTo(uAx, uAy + size*0.60, uRimX(0.82), uRimY(0.82));
+        ctx.quadraticCurveTo(uAx, uAy + size*0.40, uRimX(-0.82), uRimY(-0.82));
+        ctx.closePath(); ctx.fill();
+        // tilted two-piece pole: shadow side, sunlit edge, collar + crank
+        var uPoleTopX = uAx, uPoleTopY = uAy + size*0.10;
+        var uMidX = sx + uTilt*0.55, uMidY = H/2 + size*0.06;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = shade("#8a7a63", fogB);
+        ctx.lineWidth = Math.max(2, size*0.045);
+        ctx.beginPath(); ctx.moveTo(sx, uGround); ctx.lineTo(uMidX, uMidY); ctx.stroke();
+        ctx.strokeStyle = shade("#a08b6d", fogB);
+        ctx.lineWidth = Math.max(2, size*0.038);
+        ctx.beginPath(); ctx.moveTo(uMidX, uMidY); ctx.lineTo(uPoleTopX, uPoleTopY); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,232,200,0.65)";
+        ctx.lineWidth = Math.max(1, size*0.013);
+        ctx.beginPath(); ctx.moveTo(sx + size*0.012, uGround - size*0.02);
+        ctx.lineTo(uPoleTopX + size*0.01, uPoleTopY); ctx.stroke();
+        // tilt collar at the joint and a little crank handle
+        ctx.fillStyle = shade("#4c4238", fogB);
+        ctx.beginPath(); ctx.ellipse(uMidX, uMidY, size*0.045, size*0.06, Math.atan2(uTilt, size*0.6), 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = shade("#3a332c", fogB);
+        ctx.lineWidth = Math.max(1.5, size*0.02);
+        ctx.beginPath(); ctx.moveTo(uMidX + size*0.03, uMidY + size*0.05);
+        ctx.lineTo(uMidX + size*0.11, uMidY + size*0.09);
+        ctx.lineTo(uMidX + size*0.11, uMidY + size*0.15); ctx.stroke();
+        ctx.fillStyle = shade("#6d4c41", fogB);
+        ctx.beginPath(); ctx.arc(uMidX + size*0.11, uMidY + size*0.16, Math.max(1.5, size*0.022), 0, Math.PI*2); ctx.fill();
+        // eight curved gore panels, darker on the left, sunlit right
+        for (var up = 0; up < 8; up++){
+          var uf0 = -1 + up*0.25, uf1 = uf0 + 0.25, ufM = (uf0 + uf1) / 2;
+          var uLight = 0.72 + (ufM + 1) * 0.24;          // 0.72 .. 1.20 across
+          ctx.fillStyle = up % 2 ? shade("#fff3e0", fogB * Math.min(1.05, uLight))
+                                 : shade(uCol, fogB * uLight);
+          ctx.beginPath();
+          ctx.moveTo(uAx, uAy);
+          ctx.quadraticCurveTo(uAx + uf0*uW*0.55, uAy + size*0.16, uRimX(uf0), uRimY(uf0));
+          // scalloped rim: fabric sags up between the ribs
+          ctx.quadraticCurveTo(uRimX(ufM), uRimY(ufM) - size*0.055, uRimX(uf1), uRimY(uf1));
+          ctx.quadraticCurveTo(uAx + uf1*uW*0.55, uAy + size*0.16, uAx, uAy);
           ctx.closePath(); ctx.fill();
         }
-        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(sx+size*0.2,H/2+size*0.57,size*0.7,size*0.09,0,0,Math.PI*2); ctx.fill();
+        // warm dusk sheen sweeping the sunlit half of the canopy
+        ctx.fillStyle = "rgba(255,206,150,0.13)";
+        ctx.beginPath();
+        ctx.moveTo(uAx, uAy);
+        ctx.quadraticCurveTo(uAx + uW*0.5, uAy + size*0.14, uRimX(1), uRimY(1));
+        ctx.quadraticCurveTo(uAx + uW*0.35, uAy + size*0.34, uAx, uAy + size*0.30);
+        ctx.closePath(); ctx.fill();
+        // stitched seams along each rib + two curved stitch rows
+        ctx.strokeStyle = "rgba(70,44,30,0.45)";
+        ctx.lineWidth = Math.max(1, size*0.011);
+        for (var uRib = 0; uRib <= 8; uRib++){
+          var urf = -1 + uRib*0.25;
+          ctx.beginPath(); ctx.moveTo(uAx, uAy + size*0.01);
+          ctx.quadraticCurveTo(uAx + urf*uW*0.55, uAy + size*0.16, uRimX(urf), uRimY(urf));
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(70,44,30,0.28)";
+        [0.42, 0.68].forEach(function(uRow){
+          ctx.beginPath();
+          for (var uS = 0; uS <= 16; uS++){
+            var usf = -1 + uS/8;
+            var usx = uAx + usf*uW*uRow;
+            var usy = uAy + (uRimY(usf) - uAy)*uRow - Math.sin(uRow*Math.PI)*size*0.03;
+            if (uS === 0) ctx.moveTo(usx, usy); else ctx.lineTo(usx, usy);
+          }
+          ctx.stroke();
+        });
+        // hanging valance under the rim, wavy hem, darker in shade
+        for (var uv = 0; uv < 8; uv++){
+          var uv0 = -1 + uv*0.25, uv1 = uv0 + 0.25, uvM = (uv0 + uv1) / 2;
+          var uvLight = 0.55 + (uvM + 1) * 0.17;
+          ctx.fillStyle = uv % 2 ? shade("#e8d9c2", fogB * uvLight)
+                                 : shade(uCol, fogB * uvLight);
+          ctx.beginPath();
+          ctx.moveTo(uRimX(uv0), uRimY(uv0));
+          ctx.quadraticCurveTo(uRimX(uvM), uRimY(uvM) - size*0.055, uRimX(uv1), uRimY(uv1));
+          ctx.lineTo(uRimX(uv1), uRimY(uv1) + size*0.085);
+          ctx.quadraticCurveTo(uRimX(uvM), uRimY(uvM) + size*0.045, uRimX(uv0), uRimY(uv0) + size*0.085);
+          ctx.closePath(); ctx.fill();
+          // rib tip cap poking below each seam
+          ctx.fillStyle = shade("#4c4238", fogB);
+          ctx.beginPath();
+          ctx.ellipse(uRimX(uv0), uRimY(uv0) + size*0.095, Math.max(1, size*0.013), Math.max(1.5, size*0.026), 0, 0, Math.PI*2);
+          ctx.fill();
+        }
+        // runner hub under the canopy centre with stretcher arms
+        var uHubY = uAy + size*0.40;
+        ctx.strokeStyle = "rgba(40,32,26,0.8)";
+        ctx.lineWidth = Math.max(1, size*0.014);
+        [-0.75, -0.38, 0.38, 0.75].forEach(function(uhf){
+          ctx.beginPath(); ctx.moveTo(uAx, uHubY);
+          ctx.lineTo(uRimX(uhf), uRimY(uhf) + size*0.02); ctx.stroke();
+        });
+        ctx.fillStyle = shade("#4c4238", fogB);
+        ctx.beginPath(); ctx.ellipse(uAx, uHubY, size*0.035, size*0.05, 0, 0, Math.PI*2); ctx.fill();
+        // vent cap dome and finial spike on top
+        ctx.fillStyle = shade(uCol, fogB * 1.08);
+        ctx.beginPath();
+        ctx.moveTo(uAx - size*0.17, uAy + size*0.015);
+        ctx.quadraticCurveTo(uAx, uAy - size*0.13, uAx + size*0.17, uAy + size*0.015);
+        ctx.quadraticCurveTo(uAx, uAy + size*0.055, uAx - size*0.17, uAy + size*0.015);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(70,44,30,0.5)";
+        ctx.lineWidth = Math.max(1, size*0.012);
+        ctx.beginPath(); ctx.moveTo(uAx, uAy - size*0.07); ctx.lineTo(uAx, uAy - size*0.16); ctx.stroke();
+        ctx.fillStyle = shade("#8a6d3b", fogB);
+        ctx.beginPath(); ctx.arc(uAx, uAy - size*0.175, Math.max(1.5, size*0.026), 0, Math.PI*2); ctx.fill();
       } else if (t.kind === "surfboard") {
         ctx.fillStyle = shade(t.colour||"#ffca28", fogB);
         ctx.beginPath(); ctx.ellipse(sx,H/2,size*0.16,size*0.62,0.16,0,Math.PI*2); ctx.fill();
