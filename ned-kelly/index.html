@@ -1470,18 +1470,118 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (best === "surrender" && t.brain.lastGoal !== "surrender") sfx("surrender");
     return best;
   }
+  // NPC movement fix (1 Jan 2027, moelzy screenshot): Rangers were getting
+  // stuck in/against walls. Old code only checked the NPC centre point and
+  // slid on each axis, so an NPC heading straight at a wall (target on the
+  // other side) had no sideways component and locked against it forever,
+  // half-clipped into the wall face. Now: real body-radius collision
+  // (canStand, same as Ned), sub-stepped axis slide, BFS pathfinding around
+  // buildings when line of sight is blocked, and an unstick sidestep if an
+  // NPC ever makes no progress — they route around corners to the player.
+  var NPC_R = 0.22;
+  function npcStep(t, dx, dy){
+    var steps = 3, moved = 0;
+    for (var i = 0; i < steps; i++){
+      var sx = dx / steps, sy = dy / steps, ox = t.x, oy = t.y;
+      if (canStand(t.x + sx, t.y + sy, NPC_R)) { t.x += sx; t.y += sy; }
+      else if (canStand(t.x + sx, t.y, NPC_R)) { t.x += sx; }
+      else if (canStand(t.x, t.y + sy, NPC_R)) { t.y += sy; }
+      else {
+        var pl = Math.sqrt(sx*sx + sy*sy) || 1;
+        var pxn = -sy / pl * Math.abs(sx || sy) * 0.7, pyn = sx / pl * Math.abs(sx || sy) * 0.7;
+        if (canStand(t.x + pxn, t.y + pyn, NPC_R)) { t.x += pxn; t.y += pyn; }
+        else if (canStand(t.x - pxn, t.y - pyn, NPC_R)) { t.x -= pxn; t.y -= pyn; }
+      }
+      moved += Math.sqrt((t.x-ox)*(t.x-ox) + (t.y-oy)*(t.y-oy));
+    }
+    if (moved > 0.001) t.dir = Math.atan2(dy, dx);
+    return moved;
+  }
+  // BFS over the 28x28 grid: shortest walkable route to the target cell.
+  // Closed doors count as solid; if the target is unreachable (e.g. Ned is
+  // inside a building with the door shut) the route ends at the reachable
+  // cell nearest the target instead of the NPC pressing into the wall.
+  function npcPath(t, tx, ty){
+    var W = MAP[0].length, H = MAP.length;
+    var sx = Math.max(0, Math.min(W-1, Math.floor(t.x))), sy = Math.max(0, Math.min(H-1, Math.floor(t.y)));
+    var gx = Math.max(0, Math.min(W-1, Math.floor(tx))), gy = Math.max(0, Math.min(H-1, Math.floor(ty)));
+    var prev = {}, seen = {}, queue = [[sx, sy]];
+    seen[sx + "," + sy] = 1;
+    var bestX = sx, bestY = sy, bestD = (sx-gx)*(sx-gx) + (sy-gy)*(sy-gy);
+    var DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+    while (queue.length){
+      var cur = queue.shift(), cx = cur[0], cy = cur[1];
+      var cd = (cx-gx)*(cx-gx) + (cy-gy)*(cy-gy);
+      if (cd < bestD) { bestD = cd; bestX = cx; bestY = cy; }
+      if (cx === gx && cy === gy) break;
+      for (var i = 0; i < 4; i++){
+        var nx = cx + DIRS[i][0], ny = cy + DIRS[i][1], key = nx + "," + ny;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[key]) continue;
+        if (!canStand(nx + 0.5, ny + 0.5, NPC_R)) continue;
+        seen[key] = 1; prev[key] = cx + "," + cy; queue.push([nx, ny]);
+      }
+    }
+    var endX = seen[gx + "," + gy] ? gx : bestX, endY = seen[gx + "," + gy] ? gy : bestY;
+    var path = [], k = endX + "," + endY, guard = 0;
+    while (k && k !== sx + "," + sy && guard++ < 900){
+      var parts = k.split(",");
+      path.unshift({ x: +parts[0] + 0.5, y: +parts[1] + 0.5 });
+      k = prev[k];
+    }
+    return path;
+  }
   function moveToward(t, tx, ty, sp){
     var dx = tx - t.x, dy = ty - t.y, d = Math.sqrt(dx*dx+dy*dy) || 1;
-    if (d < 0.4) return;
-    var nx = t.x + (dx/d) * sp, ny = t.y + (dy/d) * sp;
-    if (!isWall(nx, t.y)) t.x = nx;
-    if (!isWall(t.x, ny)) t.y = ny;
+    if (d < 0.4) { t._stuckN = 0; return; }
+    var now = Date.now(), moved = 0;
+    // Unstick sidestep: if we have been making no progress, step sideways
+    // (persistent side, flips each time) with a lean toward the target.
+    if (t._unstickUntil && now < t._unstickUntil){
+      var side = t._unstickSide || 1;
+      moved = npcStep(t, (-dy/d) * side * sp + (dx/d) * sp * 0.35,
+                         ( dx/d) * side * sp + (dy/d) * sp * 0.35);
+      if (moved < sp * 0.3) t._unstickSide = -side;
+      return;
+    }
+    if (hasLOS(t.x, t.y, tx, ty)){
+      t._path = null;
+      moved = npcStep(t, (dx/d) * sp, (dy/d) * sp);
+    } else {
+      // Route around the building: follow BFS waypoints, replan about
+      // once a second or when the target has moved well away.
+      var stale = !t._path || !t._path.length || now - (t._pathT || 0) > 900 ||
+        Math.sqrt((tx-(t._pathTx||0))*(tx-(t._pathTx||0)) + (ty-(t._pathTy||0))*(ty-(t._pathTy||0))) > 1.5;
+      if (stale){ t._path = npcPath(t, tx, ty); t._pathT = now; t._pathTx = tx; t._pathTy = ty; }
+      while (t._path.length){
+        var wp = t._path[0];
+        var wdx = wp.x - t.x, wdy = wp.y - t.y, wd = Math.sqrt(wdx*wdx + wdy*wdy);
+        if (wd < 0.28) { t._path.shift(); continue; }
+        moved = npcStep(t, (wdx/wd) * sp, (wdy/wd) * sp);
+        break;
+      }
+      if (!t._path.length) moved = npcStep(t, (dx/d) * sp, (dy/d) * sp);
+    }
+    // No-progress detector: three blocked ticks in a row triggers the
+    // sidestep above, so no NPC can jitter-lock against a wall.
+    if (moved < sp * 0.3){
+      t._stuckN = (t._stuckN || 0) + 1;
+      if (t._stuckN >= 3){
+        t._stuckN = 0;
+        t._unstickSide = -(t._unstickSide || 1);
+        t._unstickUntil = now + 700;
+        t._path = null;
+      }
+    } else t._stuckN = 0;
   }
   function moveAway(t, sp){
     var dx = state.px - t.x, dy = state.py - t.y, d = Math.sqrt(dx*dx+dy*dy) || 1;
-    var nx = t.x - (dx/d) * sp, ny = t.y - (dy/d) * sp;
-    if (!isWall(nx, t.y)) t.x = nx; else t.x += (dx/d) * sp * 2;
-    if (!isWall(t.x, ny)) t.y = ny; else t.y += (dy/d) * sp * 2;
+    var moved = npcStep(t, -(dx/d) * sp, -(dy/d) * sp);
+    if (moved < sp * 0.3){
+      // Backed into a wall: sidestep along it instead of clipping through.
+      var side = t._unstickSide || 1;
+      moved = npcStep(t, (-dy/d) * side * sp, (dx/d) * side * sp);
+      if (moved < sp * 0.3) npcStep(t, (dy/d) * side * sp, -(dx/d) * side * sp);
+    }
   }
   // ================= AI ENGINE v2.0 (13 Dec 2026) — smarter brains =================
   // New in v2.0, on top of the v1.8.1 utility brain:
@@ -1681,8 +1781,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (goal === "flee") {
         c.routine = "flee"; c.fleeUntil = now + 2000;
         var fs = c.brain.memory.fear > 80 ? 0.18 : 0.12;
-        c.x += (dx/d) * -c.speed * fs; c.y += (dy/d) * -c.speed * fs;
-        if (isWall(c.x, c.y)) { c.x -= (dx/d) * -c.speed * 0.24; c.y -= (dy/d) * -c.speed * 0.24; }
+        if (npcStep(c, -(dx/d) * c.speed * fs, -(dy/d) * c.speed * fs) < c.speed * fs * 0.3)
+          npcStep(c, (-dy/d) * c.speed * fs, (dx/d) * c.speed * fs);
       } else if (goal === "warn") {
         // Warn each other: nearby civilians catch the fear and flee too.
         for (var k=0;k<state.civilians.length;k++){
@@ -1694,7 +1794,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           c.calling = true; state.alert = Math.min(100, state.alert + 5);
           showGameMsg("A local civilian called for help — your wanted level is rising!");
         }
-        c.x += (dx/d) * -c.speed * 0.08; c.y += (dy/d) * -c.speed * 0.08;
+        npcStep(c, -(dx/d) * c.speed * 0.08, -(dy/d) * c.speed * 0.08);
       } else if (goal === "help") {
         moveToward(c, state.px, state.py, c.speed * 0.08);
       } else {
@@ -1711,8 +1811,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           c.routineUntil = now + (c.routine === "walk" ? 4000 : 2500);
         }
         if (c.routine === "walk") {
-          c.x += Math.cos(c.dir) * c.speed * 0.05; c.y += Math.sin(c.dir) * c.speed * 0.05;
-          if (isWall(c.x, c.y)) { c.dir += Math.PI/2; }
+          if (npcStep(c, Math.cos(c.dir) * c.speed * 0.05, Math.sin(c.dir) * c.speed * 0.05) < c.speed * 0.05 * 0.3)
+            c.dir += Math.PI/2 + Math.random() * 0.6;
         }
       }
     }
@@ -2400,8 +2500,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   // slower side-step, back-pedal slower again, aiming/kneeling halves
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
-  var MOVE_SPEED = { forward:0.118, walk:0.055, strafe:0.058, back:0.062, dash:0.185,
-                     aimForward:0.055, aimStrafe:0.034, accel:0.24, brake:0.36, decel:0.32 };
+  var MOVE_SPEED = { forward:0.17, walk:0.078, strafe:0.098, back:0.102, dash:0.262,
+                     aimForward:0.078, aimStrafe:0.052, accel:0.32, brake:0.42, decel:0.36 }; // faster overall (1 Jan 2027, moelzy: still too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
     var steps = 4, movedX = 0, movedY = 0;
@@ -2431,8 +2531,8 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (vk["d"] || vk["arrowright"]) steer += 1;
       state.angle += steer * 0.035 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.25);
       var target = 0;
-      if (vk["w"] || vk["arrowup"]) target = 0.22;
-      if (vk["s"] || vk["arrowdown"]) target = -0.12;
+      if (vk["w"] || vk["arrowup"]) target = 0.30;
+      if (vk["s"] || vk["arrowdown"]) target = -0.16;
       state.vehVel += (target - state.vehVel) * (target ? 0.14 : 0.20);
       if (!target && Math.abs(state.vehVel) < 0.004) state.vehVel = 0;
       var vm = slideMove(Math.cos(state.angle) * state.vehVel, Math.sin(state.angle) * state.vehVel, 0.3);
@@ -2462,7 +2562,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     if (inMag > 1) { inF /= inMag; inS /= inMag; inMag = 1; }
     if (wantDash && inF > 0.25 && state.stamina > 0) {
       state.dashing = true; fwdSp = MOVE_SPEED.dash;
-      state.stamina = Math.max(0, state.stamina - 3.2);
+      state.stamina = Math.max(0, state.stamina - 2.6);
       if (state.stamina <= 0) state.dashLocked = true;
     } else {
       state.stamina = Math.min(100, state.stamina + 1.9);
@@ -2509,8 +2609,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (d>0.001 && d<minD){
         var push=(minD-d), ux=dx/d, uy=dy/d;
         var nx=t.x+ux*push, ny=t.y+uy*push;
-        if (!isWall(nx,t.y)) t.x=nx;
-        if (!isWall(t.x,ny)) t.y=ny;
+        if (canStand(nx,t.y,NPC_R)) t.x=nx;
+        if (canStand(t.x,ny,NPC_R)) t.y=ny;
+        // Pinned against a wall: sidestep along it, never clip into it.
+        var dNow=Math.sqrt((t.x-state.px)*(t.x-state.px)+(t.y-state.py)*(t.y-state.py));
+        if (dNow<minD*0.85) npcStep(t, -uy*push, ux*push);
         // If NPC is pinned by a wall, ease Ned back instead of overlapping.
         var d2=Math.sqrt((t.x-state.px)*(t.x-state.px)+(t.y-state.py)*(t.y-state.py));
         if (d2<minD*0.8 && canStand(state.px-ux*push*0.6, state.py-uy*push*0.6, 0.2)){
@@ -2529,12 +2632,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         if (state.aiOn) { aiMoveEnemy(t); }
         else {
           var dx = state.px - t.x, dy = state.py - t.y, d = Math.sqrt(dx*dx+dy*dy) || 1;
-          if (d > 1.2) { t.x += (dx/d) * t.speed * 0.08; t.y += (dy/d) * t.speed * 0.08; }
-          if (isWall(t.x, t.y)) { t.x -= (dx/d) * 0.2; t.y -= (dy/d) * 0.2; }
+          if (d > 1.2) moveToward(t, state.px, state.py, t.speed * 0.08);
         }
       } else {
-        t.x += Math.cos(t.dir) * t.speed * 0.1; t.y += Math.sin(t.dir) * t.speed * 0.1;
-        if (isWall(t.x, t.y)) { t.dir += Math.PI/2; }
+        if (npcStep(t, Math.cos(t.dir) * t.speed * 0.1, Math.sin(t.dir) * t.speed * 0.1) < t.speed * 0.1 * 0.3)
+          t.dir += Math.PI/2 + Math.random() * 0.6;
       }
     }
   }
@@ -3193,7 +3295,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var hairs=["#2b1d14","#4a3220","#6e5636","#191919","#8a8a8a","#3a2a1a"];
     var skin=skins[Math.floor(seed*6)%6], hair=hairs[Math.floor(seed*17)%6];
     var skinD=shade(skin,0.78), skinL=shade(skin,1.12);
-    var feetY=H/2+u*1.08, hipY=feetY-u*0.98-bob, shoY=feetY-u*1.74-bob;
+    var feetY=H/2+u*1.51, hipY=feetY-u*0.98-bob, shoY=feetY-u*1.74-bob;
     var cx=sx+lean, headCY=feetY-u*2.0-bob, headRX=u*0.185, headRY=u*0.23;
     // ground shadow
     ctx.fillStyle="rgba(0,0,0,0.45)"; ctx.beginPath();
@@ -3990,7 +4092,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       if (/^(pickup|bonus|crypto|marker)/.test(t.kind||"")) size = Math.min(size, 90);
       else if (t.kind==="rock") size = Math.min(size, 170);
       else if (t.kind==="tree"||t.kind==="palm") size = Math.min(size, 330);
-      else if (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") size = Math.min(135, Math.max(14, 240/Math.max(dist,0.85)));
+      else if (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") size = Math.min(100, Math.max(11, 172/Math.max(dist,0.9))); // realistic human scale (1 Jan 2027, moelzy: Rangers towered)
       else if (t.kind!=="sign"&&t.kind!=="doorframe"&&t.kind!=="building") size = Math.min(size, 300);
       var fogB = Math.max(0.25, 1 - dist / 12);
       // Proper depth occlusion (31 Dec, moelzy): clip EVERY sprite column by
@@ -6581,7 +6683,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
   window.__nedKellyTest = { state: state, startGame: startGame, fire: fire,
     toggleVehicle: toggleVehicle, checkMission: checkMission, updateWanted: updateWanted,
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
-    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
+    spawnRobot: spawnRobot, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, moveToward: moveToward, npcStep: npcStep, npcPath: npcPath, moveEnemies: moveEnemies, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, toggleCameraView: function(){ if(window.__nedToggleCamera) window.__nedToggleCamera(); }, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
@@ -6650,5 +6752,6 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
 <!-- ned-kelly-compact-keypoints-20270101-0052 -->
 <!-- ned-kelly-left-arm-back-belt-20270101-0105 -->
 <!-- ned-kelly-worn-boots-hem-20270101-0115 -->
+<!-- ned-kelly-npc-pathing-size-speed-20270101-1347 -->
 </body>
 </html>
