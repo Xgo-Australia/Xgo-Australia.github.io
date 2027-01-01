@@ -34,6 +34,7 @@
 <!-- ned-kelly-map-chooser-20270101-2016: Start Play asks which map, picture cards -->
 <!-- ned-kelly-country-centre-20270101-2030: tiny outback country town centre plaza, centre opened up -->
 <!-- ned-kelly-car-scale-perf-20270101-2038: cars realistic smaller dusty, cached sprites, deeper phone perf -->
+<!-- ned-kelly-sharp-graphics-20270101-2048: Auto sharp again 1024x576/3px, adaptive recovery fixed, no blurry floor -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
   *{box-sizing:border-box}
@@ -787,7 +788,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <div class="set-row set-toggle"><label>Mini-map<span class="set-detail">Small map, top-right of the screen.</span></label><input type="checkbox" id="minimapToggle" checked></div>
       <div class="set-row "><label>Camera view<span class="set-detail">First-person weapon and arm, or see Ned.</span></label><select id="cameraSelect" aria-label="cameraSelect"><option value="first" selected data-detail="Realistic first-person: detailed weapon, arm, fog and depth.">First-person</option><option value="third" data-detail="Third-person: see Ned from behind.">Third-person</option></select></div>
       <div class="set-row "><label>HUD size<span class="set-detail">Score, health and ammo bars.</span></label><select id="hudSizeSelect" aria-label="hudSizeSelect"><option value="small" selected data-detail="Slim bar, least distraction.">Small</option><option value="normal" data-detail="Standard text and bars.">Normal</option><option value="large" data-detail="Bigger text and bars.">Large</option></select></div>
-      <div class="set-row "><label>Graphics quality<span class="set-detail">Sharper picture or faster play.</span></label><select id="qualitySelect" aria-label="qualitySelect"><option value="auto" selected data-detail="Smooth on your phone — recommended.">Auto (smooth)</option><option value="high" data-detail="1920×1080 sharper — may lag on phones.">High</option><option value="2k" data-detail="2560×1440 sharpest — may lag on phones, best on strong phones/computers.">2K</option><option value="low" data-detail="640×360, fastest on older phones.">Low</option></select></div>
+      <div class="set-row "><label>Graphics quality<span class="set-detail">Sharper picture or faster play.</span></label><select id="qualitySelect" aria-label="qualitySelect"><option value="auto" selected data-detail="Sharp 1024×576 on phones, smooth — recommended.">Auto (sharp + smooth)</option><option value="high" data-detail="1920×1080 sharper — may lag on phones.">High</option><option value="2k" data-detail="2560×1440 sharpest — may lag on phones, best on strong phones/computers.">2K</option><option value="low" data-detail="640×360, fastest on older phones.">Low</option></select></div>
       <div class="set-row set-toggle"><label>AI engine<span class="set-detail">Rangers patrol, chase, take cover; traffic and civilians.</span></label><input type="checkbox" id="aiToggle" checked></div>
       </div>
       </div>
@@ -2196,13 +2197,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     try { _phone = isTouchDevice() || Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600; } catch (e) {}
     state._perfPhone = _phone;
     var target, step;
-    if (q === "2k") { target = [2560, 1440]; step = 5; } // 2K selectable, wider columns keep it playable
-    else if (q === "high") { target = [1920, 1080]; step = 4; }
+    if (q === "2k") { target = [2560, 1440]; step = 4; } // 2K selectable, 4px columns = 640 wall columns, sharp
+    else if (q === "high") { target = [1920, 1080]; step = 3; } // High: 640 wall columns, sharp close-up detail
     else if (q === "low") { target = [640, 360]; step = 4; }
-    else if (_phone) { target = [640, 360]; step = 5; } // car-perf fix: still lagging at 800/4 on Galaxy, cut again (36% fewer pixels+columns)
+    else if (_phone) { target = [1024, 576]; step = 3; } // sharp fix 20:48: 640/5 looked blurry/pixelated in play; 1024/3 = 342 wall columns, cached sprites/culling keep it smooth
     else { target = [1280, 720]; step = 2; }
     state._perfTier = _phone && q === "auto" ? 1 : 0; // index into dyn tiers in draw()
-    state._perfGood = 0;
+    state._perfGood = 0; state._perfBad = 0;
     try { if (c.width !== target[0] || c.height !== target[1]) { c.width = target[0]; c.height = target[1]; state._gradCache = null; state._zbuf = null; } } catch (e) {}
     state.rayStep = step;
     state._rayBase = step;
@@ -3917,22 +3918,23 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         // Auto steps internal resolution + column width down together
         // (display size unchanged); 3 smooth seconds step back up, never
         // above the start tier. Changes are seconds apart, so no flicker.
-        var _tiers = [[1280,720,2],[640,360,5],[512,288,6],[448,252,6]]; // lower adaptive floor, 480-frame dwell below unchanged
+        var _tiers = [[1280,720,2],[1024,576,3],[800,450,4],[640,360,5]]; // sharp tiers: floor 640/5, never the blurry 448/6
         var _tier = state._perfTier == null ? (state._perfPhone ? 1 : 0) : state._perfTier;
         var _startTier = state._perfPhone ? 1 : 0;
-        if (state.fps < 30 && _tier < 3 && nowF - (state._dynAt || 0) > 1500) {
-          _tier++; state._dynAt = nowF; state._perfGood = 0;
+        if (state.fps < 28) state._perfBad = (state._perfBad || 0) + 1; else state._perfBad = 0;
+        if (state._perfBad >= 3 && _tier < 3 && nowF - (state._dynAt || 0) > 4000) { // 3 bad seconds in a row before stepping down: brief dips keep sharp picture
+          _tier++; state._dynAt = nowF; state._perfGood = 0; state._perfBad = 0;
           c.width = _tiers[_tier][0]; c.height = _tiers[_tier][1];
           state.rayStep = state._rayBase = _tiers[_tier][2];
           state._perfTier = _tier; state._gradCache = null; state._zbuf = null;
-        } else if (state.fps >= 58 && _tier > _startTier && nowF - (state._dynAt || 0) > 8000) {
-          if (++state._perfGood >= 480) { // ~8s smooth before stepping back up: no resolution oscillation/flicker
+        } else if (state.fps >= 50 && _tier > _startTier && nowF - (state._dynAt || 0) > 8000) {
+          if (++state._perfGood >= 6) { // 6 smooth seconds (this counter ticks once per second; old 480 never recovered) then step back up sharp, 8s dwell stops flicker
             _tier--; state._dynAt = nowF; state._perfGood = 0;
             c.width = _tiers[_tier][0]; c.height = _tiers[_tier][1];
             state.rayStep = state._rayBase = _tiers[_tier][2];
             state._perfTier = _tier; state._gradCache = null; state._zbuf = null;
           }
-        } else if (state.fps < 58) state._perfGood = 0;
+        } else if (state.fps < 50) state._perfGood = 0;
       } }
     // v1.8.5 screen shake on hits (decays fast).
     var shook = false;
