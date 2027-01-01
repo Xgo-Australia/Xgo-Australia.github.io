@@ -5290,8 +5290,128 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.beginPath(); ctx.ellipse(spx, spy, size*0.016, size*0.010, sp*0.6, 0, Math.PI*2); ctx.fill();
         }
       } else if (t.kind === "post") {
-        ctx.fillStyle = shade("#5d4037", fogB); ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.14,size*0.85);
-        ctx.fillStyle = "rgba(255,220,180,0.25)"; ctx.fillRect(sx-size*0.07,H/2-size*0.25,size*0.045,size*0.85);
+        // Realistic weathered pier post (1 Jan 2027, marker
+        // ned-kelly-pier-post-20270101-1452): a round sun-bleached
+        // timber pile, not a flat brown rectangle — cylindrical
+        // shading, long grain and seasoning cracks, a cut top with
+        // end-grain rings and splinters, rope lashing with frayed
+        // tails, rusty bolt heads, green algae and a dark wet
+        // tide band near the base, pale barnacle clusters, wet
+        // sand mound and a long dusk shadow. Seeded per post so
+        // each pile differs and nothing flickers.
+        var pSeed = Math.abs(Math.sin(t.x*31.17 + t.y*17.73)) * 100;
+        var pTop = H/2 - size*0.25, pBase = H/2 + size*0.60;
+        var pHalf = size*0.085, pLean = (((Math.floor(pSeed*7) % 100)/100) - 0.5) * size*0.035;
+        // long soft shadow + wet sand mound it stands in
+        ctx.fillStyle = "rgba(46,30,16,0.30)";
+        ctx.beginPath(); ctx.ellipse(sx - size*0.16, pBase + size*0.018, size*0.30, size*0.045, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = shade("#c8a878", fogB);
+        ctx.beginPath(); ctx.ellipse(sx, pBase + size*0.012, size*0.20, size*0.055, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = shade("#a98a5e", fogB);
+        ctx.beginPath(); ctx.ellipse(sx + size*0.03, pBase + size*0.02, size*0.14, size*0.036, 0, 0, Math.PI*2); ctx.fill();
+        // round pile body: dark edges, sunlit face left of centre
+        var pileG = ctx.createLinearGradient(sx - pHalf, 0, sx + pHalf, 0);
+        pileG.addColorStop(0, shade("#3a2a1c", fogB));
+        pileG.addColorStop(0.28, shade("#7a5c40", fogB));
+        pileG.addColorStop(0.52, shade("#a3805c", fogB));
+        pileG.addColorStop(0.78, shade("#6b4e34", fogB));
+        pileG.addColorStop(1, shade("#2e2014", fogB));
+        ctx.fillStyle = pileG;
+        ctx.beginPath();
+        ctx.moveTo(sx - pHalf, pBase);
+        ctx.quadraticCurveTo(sx - pHalf*0.96 + pLean*0.4, (pTop+pBase)/2, sx - pHalf*0.92 + pLean, pTop + size*0.02);
+        ctx.lineTo(sx + pHalf*0.92 + pLean, pTop + size*0.02);
+        ctx.quadraticCurveTo(sx + pHalf*0.96 + pLean*0.4, (pTop+pBase)/2, sx + pHalf, pBase);
+        ctx.closePath(); ctx.fill();
+        // long grain lines following the pile, a few deep cracks
+        ctx.lineCap = "round";
+        for (var pg = 0; pg < 9; pg++){
+          var pgx = sx - pHalf*0.78 + pg * pHalf*0.195 + (((Math.floor(pSeed*3 + pg*41) % 100)/100) - 0.5) * size*0.012;
+          var pgTop = pTop + size*(0.05 + ((Math.floor(pSeed + pg*29) % 100)/100) * 0.14);
+          ctx.strokeStyle = pg % 3 === 0 ? "rgba(38,24,12,0.65)" : "rgba(96,70,44,0.5)";
+          ctx.lineWidth = Math.max(1, size*(pg % 3 === 0 ? 0.011 : 0.007));
+          ctx.beginPath(); ctx.moveTo(pgx + pLean, pgTop);
+          ctx.quadraticCurveTo(pgx + pLean*0.4 + size*0.006, (pgTop+pBase)/2, pgx, pBase - size*0.02); ctx.stroke();
+        }
+        // sun-bleached grey weathering patches on the upper pile
+        for (var pw = 0; pw < 6; pw++){
+          var pwx = sx + (((Math.floor(pSeed*5 + pw*53) % 100)/100) - 0.5) * pHalf*1.15 + pLean*0.7;
+          var pwy = pTop + size*(0.10 + pw*0.075);
+          ctx.fillStyle = "rgba(196,182,158,0.16)";
+          ctx.beginPath(); ctx.ellipse(pwx, pwy, size*0.028, size*0.075, 0.06, 0, Math.PI*2); ctx.fill();
+        }
+        // algae green + dark wet tide band low on the pile
+        var tideY = pBase - size*0.24;
+        var tideG = ctx.createLinearGradient(0, tideY, 0, pBase);
+        tideG.addColorStop(0, "rgba(74,96,52,0)");
+        tideG.addColorStop(0.45, "rgba(70,88,50,0.38)");
+        tideG.addColorStop(1, "rgba(34,36,24,0.72)");
+        ctx.fillStyle = tideG;
+        ctx.fillRect(sx - pHalf*0.98, tideY, pHalf*1.96, pBase - tideY);
+        ctx.fillStyle = "rgba(240,236,220,0.5)";  // salt/tide line crust
+        ctx.fillRect(sx - pHalf*0.95, tideY + size*0.045, pHalf*1.9, Math.max(1, size*0.012));
+        // pale barnacle clusters in the wet band
+        for (var pb = 0; pb < 16; pb++){
+          var pbx = sx + ((Math.abs(Math.sin(pSeed*3.1 + pb*12.9898)) ) - 0.5) * pHalf*1.5;
+          var pby = pBase - size*(0.02 + Math.abs(Math.sin(pSeed*7.7 + pb*78.233)) * 0.16);
+          var pbr = size*(0.007 + ((pb*7) % 4) * 0.0025);
+          ctx.fillStyle = shade(pb % 3 ? "#c9c0aa" : "#a89e86", fogB);
+          ctx.beginPath(); ctx.ellipse(pbx, pby, pbr, pbr*0.78, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(70,62,48,0.8)";
+          ctx.beginPath(); ctx.ellipse(pbx, pby, pbr*0.38, pbr*0.3, 0, 0, Math.PI*2); ctx.fill();
+        }
+        // cut top: end-grain ellipse with growth rings + a split
+        ctx.fillStyle = shade("#b08d5f", fogB);
+        ctx.beginPath(); ctx.ellipse(sx + pLean, pTop + size*0.02, pHalf*0.95, size*0.030, 0, 0, Math.PI*2); ctx.fill();
+        for (var pr = 3; pr >= 1; pr--){
+          ctx.strokeStyle = "rgba(96,66,38,0.65)"; ctx.lineWidth = Math.max(1, size*0.006);
+          ctx.beginPath(); ctx.ellipse(sx + pLean, pTop + size*0.02, pHalf*0.95*pr/3.4, size*0.030*pr/3.4, 0, 0, Math.PI*2); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(44,28,14,0.85)"; ctx.lineWidth = Math.max(1, size*0.009);
+        ctx.beginPath(); ctx.moveTo(sx + pLean - pHalf*0.8, pTop + size*0.016);
+        ctx.lineTo(sx + pLean + pHalf*0.55, pTop + size*0.028); ctx.stroke();
+        // splinters lifting off the rim
+        ctx.strokeStyle = shade("#c9a877", fogB); ctx.lineWidth = Math.max(1, size*0.008);
+        for (var ps = 0; ps < 3; ps++){
+          var psx = sx + pLean + (ps - 1.5) * pHalf*0.42;
+          ctx.beginPath(); ctx.moveTo(psx, pTop + size*0.015);
+          ctx.lineTo(psx + (ps % 2 ? 1 : -1) * size*0.010, pTop - size*(0.008 + (ps % 3)*0.005)); ctx.stroke();
+        }
+        // rope lashing near the top: three wraps, twist marks, frayed tails
+        var ropeY = pTop + size*0.13;
+        for (var rw = 0; rw < 3; rw++){
+          var rwy = ropeY + rw * size*0.038;
+          ctx.fillStyle = shade(rw % 2 ? "#9a7c50" : "#b08f5c", fogB);
+          ctx.beginPath(); ctx.ellipse(sx + pLean*0.85, rwy, pHalf*1.04, size*0.021, 0, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = "rgba(80,58,30,0.7)"; ctx.lineWidth = Math.max(1, size*0.006);
+          for (var rt = 0; rt < 6; rt++){
+            var rtx = sx + pLean*0.85 - pHalf*0.85 + rt * pHalf*0.34;
+            ctx.beginPath(); ctx.moveTo(rtx, rwy - size*0.014); ctx.lineTo(rtx + size*0.016, rwy + size*0.014); ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = shade("#a5854f", fogB); ctx.lineWidth = Math.max(1.4, size*0.016);
+        ctx.beginPath(); ctx.moveTo(sx + pLean*0.85 + pHalf*0.95, ropeY + size*0.07);
+        ctx.quadraticCurveTo(sx + pHalf*1.55, ropeY + size*0.16, sx + pHalf*1.25, ropeY + size*0.27); ctx.stroke();
+        ctx.lineWidth = Math.max(1, size*0.007);
+        for (var rf = 0; rf < 4; rf++){
+          ctx.beginPath(); ctx.moveTo(sx + pHalf*1.25, ropeY + size*0.27);
+          ctx.lineTo(sx + pHalf*(1.08 + rf*0.13), ropeY + size*(0.32 + (rf % 2)*0.025)); ctx.stroke();
+        }
+        // rusty bolt heads below the rope, rust weeping down the grain
+        for (var pbolt = 0; pbolt < 1; pbolt++){
+          var boltX = sx + pHalf*0.42 + pLean*0.6;
+          var boltY = ropeY + size*0.20;
+          ctx.fillStyle = "rgba(150,74,32,0.45)";
+          ctx.fillRect(boltX - size*0.011, boltY, size*0.022, size*0.11);
+          ctx.fillStyle = shade("#6e3a1e", fogB);
+          ctx.beginPath(); ctx.ellipse(boltX, boltY, size*0.020, size*0.018, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,190,140,0.55)";
+          ctx.beginPath(); ctx.ellipse(boltX - size*0.006, boltY - size*0.006, size*0.007, size*0.005, 0, 0, Math.PI*2); ctx.fill();
+        }
+        // warm dusk rim light down the sun edge
+        ctx.strokeStyle = "rgba(255,196,130,0.5)"; ctx.lineWidth = Math.max(1, size*0.010);
+        ctx.beginPath(); ctx.moveTo(sx - pHalf*0.9 + pLean, pTop + size*0.05);
+        ctx.quadraticCurveTo(sx - pHalf*0.94 + pLean*0.4, (pTop+pBase)/2, sx - pHalf*0.92, pBase - size*0.05); ctx.stroke();
       } else if (t.kind === "grass") {
         // Realistic dry Australian grass tuft (1 Jan): a dense clump
         // of tapered blades in straw, olive and sun-bleached tones
