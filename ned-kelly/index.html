@@ -7588,11 +7588,133 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
         }
       }
     })();
-    ctx.fillStyle = "#5a3a22"; ctx.fillRect(0, H*0.62, W, H*0.38);
-    ctx.fillStyle = "#c98d5a";
-    ctx.beginPath(); ctx.moveTo(W*0.42, H); ctx.lineTo(W*0.58, H); ctx.lineTo(W*0.53, H*0.62); ctx.lineTo(W*0.47, H*0.62); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,0.15)";
-    for (var tr=0; tr<8; tr++){ var ty = H*0.66 + tr*H*0.04; ctx.fillRect(W*0.485, ty, W*0.03, 3); }
+    // Realistic corrugated dirt road (ned-kelly-dirt-road-20270101-2017):
+    // red-dirt ground with mottled patches and scattered stones, a graded
+    // road with soft dusty shoulders, two dark wheel ruts converging to
+    // the horizon, a pale centre ridge, corrugation ripples catching the
+    // dusk light and loose gravel — instead of a flat tan trapezoid with
+    // eight black rectangles on a flat brown ground.
+    (function dirtRoad(){
+      var horizonY = H*0.62;
+      // ground: warm red dirt, darker toward the viewer
+      var gg = ctx.createLinearGradient(0, horizonY, 0, H);
+      gg.addColorStop(0, "#7a4a2c"); gg.addColorStop(0.45, "#633c24");
+      gg.addColorStop(1, "#4a2c1a");
+      ctx.fillStyle = gg; ctx.fillRect(0, horizonY, W, H - horizonY);
+      // mottled dirt patches + scattered stones on the shoulders
+      for (var mp=0; mp<46; mp++){
+        var mx = ((mp*173 + 41) % 100)/100*W;
+        var my = horizonY + (0.04 + ((mp*61)%92)/100)*(H - horizonY);
+        var mScale = 0.35 + (my - horizonY)/(H - horizonY);
+        ctx.fillStyle = mp%3 ? "rgba(146,92,52,0.20)" : "rgba(52,30,18,0.22)";
+        ctx.beginPath();
+        ctx.ellipse(mx, my, W*0.045*mScale, H*0.012*mScale, 0, 0, Math.PI*2);
+        ctx.fill();
+        if (mp%2 === 0){
+          ctx.fillStyle = mp%4 ? "rgba(214,164,112,0.55)" : "rgba(96,64,42,0.7)";
+          ctx.beginPath();
+          ctx.ellipse(mx + W*0.02*mScale, my + 2, Math.max(1.2, W*0.006*mScale),
+                      Math.max(0.8, H*0.0035*mScale), 0.3, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+      // road geometry: edges converge from foreground to the horizon
+      function edgeX(side, t){ // t=0 foreground, t=1 horizon
+        return W*(0.5 + side*(0.145*(1-t) + 0.032*t));
+      }
+      function roadY(t){ return horizonY + (H - horizonY)*Math.pow(1-t, 1.6); }
+      // dusty shoulder wash spilling past both edges
+      for (var sh=0; sh<2; sh++){
+        var side = sh ? 1 : -1;
+        ctx.fillStyle = "rgba(198,138,84,0.28)";
+        ctx.beginPath();
+        ctx.moveTo(edgeX(side, 0) + side*W*0.035, H);
+        ctx.lineTo(edgeX(side, 1) + side*W*0.012, horizonY);
+        ctx.lineTo(edgeX(side, 1), horizonY);
+        ctx.lineTo(edgeX(side, 0), H);
+        ctx.closePath(); ctx.fill();
+      }
+      // road bed: graded pale dirt, sun-warmed near the horizon
+      var rg = ctx.createLinearGradient(0, horizonY, 0, H);
+      rg.addColorStop(0, "#b57a48"); rg.addColorStop(0.5, "#a06a3e");
+      rg.addColorStop(1, "#875631");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(edgeX(-1, 0), H); ctx.lineTo(edgeX(1, 0), H);
+      ctx.lineTo(edgeX(1, 1), horizonY); ctx.lineTo(edgeX(-1, 1), horizonY);
+      ctx.closePath(); ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(edgeX(-1, 0), H); ctx.lineTo(edgeX(1, 0), H);
+      ctx.lineTo(edgeX(1, 1), horizonY); ctx.lineTo(edgeX(-1, 1), horizonY);
+      ctx.closePath(); ctx.clip();
+      // two wheel ruts: dark polished tracks with a lit inner lip
+      for (var rut=0; rut<2; rut++){
+        var rSide = rut ? 1 : -1;
+        for (var pass=0; pass<2; pass++){
+          ctx.strokeStyle = pass ? "rgba(255,205,150,0.22)" : "rgba(84,50,28,0.42)";
+          ctx.lineCap = "round";
+          for (var seg=0; seg<9; seg++){
+            var t0 = seg/9, t1 = (seg+1)/9;
+            var off = pass ? 0.016 : 0;
+            ctx.lineWidth = Math.max(1.2, W*0.028*(1-t0) + 1);
+            ctx.beginPath();
+            ctx.moveTo(W*(0.5 + rSide*(0.082*(1-t0) + 0.018*t0 + off*(1-t0))), roadY(t0));
+            ctx.lineTo(W*(0.5 + rSide*(0.082*(1-t1) + 0.018*t1 + off*(1-t1))), roadY(t1));
+            ctx.stroke();
+          }
+        }
+      }
+      // pale centre ridge between the ruts, with sparse dry grass
+      ctx.strokeStyle = "rgba(232,186,128,0.18)"; ctx.lineCap = "round";
+      for (var cs=0; cs<9; cs++){
+        var ct0 = cs/9, ct1 = (cs+1)/9;
+        ctx.lineWidth = Math.max(1.2, W*0.022*(1-ct0) + 1);
+        ctx.beginPath(); ctx.moveTo(W*0.5, roadY(ct0)); ctx.lineTo(W*0.5, roadY(ct1));
+        ctx.stroke();
+      }
+      // corrugation ripples across the road, tighter with distance
+      for (var cp2=0; cp2<16; cp2++){
+        var cpt = Math.pow(cp2/16, 1.35);
+        var cpy = roadY(cpt), cHalf = (edgeX(1, cpt) - edgeX(-1, cpt))/2;
+        ctx.strokeStyle = "rgba(70,42,24,0.16)";
+        ctx.lineWidth = Math.max(1, H*0.006*(1-cpt) + 0.6);
+        ctx.beginPath();
+        ctx.moveTo(W*0.5 - cHalf, cpy);
+        ctx.quadraticCurveTo(W*0.5, cpy + H*0.008*(1-cpt), W*0.5 + cHalf, cpy);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,214,160,0.13)";
+        ctx.beginPath();
+        ctx.moveTo(W*0.5 - cHalf, cpy + Math.max(1.5, H*0.007*(1-cpt)));
+        ctx.quadraticCurveTo(W*0.5, cpy + H*0.013*(1-cpt), W*0.5 + cHalf,
+                             cpy + Math.max(1.5, H*0.007*(1-cpt)));
+        ctx.stroke();
+      }
+      // loose gravel and small stones kicked onto the road
+      for (var gv=0; gv<60; gv++){
+        var gt2 = Math.pow(((gv*47)%100)/100, 1.4);
+        var gy2 = roadY(gt2);
+        var gHalf = (edgeX(1, gt2) - edgeX(-1, gt2))/2;
+        var gx2 = W*0.5 + (((gv*89)%100)/100 - 0.5)*2*gHalf*0.92;
+        var gScale = 0.3 + (1-gt2)*0.9;
+        ctx.fillStyle = gv%3 ? "rgba(226,182,130,0.65)" : "rgba(92,58,34,0.7)";
+        ctx.beginPath();
+        ctx.ellipse(gx2, gy2, Math.max(0.9, W*0.0045*gScale),
+                    Math.max(0.6, H*0.0028*gScale), (gv%5)*0.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+      // soft sunlit edge lines where graded road meets the shoulder
+      for (var el=0; el<2; el++){
+        var eSide = el ? 1 : -1;
+        ctx.strokeStyle = "rgba(255,206,152,0.45)"; ctx.lineCap = "round";
+        ctx.lineWidth = Math.max(1.2, W*0.004);
+        ctx.beginPath();
+        ctx.moveTo(edgeX(eSide, 0), H);
+        ctx.lineTo(edgeX(eSide, 1), horizonY);
+        ctx.stroke();
+      }
+    })();
     // Realistic split-rail fence (ned-kelly-split-rail-fence-20270101-2007):
     // weathered grey-brown posts with grain, angled caps, sunlit edges and
     // bolt heads, two sagging rails each side of the dirt road receding to
