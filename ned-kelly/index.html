@@ -4464,9 +4464,120 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       } else if (t.kind === "robot") {
         drawHumanNPC(ctx, sx, size, t, fogB, H, true);
       } else if (t.kind === "bonus") {
-        var pulse = 1 + 0.2 * Math.sin(Date.now()/250);
-        ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.32, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, H/2, size*0.15, 0, Math.PI*2); ctx.fill();
+        // Realistic energy core (ned-kelly-energy-core-20270101-1612):
+        // no longer two flat yellow/white circles — a faceted amber
+        // crystal with a white-hot heart, held in a brushed-steel ring
+        // with rivets and top/bottom clamps, casting a warm glow and a
+        // soft shadow, with a few orbiting sparks. It hovers and pulses
+        // gently so it still reads as the 10-point bonus target, and it
+        // stays inside its size cap so it never covers the crosshair.
+        var ecNow = Date.now();
+        var ecPulse = 1 + 0.045 * Math.sin(ecNow/280);
+        var ecR = Math.min(size*0.42, 38) * ecPulse;
+        var ecX = sx, ecY = H/2 + Math.sin(ecNow/620 + (t.x||0)) * Math.min(3, ecR*0.08);
+        var ecSeed = Math.abs(Math.sin((t.x||0)*41.3 + (t.y||0)*17.7)) * 100;
+        // soft shadow + warm pool of light on the ground below
+        ctx.fillStyle = "rgba(24,14,6,0.34)"; ctx.beginPath();
+        ctx.ellipse(ecX, ecY + ecR*1.62, ecR*0.92, Math.max(1.5, ecR*0.20), 0, 0, Math.PI*2); ctx.fill();
+        var ecPool = ctx.createRadialGradient(ecX, ecY + ecR*1.58, 1, ecX, ecY + ecR*1.58, ecR*1.25);
+        ecPool.addColorStop(0, "rgba(255,190,70,0.30)");
+        ecPool.addColorStop(1, "rgba(255,160,40,0)");
+        ctx.fillStyle = ecPool; ctx.beginPath();
+        ctx.ellipse(ecX, ecY + ecR*1.58, ecR*1.25, Math.max(2, ecR*0.30), 0, 0, Math.PI*2); ctx.fill();
+        // outer glow halo
+        var ecGlow = ctx.createRadialGradient(ecX, ecY, ecR*0.2, ecX, ecY, ecR*1.85);
+        ecGlow.addColorStop(0, "rgba(255,205,90,0.42)");
+        ecGlow.addColorStop(0.55, "rgba(255,170,50,0.16)");
+        ecGlow.addColorStop(1, "rgba(255,150,30,0)");
+        ctx.fillStyle = ecGlow; ctx.beginPath();
+        ctx.arc(ecX, ecY, ecR*1.85, 0, Math.PI*2); ctx.fill();
+        // brushed-steel holding ring (behind crystal, tilted ellipse)
+        var ecRingG = ctx.createLinearGradient(ecX-ecR, ecY-ecR, ecX+ecR, ecY+ecR);
+        ecRingG.addColorStop(0, shade("#cfd6dd", fogB));
+        ecRingG.addColorStop(0.45, shade("#7d8894", fogB));
+        ecRingG.addColorStop(0.72, shade("#4c555f", fogB));
+        ecRingG.addColorStop(1, shade("#9aa6b1", fogB));
+        ctx.strokeStyle = ecRingG; ctx.lineWidth = Math.max(2, ecR*0.17); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.ellipse(ecX, ecY, ecR*1.02, ecR*1.14, 0, 0, Math.PI*2); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = Math.max(1, ecR*0.045);
+        ctx.beginPath(); ctx.ellipse(ecX, ecY, ecR*1.02, ecR*1.14, 0, Math.PI*1.05, Math.PI*1.62); ctx.stroke();
+        ctx.strokeStyle = "rgba(10,14,18,0.45)"; ctx.lineWidth = Math.max(1, ecR*0.04);
+        ctx.beginPath(); ctx.ellipse(ecX, ecY, ecR*1.02, ecR*1.14, 0, Math.PI*0.08, Math.PI*0.62); ctx.stroke();
+        // rivets around the ring
+        for (var ecRv=0; ecRv<8; ecRv++) {
+          var ecRa = ecRv/8 * Math.PI*2 + 0.39;
+          var ecRx = ecX + Math.cos(ecRa)*ecR*1.02, ecRy = ecY + Math.sin(ecRa)*ecR*1.14;
+          ctx.fillStyle = shade("#39424b", fogB); ctx.beginPath();
+          ctx.arc(ecRx, ecRy, Math.max(1, ecR*0.055), 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath();
+          ctx.arc(ecRx - ecR*0.018, ecRy - ecR*0.018, Math.max(0.5, ecR*0.02), 0, Math.PI*2); ctx.fill();
+        }
+        // faceted amber crystal: elongated hexagon, lit left / dark right
+        var ecW = ecR*0.62, ecH = ecR*1.02;
+        var ecPts = [[0,-1],[0.72,-0.55],[1,0.08],[0.55,0.72],[0,1],[-0.55,0.72],[-1,0.08],[-0.72,-0.55]];
+        var ecFacet = function(i0, i1, col) {
+          ctx.fillStyle = col; ctx.beginPath();
+          ctx.moveTo(ecX, ecY);
+          ctx.lineTo(ecX + ecPts[i0][0]*ecW, ecY + ecPts[i0][1]*ecH);
+          ctx.lineTo(ecX + ecPts[i1][0]*ecW, ecY + ecPts[i1][1]*ecH);
+          ctx.closePath(); ctx.fill();
+        };
+        ecFacet(7, 0, "rgba(255,214,110,0.96)");
+        ecFacet(0, 1, "rgba(255,188,64,0.96)");
+        ecFacet(1, 2, "rgba(240,150,36,0.96)");
+        ecFacet(2, 3, "rgba(186,94,16,0.96)");
+        ecFacet(3, 4, "rgba(148,68,10,0.96)");
+        ecFacet(4, 5, "rgba(214,128,28,0.96)");
+        ecFacet(5, 6, "rgba(246,168,48,0.96)");
+        ecFacet(6, 7, "rgba(255,198,84,0.96)");
+        // inner white-hot heart
+        var ecCore = ctx.createRadialGradient(ecX-ecW*0.12, ecY-ecH*0.10, 1, ecX, ecY, ecW*0.72);
+        ecCore.addColorStop(0, "rgba(255,255,244,0.98)");
+        ecCore.addColorStop(0.45, "rgba(255,236,160,0.72)");
+        ecCore.addColorStop(1, "rgba(255,190,70,0)");
+        ctx.fillStyle = ecCore; ctx.beginPath();
+        ctx.ellipse(ecX, ecY, ecW*0.46, ecH*0.50, 0, 0, Math.PI*2); ctx.fill();
+        // facet edges + a bright specular streak down the left face
+        ctx.strokeStyle = "rgba(120,58,8,0.45)"; ctx.lineWidth = Math.max(0.7, ecR*0.028);
+        ctx.beginPath();
+        for (var ecFi=0; ecFi<ecPts.length; ecFi++) {
+          var ecFp = ecPts[ecFi];
+          if (ecFi===0) ctx.moveTo(ecX + ecFp[0]*ecW, ecY + ecFp[1]*ecH);
+          else ctx.lineTo(ecX + ecFp[0]*ecW, ecY + ecFp[1]*ecH);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,230,0.75)"; ctx.lineWidth = Math.max(1, ecR*0.05); ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(ecX - ecW*0.42, ecY - ecH*0.62);
+        ctx.lineTo(ecX - ecW*0.30, ecY + ecH*0.18);
+        ctx.stroke();
+        // top + bottom steel clamps gripping the crystal points
+        var ecClamp = function(cy, flip) {
+          var cw2 = ecR*0.34, ch2 = ecR*0.30;
+          var cg = ctx.createLinearGradient(ecX-cw2, cy, ecX+cw2, cy);
+          cg.addColorStop(0, shade("#aeb9c3", fogB));
+          cg.addColorStop(0.5, shade("#5d6873", fogB));
+          cg.addColorStop(1, shade("#333c45", fogB));
+          ctx.fillStyle = cg; ctx.beginPath();
+          ctx.moveTo(ecX - cw2, cy);
+          ctx.lineTo(ecX + cw2, cy);
+          ctx.lineTo(ecX + cw2*0.55, cy + flip*ch2);
+          ctx.lineTo(ecX - cw2*0.55, cy + flip*ch2);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(255,180,60,0.9)";
+          ctx.fillRect(ecX - cw2*0.55, cy + flip*ch2*0.42 - Math.max(0.7, ecR*0.022), cw2*1.1, Math.max(1.4, ecR*0.045));
+        };
+        ecClamp(ecY - ecH*1.06, 1);
+        ecClamp(ecY + ecH*1.06, -1);
+        // orbiting sparks, seeded so each core differs
+        for (var ecSp=0; ecSp<7; ecSp++) {
+          var ecSa = ecNow/900 + ecSeed + ecSp/7 * Math.PI*2;
+          var ecSx = ecX + Math.cos(ecSa)*ecR*1.28;
+          var ecSy = ecY + Math.sin(ecSa)*ecR*0.92 - ecR*0.12;
+          var ecSr = Math.max(0.8, ecR*0.045) * (0.7 + 0.3*Math.sin(ecNow/300 + ecSp*1.7));
+          ctx.fillStyle = "rgba(255,220,130,0.9)"; ctx.beginPath();
+          ctx.arc(ecSx, ecSy, ecSr, 0, Math.PI*2); ctx.fill();
+        }
       } else if (t.kind && t.kind.indexOf("crypto-") === 0) {
         // Small realistic 3D pickup crate (31 Dec, moelzy): Morpho "M" /
         // Ethereum "Ξ" etc. sit on the ground as a little timber crate with
