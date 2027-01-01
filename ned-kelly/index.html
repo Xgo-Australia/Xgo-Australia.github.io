@@ -17,6 +17,10 @@
 <!-- ned-kelly-fps-realism-20270101-0111 -->
 <!-- ned-kelly-detailed-ute-small-e-20270101-0117 -->
 <!-- ned-kelly-camera-toggle-20270101-0124 -->
+<!-- ned-kelly-leather-bandolier-20270101-0125 -->
+<!-- ned-kelly-gum-trees-20270101-0547 -->
+<!-- ned-kelly-timber-barrels-20270101-0952 -->
+<!-- ned-kelly-pub-timber-sign-gun-detail-20270101-0126 -->
 <!-- ned-kelly-outback-ranger-police-20261231-1701 -->
 <title>Ned Kelly: Future Killer — Real Game v100.0</title>
 <style>
@@ -2908,20 +2912,84 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       // Glass reflection: a diagonal shine across every window.
       ctx.fillStyle = "rgba(255,255,255,0.28)";
       ctx.beginPath(); ctx.moveTo(wx, winY + winH); ctx.lineTo(wx + winW*0.45, winY); ctx.lineTo(wx + winW*0.7, winY); ctx.lineTo(wx + winW*0.25, winY + winH); ctx.closePath(); ctx.fill();
+      // timber frame, sill, curtains + warm interior glow for the pub
+      ctx.strokeStyle=shade("#4c3822",fogB); ctx.lineWidth=Math.max(2,size*0.028); ctx.strokeRect(wx-2,winY-2,winW+4,winH+4);
+      ctx.fillStyle=shade("#5d4630",fogB); ctx.fillRect(wx-size*0.03,winY+winH+2,winW+size*0.06,Math.max(3,size*0.035));
+      if(t.btype==="pub"){ ctx.fillStyle="rgba(122,32,40,0.85)";
+        ctx.beginPath(); ctx.moveTo(wx,winY); ctx.lineTo(wx+winW*0.3,winY); ctx.quadraticCurveTo(wx+winW*0.16,winY+winH*0.5,wx+winW*0.24,winY+winH); ctx.lineTo(wx,winY+winH); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(wx+winW,winY); ctx.lineTo(wx+winW*0.7,winY); ctx.quadraticCurveTo(wx+winW*0.84,winY+winH*0.5,wx+winW*0.76,winY+winH); ctx.lineTo(wx+winW,winY+winH); ctx.closePath(); ctx.fill();
+        ctx.fillStyle="rgba(255,190,100,0.28)"; ctx.fillRect(wx+winW*0.3,winY+winH*0.62,winW*0.4,winH*0.38); }
     }
     var dx0 = sx - size*0.15;
     ctx.fillStyle = "#3e2723"; ctx.fillRect(dx0, bot - size*0.55, size*0.3, size*0.55);
-    ctx.fillStyle = "#ffcd00"; ctx.beginPath(); ctx.arc(dx0 + size*0.22, bot - size*0.28, Math.max(2, size*0.03), 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,0.55)"; ctx.lineWidth=Math.max(1.5,size*0.02);
+    ctx.strokeRect(dx0+size*0.045,bot-size*0.5,size*0.21,size*0.2);
+    ctx.strokeRect(dx0+size*0.045,bot-size*0.26,size*0.21,size*0.2);
+    ctx.strokeStyle="rgba(255,220,170,0.22)"; ctx.lineWidth=1;
+    ctx.strokeRect(dx0+size*0.055,bot-size*0.49,size*0.19,size*0.18);
+    ctx.fillStyle="rgba(190,205,220,0.5)"; ctx.fillRect(dx0+size*0.07,bot-size*0.48,size*0.16,size*0.07);
+    ctx.fillStyle = "#c9973f"; ctx.beginPath(); ctx.arc(dx0 + size*0.22, bot - size*0.28, Math.max(2, size*0.03), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle="#7a5a1e"; ctx.beginPath(); ctx.arc(dx0+size*0.22,bot-size*0.28,Math.max(1,size*0.012),0,Math.PI*2); ctx.fill();
     ctx.fillStyle = "#8d6e63"; ctx.fillRect(dx0 - size*0.06, bot, size*0.42, size*0.06);
-    if (t.btype === "shop" || t.btype === "pub") {
+    if (t.btype === "shop") {
       var ay = top + size*0.18;
       for (var ai=0; ai<6; ai++){ ctx.fillStyle = ai % 2 ? "#eceff1" : "#c62828"; ctx.fillRect(x0 + ai*w/6, ay, w/6, size*0.16); }
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x0, ay + size*0.16, w, size*0.04);
     }
     if (t.sign) {
-      ctx.fillStyle = "#1a1a22"; ctx.fillRect(sx - size*0.55, top - size*0.02, size*1.1, size*0.3);
-      ctx.fillStyle = "#ffcd00"; ctx.font = "bold " + Math.max(12, size*0.2) + "px Arial"; ctx.textAlign = "center";
-      ctx.fillText(t.sign, sx, top + size*0.22);
+      // Painted timber fascia board: planks, grain, cream serif letters.
+      var fbw=size*1.24, fbh=size*0.3, fbx=sx-fbw/2, fby=top-size*0.04;
+      ctx.fillStyle="rgba(0,0,0,0.4)"; ctx.fillRect(fbx+4,fby+5,fbw,fbh);
+      for(var fp=0;fp<2;fp++){ var fpg=ctx.createLinearGradient(fbx,fby+fp*fbh/2,fbx+fbw,fby+(fp+1)*fbh/2);
+        fpg.addColorStop(0,shade("#6e4c2c",fogB)); fpg.addColorStop(0.5,shade("#8f653a",fogB)); fpg.addColorStop(1,shade("#54381e",fogB));
+        ctx.fillStyle=fpg; ctx.fillRect(fbx,fby+fp*fbh/2+1,fbw,fbh/2-2); }
+      ctx.strokeStyle="rgba(46,28,12,0.55)"; ctx.lineWidth=Math.max(1,size*0.012);
+      for(var fg2=0;fg2<5;fg2++){ ctx.beginPath(); ctx.moveTo(fbx+5,fby+fbh*(0.16+fg2*0.18));
+        ctx.bezierCurveTo(sx-fbw*0.15,fby+fbh*(0.1+fg2*0.18),sx+fbw*0.18,fby+fbh*(0.22+fg2*0.18),fbx+fbw-5,fby+fbh*(0.16+fg2*0.18)); ctx.stroke(); }
+      ctx.strokeStyle="rgba(244,230,200,0.8)"; ctx.lineWidth=Math.max(1.5,size*0.02);
+      ctx.strokeRect(fbx+size*0.05,fby+size*0.04,fbw-size*0.1,fbh-size*0.08);
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font="bold "+Math.max(12,size*0.19)+"px Georgia, 'Times New Roman', serif";
+      ctx.fillStyle="rgba(30,16,6,0.85)"; ctx.fillText(t.sign,sx+2,fby+fbh*0.54+2);
+      ctx.fillStyle="#f6ead0"; ctx.fillText(t.sign,sx,fby+fbh*0.54);
+    }
+    // Pub verandah (moelzy): corrugated-iron awning on turned timber posts,
+    // lace-like bracket shadows, hanging lantern — old country pub feel.
+    if (t.btype === "pub") {
+      var vy=top+size*0.62, vh=size*0.16;
+      var vg=ctx.createLinearGradient(x0,vy,x0,vy+vh);
+      vg.addColorStop(0,shade("#8d9299",fogB)); vg.addColorStop(0.55,shade("#6b7078",fogB)); vg.addColorStop(1,shade("#43474f",fogB));
+      ctx.fillStyle=vg; ctx.beginPath();
+      ctx.moveTo(x0-size*0.1,vy); ctx.lineTo(x0+w+size*0.1,vy); ctx.lineTo(x0+w+size*0.16,vy+vh); ctx.lineTo(x0-size*0.16,vy+vh); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(30,32,38,0.5)"; ctx.lineWidth=Math.max(1,size*0.014);
+      for(var vc=0;vc<22;vc++){ var vcx=x0-size*0.12+(w+size*0.24)*vc/21;
+        ctx.beginPath(); ctx.moveTo(vcx,vy+2); ctx.lineTo(vcx+(vcx-sx)*0.05,vy+vh-2); ctx.stroke(); }
+      ctx.fillStyle="rgba(255,230,190,0.35)"; ctx.fillRect(x0-size*0.1,vy,w+size*0.2,2);
+      ctx.fillStyle="rgba(0,0,0,0.3)"; ctx.fillRect(x0-size*0.16,vy+vh,w+size*0.32,size*0.05);
+      // rust streaks on the iron
+      ctx.fillStyle="rgba(150,80,40,0.35)";
+      for(var vr=0;vr<6;vr++) ctx.fillRect(x0+w*(0.08+vr*0.16),vy+vh*0.3,size*0.03,vh*0.7);
+      // posts + brackets + lanterns
+      [0.06,0.5,0.94].forEach(function(pf){
+        var px2=x0+w*pf;
+        ctx.fillStyle=shade("#4c3822",fogB); ctx.fillRect(px2-size*0.035,vy+vh,size*0.07,bot-vy-vh);
+        ctx.fillStyle="rgba(255,220,170,0.28)"; ctx.fillRect(px2-size*0.035,vy+vh,2,bot-vy-vh);
+        ctx.strokeStyle=shade("#3a2a18",fogB); ctx.lineWidth=Math.max(2,size*0.03);
+        ctx.beginPath(); ctx.moveTo(px2,vy+vh+size*0.22); ctx.quadraticCurveTo(px2+size*0.14,vy+vh+size*0.16,px2+size*0.17,vy+vh); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px2,vy+vh+size*0.22); ctx.quadraticCurveTo(px2-size*0.14,vy+vh+size*0.16,px2-size*0.17,vy+vh); ctx.stroke();
+        ctx.fillStyle=shade("#5d4630",fogB); ctx.fillRect(px2-size*0.07,bot-size*0.1,size*0.14,size*0.1);
+      });
+      [0.28,0.72].forEach(function(lf){
+        var lx=x0+w*lf, ly=vy+vh+size*0.16;
+        ctx.strokeStyle="#191b20"; ctx.lineWidth=Math.max(1.5,size*0.018);
+        ctx.beginPath(); ctx.moveTo(lx,vy+vh); ctx.lineTo(lx,ly-size*0.09); ctx.stroke();
+        var lg=ctx.createRadialGradient(lx,ly,1,lx,ly,size*0.16);
+        lg.addColorStop(0,"rgba(255,214,140,0.95)"); lg.addColorStop(0.4,"rgba(255,170,70,0.45)"); lg.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.fillStyle=lg; ctx.beginPath(); ctx.arc(lx,ly,size*0.16,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#23262e"; ctx.fillRect(lx-size*0.045,ly-size*0.1,size*0.09,size*0.035);
+        ctx.fillStyle="#ffd98c"; ctx.fillRect(lx-size*0.032,ly-size*0.065,size*0.064,size*0.11);
+        ctx.strokeStyle="#23262e"; ctx.lineWidth=Math.max(1,size*0.014); ctx.strokeRect(lx-size*0.04,ly-size*0.07,size*0.08,size*0.13);
+      });
     }
   }
 
@@ -4038,13 +4106,63 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.fillText((t.name||"").toUpperCase(), sx, cy0-cw*0.52+Math.max(11,cw*0.34)/2+0.5);
         }
       } else if (t.kind === "sign") {
-        // Opaque sign board above the door (PUB / SHOP / LIFEGUARD ...).
-        var sw2 = Math.min(size*1.6, 220), sh2 = sw2*0.24, sy2 = H/2 - size*0.98;
-        ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(sx-sw2/2+4, sy2+5, sw2, sh2);
-        ctx.fillStyle = "#1a1a22"; ctx.fillRect(sx-sw2/2, sy2, sw2, sh2);
-        ctx.strokeStyle = "#ffcd00"; ctx.lineWidth = Math.max(2, sh2*0.06); ctx.strokeRect(sx-sw2/2, sy2, sw2, sh2);
-        ctx.fillStyle = "#ffcd00"; ctx.font = "bold " + Math.max(11, sh2*0.58) + "px Arial"; ctx.textAlign = "center";
-        ctx.fillText(t.sign || "", sx, sy2 + sh2*0.72);
+        // Old country hanging timber sign (moelzy): iron bracket + chains,
+        // three weathered planks, grain/knots/nails, painted cream letters.
+        var sw2 = Math.min(size*1.7, 240), sh2 = sw2*0.34, sy2 = H/2 - size*0.92;
+        var sway = Math.sin(Date.now()/1400 + sx*0.01) * Math.min(3, sw2*0.012);
+        // bracket arm + scroll brace from the wall (left)
+        ctx.strokeStyle = "#191b20"; ctx.lineCap="round";
+        ctx.lineWidth = Math.max(3, sh2*0.07);
+        ctx.beginPath(); ctx.moveTo(sx-sw2*0.72, sy2-sh2*0.52); ctx.lineTo(sx+sw2*0.42, sy2-sh2*0.52); ctx.stroke();
+        ctx.lineWidth = Math.max(2, sh2*0.045);
+        ctx.beginPath(); ctx.moveTo(sx-sw2*0.72, sy2-sh2*0.08);
+        ctx.quadraticCurveTo(sx-sw2*0.45, sy2-sh2*0.5, sx-sw2*0.18, sy2-sh2*0.52); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx+sw2*0.42, sy2-sh2*0.52, Math.max(3,sh2*0.07), 0, Math.PI*2); ctx.stroke();
+        // chains: small alternating links down to the board eyes
+        ctx.strokeStyle = "#2c2f36";
+        [-0.34,0.34].forEach(function(fx){
+          var cx0=sx+sw2*fx, topY=sy2-sh2*0.52, botY=sy2+2;
+          ctx.lineWidth=Math.max(1.6,sh2*0.03);
+          for(var li=0;li<5;li++){ var ly=topY+(botY-topY)*(li+0.5)/5;
+            ctx.beginPath(); ctx.ellipse(cx0+sway*(li/5), ly, Math.max(2,sh2*0.045), Math.max(3,sh2*0.065), li%2?0.5:-0.5, 0, Math.PI*2); ctx.stroke(); }
+          ctx.fillStyle="#3a3e47"; ctx.beginPath(); ctx.arc(cx0+sway, sy2+sh2*0.06, Math.max(2.5,sh2*0.05),0,Math.PI*2); ctx.fill();
+        });
+        ctx.save(); ctx.translate(sx+sway, sy2+sh2/2); ctx.rotate(sway*0.004); ctx.translate(-sx, -(sy2+sh2/2));
+        // shadow + three planks with uneven ends
+        ctx.fillStyle="rgba(0,0,0,0.42)"; ctx.fillRect(sx-sw2/2+5, sy2+6, sw2, sh2);
+        for(var pl2=0;pl2<3;pl2++){
+          var py=sy2+pl2*sh2/3, ph=sh2/3;
+          var pg=ctx.createLinearGradient(sx-sw2/2,py,sx+sw2/2,py+ph);
+          pg.addColorStop(0, shade("#7a5636",fogB)); pg.addColorStop(0.5, shade("#96703f",fogB)); pg.addColorStop(1, shade("#5d3f24",fogB));
+          ctx.fillStyle=pg;
+          var inset=(pl2===1?sw2*0.012:0);
+          ctx.fillRect(sx-sw2/2+inset, py+1, sw2-inset*2, ph-2);
+          // grain lines + knots
+          ctx.strokeStyle="rgba(46,28,12,0.5)"; ctx.lineWidth=Math.max(1,sh2*0.016);
+          for(var gl=0;gl<4;gl++){ ctx.beginPath();
+            ctx.moveTo(sx-sw2/2+6, py+ph*(0.22+gl*0.2));
+            ctx.bezierCurveTo(sx-sw2*0.15, py+ph*(0.16+gl*0.2), sx+sw2*0.18, py+ph*(0.3+gl*0.2), sx+sw2/2-6, py+ph*(0.22+gl*0.2)); ctx.stroke(); }
+          ctx.fillStyle="rgba(40,24,10,0.65)";
+          ctx.beginPath(); ctx.ellipse(sx-sw2*(0.32-pl2*0.14), py+ph*0.55, Math.max(2,sh2*0.045), Math.max(1.5,sh2*0.03),0,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle="rgba(255,225,180,0.35)"; ctx.lineWidth=1;
+          ctx.beginPath(); ctx.moveTo(sx-sw2/2+inset,py+1.5); ctx.lineTo(sx+sw2/2-inset,py+1.5); ctx.stroke();
+        }
+        // painted border line, worn
+        ctx.strokeStyle="rgba(244,230,200,0.75)"; ctx.lineWidth=Math.max(1.5,sh2*0.035);
+        ctx.strokeRect(sx-sw2/2+sh2*0.09, sy2+sh2*0.09, sw2-sh2*0.18, sh2-sh2*0.18);
+        // corner nails
+        ctx.fillStyle="#22252c";
+        [[-0.46,0.12],[0.46,0.12],[-0.46,0.88],[0.46,0.88]].forEach(function(n){
+          ctx.beginPath(); ctx.arc(sx+sw2*n[0], sy2+sh2*n[1], Math.max(1.8,sh2*0.035),0,Math.PI*2); ctx.fill(); });
+        // hand-painted letters with dark shade offset + wear specks
+        var label=(t.sign||"").toUpperCase();
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.font="bold "+Math.max(13, sh2*0.52)+"px Georgia, 'Times New Roman', serif";
+        ctx.fillStyle="rgba(30,16,6,0.85)"; ctx.fillText(label, sx+2, sy2+sh2*0.54+2);
+        ctx.fillStyle="#f6ead0"; ctx.fillText(label, sx, sy2+sh2*0.54);
+        ctx.fillStyle="rgba(122,86,54,0.55)";
+        for(var wp=0;wp<26;wp++) ctx.fillRect(sx-sw2/2+((wp*53)%Math.max(10,sw2-8)), sy2+((wp*29)%Math.max(8,sh2-6)), Math.max(1.5,sh2*0.03), Math.max(1,sh2*0.02));
+        ctx.restore();
       } else if (t.kind === "doorframe") {
         // Open doorway: solid timber posts + lintel, dark opening between.
         var dw = size*0.62, dh = size*1.05, dtop = H/2 - dh*0.42, dbot = H/2 + dh*0.58;
@@ -4074,10 +4192,124 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
           ctx.fillRect(sx+size*0.39, H/2+size*0.18, size*0.09, size*0.34);
           ctx.fillStyle = "#ffd76a"; ctx.fillRect(sx-size*0.06, H/2-size*0.06, size*0.12, size*0.14);
         } else {
-          ctx.fillStyle = shade("#6d4c41", fogB); ctx.fillRect(sx-size*0.3, H/2-size*0.05, size*0.6, size*0.57);
-          ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(sx-size*0.3, H/2+size*0.08, size*0.6, size*0.05);
-          ctx.fillRect(sx-size*0.3, H/2+size*0.36, size*0.6, size*0.05);
-          ctx.fillStyle = "rgba(255,220,180,0.18)"; ctx.fillRect(sx-size*0.18, H/2-size*0.05, size*0.1, size*0.57);
+          // Realistic weathered timber barrel (1 Jan): bulged staves with
+          // per-stave tone, wood grain and knots, rusty iron hoops with
+          // rivets, a planked top lid and red dust caked at the base —
+          // no longer a flat brown rectangle. Deterministic seed per
+          // barrel, so nothing flickers frame to frame.
+          var bTop = H/2 - size*0.05, bBot = H/2 + size*0.52, bH = bBot - bTop;
+          var bSeed = Math.abs(Math.sin(t.x*12.9898 + t.y*78.233)) * 100;
+          function bHalf(f){ return size * (0.265 + 0.075 * Math.sin(Math.PI * Math.min(1, Math.max(0, f)))); }
+          function bPath(){
+            ctx.beginPath();
+            ctx.moveTo(sx - bHalf(0), bTop);
+            ctx.quadraticCurveTo(sx - bHalf(0.5) - size*0.012, bTop + bH*0.5, sx - bHalf(1), bBot);
+            ctx.lineTo(sx + bHalf(1), bBot);
+            ctx.quadraticCurveTo(sx + bHalf(0.5) + size*0.012, bTop + bH*0.5, sx + bHalf(0), bTop);
+            ctx.closePath();
+          }
+          // body base tone, lit from the dusk sun side
+          var bG = ctx.createLinearGradient(sx - size*0.34, 0, sx + size*0.34, 0);
+          bG.addColorStop(0, shade("#4e3428", fogB));
+          bG.addColorStop(0.34, shade("#8a6248", fogB));
+          bG.addColorStop(0.62, shade("#6d4c41", fogB));
+          bG.addColorStop(1, shade("#3a281e", fogB));
+          bPath(); ctx.fillStyle = bG; ctx.fill();
+          ctx.save(); bPath(); ctx.clip();
+          // vertical staves: alternating weathered tones, dark seams,
+          // grain streaks following the bulge, occasional knot
+          for (var stv = 0; stv < 9; stv++){
+            var sf0 = stv / 9, sf1 = (stv + 1) / 9;
+            var sh2 = Math.abs(Math.floor(bSeed + stv * 37)) % 10;
+            ctx.fillStyle = sh2 < 3 ? "rgba(255,205,160,0.10)" : (sh2 > 7 ? "rgba(10,6,4,0.18)" : "rgba(0,0,0,0)");
+            ctx.beginPath();
+            ctx.moveTo(sx + (sf0*2-1) * bHalf(0), bTop);
+            ctx.quadraticCurveTo(sx + (sf0*2-1) * bHalf(0.5), bTop + bH*0.5, sx + (sf0*2-1) * bHalf(1), bBot);
+            ctx.lineTo(sx + (sf1*2-1) * bHalf(1), bBot);
+            ctx.quadraticCurveTo(sx + (sf1*2-1) * bHalf(0.5), bTop + bH*0.5, sx + (sf1*2-1) * bHalf(0), bTop);
+            ctx.closePath(); ctx.fill();
+            // seam
+            ctx.strokeStyle = "rgba(24,14,8,0.55)"; ctx.lineWidth = Math.max(1, size*0.012);
+            ctx.beginPath();
+            ctx.moveTo(sx + (sf0*2-1) * bHalf(0), bTop);
+            ctx.quadraticCurveTo(sx + (sf0*2-1) * bHalf(0.5), bTop + bH*0.5, sx + (sf0*2-1) * bHalf(1), bBot);
+            ctx.stroke();
+            // grain
+            ctx.strokeStyle = "rgba(46,28,16,0.35)"; ctx.lineWidth = Math.max(1, size*0.008);
+            for (var gr2 = 0; gr2 < 3; gr2++){
+              var gf = sf0 + (gr2 + 0.5) / 27 + ((sh2 + gr2) % 3 - 1) * 0.006;
+              ctx.beginPath();
+              ctx.moveTo(sx + (gf*2-1) * bHalf(0.04), bTop + bH*0.04);
+              ctx.quadraticCurveTo(sx + (gf*2-1) * bHalf(0.5), bTop + bH*0.5, sx + (gf*2-1) * bHalf(0.96), bTop + bH*0.96);
+              ctx.stroke();
+            }
+            if (sh2 === 4 || sh2 === 8){
+              var kx = sx + ((sf0 + sf1) - 1) * bHalf(0.5), ky = bTop + bH * (0.24 + (sh2 === 4 ? 0 : 0.42));
+              ctx.fillStyle = "rgba(40,24,12,0.7)";
+              ctx.beginPath(); ctx.ellipse(kx, ky, Math.max(1.5, size*0.022), Math.max(2, size*0.034), 0, 0, Math.PI*2); ctx.fill();
+              ctx.strokeStyle = "rgba(90,58,34,0.6)"; ctx.lineWidth = Math.max(1, size*0.008);
+              ctx.beginPath(); ctx.ellipse(kx, ky, Math.max(2.5, size*0.04), Math.max(3.5, size*0.058), 0, 0, Math.PI*2); ctx.stroke();
+            }
+          }
+          // sun sheen down the lit staves + shade at both curved edges
+          ctx.fillStyle = "rgba(255,222,182,0.16)";
+          ctx.fillRect(sx - size*0.19, bTop, size*0.09, bH);
+          ctx.fillStyle = "rgba(255,238,210,0.10)";
+          ctx.fillRect(sx - size*0.10, bTop, size*0.035, bH);
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fillRect(sx + size*0.24, bTop, size*0.11, bH);
+          ctx.fillRect(sx - size*0.35, bTop, size*0.055, bH);
+          // rusty iron hoops with rivets and rust bleeding onto the wood
+          var hoopF = [0.07, 0.36, 0.66, 0.93];
+          for (var hp = 0; hp < hoopF.length; hp++){
+            var hy = bTop + bH * hoopF[hp], hh = Math.max(3, bH * 0.055);
+            ctx.fillStyle = shade("#2c2622", fogB);
+            ctx.fillRect(sx - size*0.36, hy - hh/2, size*0.72, hh);
+            ctx.fillStyle = "rgba(255,214,170,0.30)";
+            ctx.fillRect(sx - size*0.36, hy - hh/2, size*0.72, Math.max(1, hh*0.22));
+            ctx.fillStyle = "rgba(0,0,0,0.45)";
+            ctx.fillRect(sx - size*0.36, hy + hh/2 - Math.max(1, hh*0.2), size*0.72, Math.max(1, hh*0.2));
+            for (var rv = 0; rv < 7; rv++){
+              var rx2 = sx + (rv / 6 * 2 - 1) * bHalf(hoopF[hp]) * 0.92;
+              ctx.fillStyle = "rgba(190,170,150,0.75)";
+              ctx.beginPath(); ctx.arc(rx2, hy, Math.max(1, size*0.013), 0, Math.PI*2); ctx.fill();
+              if ((Math.floor(bSeed) + rv + hp * 3) % 3 === 0){
+                ctx.fillStyle = "rgba(128,64,30,0.38)";
+                ctx.fillRect(rx2 - size*0.012, hy + hh/2, size*0.024, bH * 0.07);
+                ctx.fillStyle = "rgba(128,64,30,0.16)";
+                ctx.fillRect(rx2 - size*0.008, hy + hh/2 + bH*0.07, size*0.016, bH * 0.06);
+              }
+            }
+            // rust bloom patches on the hoop itself
+            for (var rb = 0; rb < 4; rb++){
+              var rbx = sx + (((Math.floor(bSeed*3) + rb*29 + hp*13) % 60) / 60 * 2 - 1) * bHalf(hoopF[hp]) * 0.9;
+              ctx.fillStyle = "rgba(140,72,34,0.5)";
+              ctx.fillRect(rbx, hy - hh*0.3, size*0.05, hh*0.6);
+            }
+          }
+          // red dust caked at the base
+          var dustB = ctx.createLinearGradient(0, bTop + bH*0.8, 0, bBot);
+          dustB.addColorStop(0, "rgba(150,84,44,0)");
+          dustB.addColorStop(1, "rgba(150,84,44,0.42)");
+          ctx.fillStyle = dustB; ctx.fillRect(sx - size*0.36, bTop + bH*0.8, size*0.72, bH*0.2);
+          ctx.restore();
+          // planked top lid: ellipse rim, plank seams, sunlit edge
+          ctx.fillStyle = shade("#7d5a40", fogB);
+          ctx.beginPath(); ctx.ellipse(sx, bTop, bHalf(0), Math.max(2.5, size*0.055), 0, 0, Math.PI*2); ctx.fill();
+          ctx.save();
+          ctx.beginPath(); ctx.ellipse(sx, bTop, bHalf(0), Math.max(2.5, size*0.055), 0, 0, Math.PI*2); ctx.clip();
+          ctx.strokeStyle = "rgba(36,22,12,0.6)"; ctx.lineWidth = Math.max(1, size*0.01);
+          for (var pl = -2; pl <= 2; pl++){
+            ctx.beginPath();
+            ctx.moveTo(sx + pl * bHalf(0) * 0.42, bTop - size*0.07);
+            ctx.lineTo(sx + pl * bHalf(0) * 0.42, bTop + size*0.07);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(255,226,190,0.20)";
+          ctx.beginPath(); ctx.ellipse(sx - bHalf(0)*0.35, bTop - size*0.018, bHalf(0)*0.5, Math.max(1.5, size*0.028), -0.15, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = "rgba(28,18,10,0.65)"; ctx.lineWidth = Math.max(1, size*0.012);
+          ctx.beginPath(); ctx.ellipse(sx, bTop, bHalf(0), Math.max(2.5, size*0.055), 0, 0, Math.PI*2); ctx.stroke();
         }
       } else if (t.kind === "palm") {
         var ph = size*(t.h||1.9), lean2 = Math.sin(t.x*3.1)*size*0.22;
@@ -4485,13 +4717,85 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.beginPath(); ctx.ellipse(88, -320, 34, 22, 0.3, 0, Math.PI*2); ctx.fill();
     // Tough outlaw gear (31 Dec, moelzy): bandolier of cartridges across the
     // back, riveted shoulder plates, patched/torn coat — gritty, not soft.
+    // Leather bandolier (1 Jan): the flat brown bar with bright gold
+    // rectangles is gone. Now a worn leather strap with a slight sag
+    // across the back plate, cast shadow, grain and edge stitching,
+    // holding nine real cartridges in stitched leather loops — brass
+    // cases with rims and extractor grooves, tapered copper-jacketed
+    // bullet tips above the strap, tarnish and red dust on the brass.
     ctx.save(); ctx.translate(0,-262); ctx.rotate(0.62);
-    ctx.fillStyle = "#3a2416"; ctx.fillRect(-150,-17,300,34);
-    ctx.fillStyle = "rgba(255,205,150,0.18)"; ctx.fillRect(-150,-17,300,5);
+    // Cast shadow on the armour/coat under the strap.
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.beginPath(); ctx.moveTo(-152,-8); ctx.quadraticCurveTo(0,8,152,-8);
+    ctx.lineTo(150,28); ctx.quadraticCurveTo(0,42,-150,28); ctx.closePath(); ctx.fill();
+    // Strap body: tapered ends, sagging lower edge, worn leather gradient.
+    var strapG = ctx.createLinearGradient(0,-20,0,20);
+    strapG.addColorStop(0,"#5d3b21"); strapG.addColorStop(0.35,"#432a16");
+    strapG.addColorStop(0.8,"#2e1c0f"); strapG.addColorStop(1,"#20130a");
+    ctx.fillStyle = strapG;
+    ctx.beginPath(); ctx.moveTo(-154,-13); ctx.quadraticCurveTo(0,-20,154,-13);
+    ctx.lineTo(150,13); ctx.quadraticCurveTo(0,24,-150,13); ctx.closePath(); ctx.fill();
+    // Sunlit top edge + dark worn lower edge.
+    ctx.strokeStyle="rgba(255,190,120,0.42)"; ctx.lineWidth=2.6; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-152,-13); ctx.quadraticCurveTo(0,-20,152,-13); ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,0.55)"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(-150,13); ctx.quadraticCurveTo(0,24,150,13); ctx.stroke();
+    // Leather grain, cracks and dust worked into the strap.
+    for (var bg2=0;bg2<110;bg2++){
+      var bgx2=-148+((bg2*61)%296), bgy2=-15+((bg2*37)%30);
+      ctx.fillStyle=bg2%3?"rgba(0,0,0,0.30)":"rgba(220,175,120,0.15)";
+      ctx.fillRect(bgx2,bgy2,3.2,1.4); }
+    ctx.strokeStyle="rgba(20,12,7,0.5)"; ctx.lineWidth=1.6;
+    for (var bcr=0;bcr<12;bcr++){ var bcx=-140+((bcr*53)%280);
+      ctx.beginPath(); ctx.moveTo(bcx,-12+((bcr*17)%8));
+      ctx.lineTo(bcx+7,-2+((bcr*13)%14)); ctx.stroke(); }
+    // Edge stitching both sides, following the sag.
+    ctx.strokeStyle="rgba(232,198,150,0.62)"; ctx.lineWidth=1.7; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(-148,-8); ctx.quadraticCurveTo(0,-15,148,-8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-146,9); ctx.quadraticCurveTo(0,19,146,9); ctx.stroke();
+    ctx.setLineDash([]);
+    // Cartridges in loops. Bullet tips point up out of the strap.
     for (var bc=0;bc<9;bc++){ var bx=-128+bc*32;
-      ctx.fillStyle = "#c9973f"; ctx.fillRect(bx,-13,13,26);
-      ctx.fillStyle = "#8a6420"; ctx.fillRect(bx,-13,13,7);
-      ctx.fillStyle = "#e8c877"; ctx.fillRect(bx+2,-6,4,16); }
+      var sag = 5*(1-(bx/150)*(bx/150)); // strap sags most mid-back
+      // Soft shadow each cartridge throws on the strap.
+      ctx.fillStyle="rgba(0,0,0,0.38)";
+      ctx.beginPath(); ctx.ellipse(bx+5,4+sag,9,17,0,0,Math.PI*2); ctx.fill();
+      // Copper-jacketed bullet: tapered ogive tip above the strap.
+      var tipG=ctx.createLinearGradient(bx-6,0,bx+6,0);
+      tipG.addColorStop(0,"#5e3420"); tipG.addColorStop(0.38,"#c47a48");
+      tipG.addColorStop(0.62,"#8a4f2c"); tipG.addColorStop(1,"#472716");
+      ctx.fillStyle=tipG;
+      ctx.beginPath(); ctx.moveTo(bx-5.5,-12+sag);
+      ctx.quadraticCurveTo(bx-5,-27+sag,bx,-31+sag);
+      ctx.quadraticCurveTo(bx+5,-27+sag,bx+5.5,-12+sag); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,220,185,0.5)"; ctx.fillRect(bx-2.6,-27+sag,2,13);
+      // Brass case: cylindrical shading, shoulder neck at the top.
+      var caseG=ctx.createLinearGradient(bx-7,0,bx+7,0);
+      caseG.addColorStop(0,"#6e4d16"); caseG.addColorStop(0.3,"#d9a94e");
+      caseG.addColorStop(0.52,"#f0cd7e"); caseG.addColorStop(0.78,"#a87c2c");
+      caseG.addColorStop(1,"#5c3f12");
+      ctx.fillStyle=caseG;
+      ctx.beginPath(); ctx.moveTo(bx-5,-13+sag); ctx.lineTo(bx+5,-13+sag);
+      ctx.lineTo(bx+7,-6+sag); ctx.lineTo(bx+7,11+sag); ctx.lineTo(bx-7,11+sag);
+      ctx.lineTo(bx-7,-6+sag); ctx.closePath(); ctx.fill();
+      // Extractor groove + rimmed base at the bottom of the case.
+      ctx.fillStyle="rgba(60,40,10,0.75)"; ctx.fillRect(bx-7,6+sag,14,3);
+      ctx.fillStyle="#8a6420"; ctx.fillRect(bx-8,10+sag,16,4.5);
+      ctx.fillStyle="rgba(255,232,170,0.65)"; ctx.fillRect(bx-8,10+sag,16,1.6);
+      // Tarnish blotches + red dust on the brass.
+      for (var bt=0;bt<5;bt++){
+        ctx.fillStyle=bt%2?"rgba(90,64,24,0.45)":"rgba(150,84,44,0.4)";
+        ctx.beginPath(); ctx.ellipse(bx-5+((bt*37+bc*11)%11),-4+sag+((bt*29)%14),2.6,1.6,0.3,0,Math.PI*2); ctx.fill(); }
+      // Leather loop over the case, stitched, holding it to the strap.
+      var loopG=ctx.createLinearGradient(bx-10,0,bx+10,0);
+      loopG.addColorStop(0,"#24150c"); loopG.addColorStop(0.5,"#4c3018");
+      loopG.addColorStop(1,"#1d1109");
+      ctx.fillStyle=loopG; ctx.fillRect(bx-10,-3+sag,20,11);
+      ctx.fillStyle="rgba(255,205,150,0.22)"; ctx.fillRect(bx-10,-3+sag,20,2.4);
+      ctx.strokeStyle="rgba(232,198,150,0.55)"; ctx.lineWidth=1.3; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(bx-9,5.5+sag); ctx.lineTo(bx+9,5.5+sag); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.restore();
     // Shoulder armour plates over the coat shoulders.
     for (var sp=-1;sp<=1;sp+=2){
@@ -4651,6 +4955,13 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.fillStyle = "#22262f";
     for (var ch=0; ch<6; ch++){ var ca = ch * Math.PI/3; ctx.beginPath(); ctx.arc(172 + Math.cos(ca)*12, -404 + Math.sin(ca)*12, 4.5, 0, Math.PI*2); ctx.fill(); }
     ctx.strokeStyle = "#0d0d12"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(172, -404, 21, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle="rgba(215,190,150,0.6)"; ctx.lineWidth=1.4;
+    for(var ge=0;ge<4;ge++){ ctx.beginPath(); ctx.arc(158+ge*9,-424,4.5,Math.PI*0.3,Math.PI*1.7); ctx.stroke(); } // frame engraving
+    ctx.fillStyle="#c8ccd4"; [[156,-386],[188,-386]].forEach(function(gs){ ctx.beginPath(); ctx.arc(gs[0],gs[1],3,0,Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.lineWidth=1.5;
+    for(var gf=0;gf<3;gf++){ ctx.beginPath(); ctx.moveTo(163+gf*8,-548); ctx.lineTo(163+gf*8,-434); ctx.stroke(); } // barrel flats
+    ctx.fillStyle="#b98a3e"; for(var gr=0;gr<6;gr++){ var ga=gr*Math.PI/3+0.5;
+      ctx.beginPath(); ctx.arc(172+Math.cos(ga)*16,-404+Math.sin(ga)*16,2.2,0,Math.PI*2); ctx.fill(); } // cartridge rims
     ctx.fillStyle = "#9aa2ae"; ctx.fillRect(182, -448, 12, 20);   // hammer
     ctx.strokeStyle = "#0d0d12"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(170, -362, 14, 0, Math.PI*0.95); ctx.stroke(); // trigger guard
     ctx.fillStyle = "#c8ccd4"; ctx.fillRect(167, -374, 6, 16);    // trigger
@@ -4767,12 +5078,87 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.fillStyle = "#3a2a1a";
     for (var fp=0; fp<5; fp++){ var fx = W*(0.36 - fp*0.02), fy = H*(0.98 - fp*0.07), fh = H*(0.05 + fp*0.008); ctx.fillRect(fx, fy - fh, 5, fh); }
     function gum(tx, th){
-      var ty2 = H*0.66;
-      ctx.fillStyle = "#d8cfc0"; ctx.fillRect(tx - 4, ty2 - th, 8, th);
-      ctx.fillStyle = "#2f5d33";
-      ctx.beginPath(); ctx.arc(tx - th*0.25, ty2 - th*1.05, th*0.32, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(tx + th*0.2, ty2 - th*1.15, th*0.38, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(tx, ty2 - th*1.35, th*0.3, 0, Math.PI*2); ctx.fill();
+      // Realistic eucalypt (1 Jan): tapered trunk with mottled shedding
+      // bark (cream, grey, salmon patches, dark stocking at the base),
+      // gnarled branches and a sparse drooping olive-grey canopy made of
+      // many small leaf clusters with dusk light on the sun side — no
+      // more flat lollipop circles on a white stick.
+      var ty2 = H*0.66, tw = Math.max(5, th*0.055), lean = (tx/W - 0.5) * th*0.06;
+      // long dusk shadow across the red dirt
+      ctx.fillStyle = "rgba(40,16,8,0.35)";
+      ctx.beginPath(); ctx.ellipse(tx - th*0.34, ty2 + 3, th*0.42, Math.max(3, th*0.035), 0, 0, Math.PI*2); ctx.fill();
+      // branches first (behind canopy): gnarled, tapering, forking
+      ctx.strokeStyle = "#6e5a48"; ctx.lineCap = "round";
+      var forks = [[-0.34,-0.98,-0.52,-1.22],[0.28,-1.04,0.46,-1.3],[-0.1,-1.12,-0.18,-1.42],[0.12,-1.16,0.16,-1.48],[-0.42,-0.82,-0.62,-0.98],[0.4,-0.88,0.6,-1.02]];
+      for (var fb=0; fb<forks.length; fb++){
+        var f = forks[fb];
+        ctx.lineWidth = Math.max(2, tw*0.42);
+        ctx.beginPath(); ctx.moveTo(tx + lean*0.7, ty2 - th*0.72);
+        ctx.quadraticCurveTo(tx + f[0]*th*0.7, ty2 + f[1]*th*0.92, tx + f[0]*th, ty2 + f[1]*th);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(1.2, tw*0.22);
+        ctx.beginPath(); ctx.moveTo(tx + f[0]*th, ty2 + f[1]*th);
+        ctx.quadraticCurveTo(tx + (f[0]+f[2])*th*0.55, ty2 + (f[1]+f[3])*th*0.52, tx + f[2]*th, ty2 + f[3]*th);
+        ctx.stroke();
+      }
+      // trunk: tapered, slight lean, bark gradient lit from the sun side
+      var tg = ctx.createLinearGradient(tx - tw, 0, tx + tw, 0);
+      tg.addColorStop(0, "#8d7a66"); tg.addColorStop(0.35, "#e3d7c4");
+      tg.addColorStop(0.62, "#cbb69c"); tg.addColorStop(1, "#77634e");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(tx - tw*1.5, ty2);
+      ctx.quadraticCurveTo(tx - tw*0.8, ty2 - th*0.45, tx + lean - tw*0.45, ty2 - th*0.78);
+      ctx.lineTo(tx + lean + tw*0.45, ty2 - th*0.78);
+      ctx.quadraticCurveTo(tx + tw*0.8, ty2 - th*0.45, tx + tw*1.5, ty2);
+      ctx.closePath(); ctx.fill();
+      // mottled bark patches: salmon, grey-green, cream ribbons peeling
+      var barkCols = ["rgba(196,138,102,0.55)","rgba(140,150,132,0.5)","rgba(240,230,212,0.6)","rgba(120,96,74,0.5)"];
+      for (var bp=0; bp<26; bp++){
+        var by = ty2 - th*(0.06 + ((bp*37)%68)/100), bw2 = tw*(0.5 + ((bp*13)%10)/14);
+        var bx3 = tx + lean*((ty2-by)/th) - bw2/2 + ((bp*29)%7 - 3)*tw*0.12;
+        ctx.fillStyle = barkCols[bp%4];
+        ctx.beginPath(); ctx.ellipse(bx3, by, bw2*0.55, th*(0.035 + ((bp*17)%5)*0.012), 0.12, 0, Math.PI*2); ctx.fill();
+      }
+      // peeling bark ribbons hanging off the trunk
+      ctx.strokeStyle = "rgba(232,218,196,0.75)"; ctx.lineWidth = Math.max(1.2, tw*0.2);
+      for (var rb=0; rb<5; rb++){
+        var ry = ty2 - th*(0.3 + rb*0.11), rx = tx + (rb%2 ? tw*0.7 : -tw*0.7);
+        ctx.beginPath(); ctx.moveTo(rx, ry);
+        ctx.quadraticCurveTo(rx + (rb%2 ? tw : -tw), ry + th*0.07, rx + (rb%2 ? tw*0.4 : -tw*0.4), ry + th*0.13);
+        ctx.stroke();
+      }
+      // dark rough stocking at the base + root flare
+      var sg2 = ctx.createLinearGradient(0, ty2 - th*0.16, 0, ty2);
+      sg2.addColorStop(0, "rgba(74,56,40,0)"); sg2.addColorStop(1, "rgba(58,42,28,0.92)");
+      ctx.fillStyle = sg2;
+      ctx.beginPath(); ctx.moveTo(tx - tw*1.5, ty2);
+      ctx.lineTo(tx - tw*0.95, ty2 - th*0.16); ctx.lineTo(tx + tw*0.95, ty2 - th*0.16);
+      ctx.lineTo(tx + tw*1.5, ty2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(50,36,22,0.8)"; ctx.lineWidth = Math.max(1.4, tw*0.3);
+      for (var rt=0; rt<4; rt++){
+        ctx.beginPath(); ctx.moveTo(tx + (rt-1.5)*tw*0.5, ty2 - th*0.03);
+        ctx.lineTo(tx + (rt-1.5)*tw*1.5, ty2 + 2); ctx.stroke();
+      }
+      // canopy: sparse drooping leaf clusters at the branch ends,
+      // dark olive in shadow, grey-green mid, warm rim toward the sun
+      var clumps = [[-0.52,-1.24,0.3],[0.46,-1.32,0.34],[-0.18,-1.44,0.3],[0.16,-1.5,0.32],[-0.62,-1.0,0.24],[0.6,-1.04,0.26],[-0.3,-1.14,0.26],[0.3,-1.18,0.28],[0,-1.3,0.3]];
+      for (var cp=0; cp<clumps.length; cp++){
+        var c = clumps[cp], cx2 = tx + c[0]*th, cy2 = ty2 + c[1]*th, cr = c[2]*th;
+        for (var lf=0; lf<46; lf++){
+          var la = ((lf*137 + cp*61) % 360) * Math.PI/180;
+          var lr = cr * (0.25 + ((lf*53 + cp*29) % 70)/100);
+          var lx2 = cx2 + Math.cos(la)*lr*1.25, ly2 = cy2 + Math.sin(la)*lr*0.62 + lr*0.16;
+          var sunSide = (lx2 - cx2) / (cr + 1);
+          ctx.fillStyle = sunSide > 0.35 ? "rgba(146,158,96,0.9)" : (sunSide < -0.3 ? "rgba(44,66,40,0.92)" : "rgba(92,116,72,0.9)");
+          ctx.beginPath();
+          ctx.ellipse(lx2, ly2, Math.max(2.5, cr*0.16), Math.max(1.4, cr*0.07), 0.7 + ((lf*31)%10)/12, 0, Math.PI*2);
+          ctx.fill();
+        }
+        // warm dusk rim on the sun edge of each clump
+        ctx.strokeStyle = "rgba(255,176,102,0.4)"; ctx.lineWidth = Math.max(1.2, cr*0.05);
+        ctx.beginPath(); ctx.ellipse(cx2, cy2 + cr*0.1, cr*1.18, cr*0.58, 0, -0.9, 0.7); ctx.stroke();
+      }
     }
     gum(W*0.10, H*0.30); gum(W*0.22, H*0.22); gum(W*0.86, H*0.34); gum(W*0.95, H*0.24);
     ctx.strokeStyle = "#7a9a4a"; ctx.lineWidth = 2;
@@ -4865,40 +5251,85 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     var wv = curWeapon();
     var longGun = (wv.id === "shotgun" || wv.id === "semi" || wv.id === "machine" || wv.id === "lmg");
     // barrel in perspective toward crosshair (up-left)
-    var bl = longGun ? 560 : 430;
+    var bl = longGun ? 580 : 470;
     var barrel = ctx.createLinearGradient(-40, -bl, 60, 0);
     barrel.addColorStop(0, "#9aa0aa"); barrel.addColorStop(0.35, "#565b66");
     barrel.addColorStop(0.7, "#2c2f37"); barrel.addColorStop(1, "#454a55");
     ctx.fillStyle = barrel;
     ctx.beginPath();
-    ctx.moveTo(-16, -bl); ctx.lineTo(14, -bl); ctx.lineTo(44, -70); ctx.lineTo(-44, -70);
+    ctx.moveTo(-11, -bl); ctx.lineTo(10, -bl); ctx.lineTo(26, -96); ctx.lineTo(-27, -96);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(255,220,180,0.5)"; ctx.fillRect(-14, -bl, 5, bl-80); // sun edge
-    ctx.fillStyle = "#0b0c10"; ctx.beginPath(); ctx.ellipse(-1, -bl, 15, 7, 0, 0, Math.PI*2); ctx.fill(); // bore
+    ctx.fillStyle = "rgba(255,220,180,0.5)"; ctx.fillRect(-10, -bl, 4, bl-110); // sun edge
+    // octagonal barrel flats + engraved scroll + worn bluing
+    ctx.strokeStyle="rgba(10,11,15,0.55)"; ctx.lineWidth=2;
+    [-0.45,0,0.45].forEach(function(ff){ ctx.beginPath(); ctx.moveTo(ff*16,-bl+8); ctx.lineTo(ff*40,-104); ctx.stroke(); });
+    ctx.strokeStyle="rgba(215,190,150,0.5)"; ctx.lineWidth=1.6;
+    for(var en=0;en<7;en++){ var ey=-bl+70+en*44; ctx.beginPath();
+      ctx.arc(-4+(en%2)*8, ey, 7, Math.PI*0.2, Math.PI*1.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(5-(en%2)*8, ey+16, 5, Math.PI*1.1, Math.PI*2.4); ctx.stroke(); }
+    for(var wr2=0;wr2<26;wr2++){ ctx.fillStyle=wr2%3?"rgba(220,225,235,0.20)":"rgba(120,80,45,0.28)";
+      ctx.fillRect(-14+((wr2*37)%26), -bl+20+((wr2*89)%(bl-150)), 3, 2); }
+    ctx.fillStyle = "#0b0c10"; ctx.beginPath(); ctx.ellipse(-0.5, -bl, 10, 5, 0, 0, Math.PI*2); ctx.fill(); // bore
+    ctx.strokeStyle="rgba(200,205,215,0.6)"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(-0.5,-bl,11,6,0,Math.PI,Math.PI*2); ctx.stroke(); // crown
     ctx.fillStyle = "#111318"; ctx.fillRect(-5, -bl-26, 9, 28); // front sight post
     ctx.fillStyle = "#ffb43a"; ctx.fillRect(-3, -bl-26, 5, 8);
     if (longGun){ ctx.fillStyle = "#5a3d22"; ctx.fillRect(-40, -300, 80, 90); // timber fore-end
       ctx.strokeStyle = "rgba(30,18,8,0.6)"; ctx.lineWidth = 3;
       for (var wg=0; wg<6; wg++){ ctx.beginPath(); ctx.moveTo(-38, -288+wg*14); ctx.lineTo(38, -282+wg*14); ctx.stroke(); } }
     // receiver / cylinder: worn blued steel, flutes, scratches, rivets
-    var rec = ctx.createRadialGradient(-25, -95, 12, 0, -60, 130);
-    rec.addColorStop(0, "#7c828e"); rec.addColorStop(0.45, "#3a3e47"); rec.addColorStop(1, "#14161c");
+    // Frame top strap + recoil shield behind cylinder
+    ctx.fillStyle="#23262f"; ctx.fillRect(-30,-128,60,34);
+    ctx.strokeStyle="rgba(215,190,150,0.45)"; ctx.lineWidth=1.6;
+    for(var fe=0;fe<4;fe++){ ctx.beginPath(); ctx.arc(-18+fe*12,-111,5,Math.PI*0.2,Math.PI*1.6); ctx.stroke(); }
+    // Cylinder side-on (axis along barrel): narrower than tall, fluted,
+    // chamber mouths at front, brass cartridge rims at rear — correct
+    // revolver proportions, not a big round disc facing the camera.
+    var rec = ctx.createLinearGradient(-46,0,46,0);
+    rec.addColorStop(0,"#171a21"); rec.addColorStop(0.28,"#6d7482"); rec.addColorStop(0.52,"#3a3f4a"); rec.addColorStop(0.78,"#22262f"); rec.addColorStop(1,"#101218");
     ctx.fillStyle = rec;
-    ctx.beginPath(); ctx.ellipse(0, -58, 74, 66, 0, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = "rgba(255,205,150,0.45)"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, -58, 74, 66, 0, Math.PI*1.05, Math.PI*1.75); ctx.stroke();
-    for (var ch=0; ch<6; ch++){ var ca = ch*Math.PI/3 + 0.4;
-      var chx = Math.cos(ca)*42, chy = -58 + Math.sin(ca)*38;
-      ctx.fillStyle = "#0d0e13"; ctx.beginPath(); ctx.ellipse(chx, chy, 15, 13, 0, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = "rgba(200,205,215,0.35)"; ctx.lineWidth = 2; ctx.stroke(); }
-    ctx.fillStyle = "#22252d"; ctx.beginPath(); ctx.arc(0, -58, 13, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -62, 46, 58, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(8,9,13,0.8)"; ctx.lineWidth=3; ctx.stroke();
+    // flutes running front-to-back
+    for(var fl2=-2;fl2<=2;fl2++){ var fx2=fl2*17;
+      ctx.strokeStyle="rgba(8,9,13,0.65)"; ctx.lineWidth=7; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(fx2,-108); ctx.quadraticCurveTo(fx2*1.12,-62,fx2,-18); ctx.stroke();
+      ctx.strokeStyle="rgba(225,232,242,0.30)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(fx2+4,-106); ctx.quadraticCurveTo(fx2*1.12+4,-62,fx2+4,-20); ctx.stroke(); }
+    // chamber mouths (front, top) + cartridge rims (rear, bottom)
+    for(var ch2=-1;ch2<=1;ch2++){
+      ctx.fillStyle="#0a0b10"; ctx.beginPath(); ctx.ellipse(ch2*24,-112,10,6,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="rgba(205,212,224,0.55)"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#b98a3e"; ctx.beginPath(); ctx.ellipse(ch2*24,-13,11,5,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#8a6428"; ctx.beginPath(); ctx.ellipse(ch2*24,-13,5,2.5,0,0,Math.PI*2); ctx.fill(); }
+    // centre pin + ratchet + cylinder stop notches
+    ctx.fillStyle="#14161d"; ctx.beginPath(); ctx.ellipse(0,-62,9,12,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(220,226,238,0.5)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="rgba(8,9,13,0.8)";
+    for(var nt=0;nt<6;nt++) ctx.fillRect(-40+nt*14,-24,7,5);
+    // engraved scroll on frame sides + screw heads with slots
+    ctx.strokeStyle="rgba(215,190,150,0.55)"; ctx.lineWidth=1.8;
+    for(var se=0;se<5;se++){ ctx.beginPath(); ctx.arc(-34+se*4,-34-se*13,6-se*0.6,Math.PI*0.3,Math.PI*1.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(34-se*4,-34-se*13,6-se*0.6,Math.PI*1.3,Math.PI*2.7); ctx.stroke(); }
+    [[-38,-96],[38,-96],[-40,-28],[40,-28]].forEach(function(sc2){
+      ctx.fillStyle="#565d6b"; ctx.beginPath(); ctx.arc(sc2[0],sc2[1],6,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle="#101218"; ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(sc2[0]-4,sc2[1]-3); ctx.lineTo(sc2[0]+4,sc2[1]+3); ctx.stroke(); });
     ctx.strokeStyle = "rgba(230,230,235,0.28)"; ctx.lineWidth = 2;
-    for (var sc=0; sc<22; sc++){ var sx2 = -60+((sc*47)%120), sy2 = -112+((sc*31)%105);
+    for (var sc=0; sc<22; sc++){ var sx2 = -40+((sc*37)%80), sy2 = -112+((sc*31)%100);
       ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.lineTo(sx2+14+((sc*7)%20), sy2+3); ctx.stroke(); }
     // hammer + rear sight
     ctx.fillStyle = "#1c1f26";
-    ctx.beginPath(); ctx.moveTo(38,-108); ctx.lineTo(84,-142); ctx.lineTo(96,-122); ctx.lineTo(58,-88); ctx.closePath(); ctx.fill();
-    ctx.fillRect(-34, -138, 12, 26); ctx.fillRect(22, -138, 12, 26);
+    ctx.beginPath(); ctx.moveTo(30,-104); ctx.lineTo(66,-134); ctx.lineTo(78,-116); ctx.lineTo(46,-84); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(220,226,238,0.4)"; ctx.lineWidth=2;
+    for(var hk=0;hk<4;hk++){ ctx.beginPath(); ctx.moveTo(58+hk*5,-128+hk*3); ctx.lineTo(66+hk*5,-118+hk*3); ctx.stroke(); } // hammer checkering
+    ctx.fillRect(-26, -140, 10, 24); ctx.fillRect(16, -140, 10, 24); // rear sight ears
+    // trigger guard + curved trigger, left of grip
+    ctx.strokeStyle="#191c24"; ctx.lineWidth=9; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-30,-16); ctx.quadraticCurveTo(-58,26,-34,58); ctx.quadraticCurveTo(-14,72,2,58); ctx.stroke();
+    ctx.strokeStyle="rgba(225,232,242,0.35)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-32,-14); ctx.quadraticCurveTo(-58,26,-34,56); ctx.stroke();
+    ctx.strokeStyle="#2c303a"; ctx.lineWidth=8;
+    ctx.beginPath(); ctx.moveTo(-16,2); ctx.quadraticCurveTo(-28,30,-18,52); ctx.stroke();
     // amber ammo window (original Xgo detail)
     ctx.fillStyle = "#120c04"; ctx.fillRect(-58, 6, 62, 40);
     ctx.strokeStyle = "#8a5a1e"; ctx.lineWidth = 3; ctx.strokeRect(-58, 6, 62, 40);
@@ -4915,7 +5346,11 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
     ctx.strokeStyle = "rgba(35,20,8,0.65)"; ctx.lineWidth = 3;
     for (var gg=0; gg<7; gg++){ ctx.beginPath();
       ctx.moveTo(-12+gg*11, 26); ctx.quadraticCurveTo(4+gg*11, 110, 8+gg*8, 188); ctx.stroke(); }
+    ctx.strokeStyle="rgba(30,17,7,0.5)"; ctx.lineWidth=2;
+    for(var ck=0;ck<8;ck++){ ctx.beginPath(); ctx.moveTo(-16+ck*4,44+ck*16); ctx.lineTo(58-ck*2,30+ck*16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(62-ck*3,44+ck*16); ctx.lineTo(-8+ck*3,30+ck*16); ctx.stroke(); } // grip checkering
     ctx.fillStyle = "#c9973f"; ctx.beginPath(); ctx.arc(30, 105, 8, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#4a320e"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(24,101); ctx.lineTo(36,109); ctx.stroke();
     // gloved hand wrapping grip: fingers, knuckles, seams, dust
     var glove = ctx.createLinearGradient(-50, 30, 110, 210);
     glove.addColorStop(0, "#5c4632"); glove.addColorStop(0.55, "#3c2c1e"); glove.addColorStop(1, "#211710");
