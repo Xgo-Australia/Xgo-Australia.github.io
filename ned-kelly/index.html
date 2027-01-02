@@ -8339,6 +8339,111 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             ctx.fillStyle = "rgba(255,190,100,"+(0.10*_wallA).toFixed(3)+")"; ctx.fillRect(x, _wy0+_wh2+wallH*0.104, rayStep, wallH*0.07);
             ctx.fillStyle = "rgba(255,190,100,"+(0.05*_wallA).toFixed(3)+")"; ctx.fillRect(x, _wy0+_wh2+wallH*0.174, rayStep, wallH*0.08);
           }
+          // Realistic window flower box (ned-kelly-window-box-20270102-1802):
+          // some brick/board/log windows now carry a painted timber planter
+          // box on steel brackets under the sill, like a real Aussie home -
+          // a top rim lip catching the light, tapered boarded front with a
+          // seam and end caps, dark soil, a mounded mass of layered green
+          // foliage with sunlit tips, trailing strands spilling over the
+          // front, small seeded flowers, and a soft shadow on the wall
+          // below. Seeded per window so some stay plain, and the box colour
+          // varies (heritage green, terracotta, cream, charcoal). Column-
+          // based at true distance, skipped inside and on far facades; no
+          // gameplay, HUD, menu, map or collision changes.
+          if (!_inside && wallH > 44 && _wh % 3 !== 2 &&
+              (_bKind==="brick" || _bKind==="board" || _bKind==="log")) {
+            var _fbU = (_frac - 0.5) / 0.26;        // -1..1 across the box
+            var _fau = Math.abs(_fbU);
+            if (_fbU > -1.25 && _fbU < 1.35) {
+              var _fbTop = _wy0 + _wh2 + wallH*0.052;   // just under the sill
+              var _fbCol = ["#33523e","#a55736","#ddd3ba","#33383c"][_wh % 4];
+              var _fbTone = 1.14 - ((_fbU + 1) / 2) * 0.42;
+              // soft shadow thrown on the wall below and to the right
+              if (_fbU > -0.85) {
+                ctx.fillStyle = "rgba(18,10,6,"+(0.22*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop + wallH*0.085, rayStep, wallH*0.075);
+              }
+              if (_fbU > 1 && _fbU < 1.35) {
+                ctx.fillStyle = "rgba(18,10,6,"+(0.20*(1.35-_fbU)/0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop, rayStep, wallH*0.13);
+              }
+              // steel support brackets under the box, bolted to the wall
+              if ((_fau > 0.56 && _fau < 0.68)) {
+                ctx.fillStyle = shade("#3c4043", Math.max(0.42, bright));
+                ctx.fillRect(x, _fbTop + wallH*0.085, rayStep, wallH*0.085);
+                ctx.fillStyle = "rgba(255,228,190,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop + wallH*0.085, rayStep, 1.4);
+                ctx.fillStyle = shade("#b9b4a2", Math.max(0.45, bright));
+                ctx.fillRect(x, _fbTop + wallH*0.150, rayStep, wallH*0.014);
+              }
+              // foliage mound rising behind/above the rim, layered greens
+              if (_fau < 1) {
+                var _fbLeafTop = _fbTop - wallH*(0.078 - 0.040*_fau*_fau +
+                  0.008*Math.sin(_fbU*19 + _wh*2.7));
+                ctx.fillStyle = shade("#3d5c2a", Math.max(0.4, bright) * _fbTone);
+                ctx.fillRect(x, _fbLeafTop, rayStep, _fbTop + wallH*0.012 - _fbLeafTop);
+                ctx.fillStyle = shade("#7fae4e", Math.max(0.45, bright) * _fbTone);
+                ctx.fillRect(x, _fbLeafTop, rayStep, wallH*0.034);
+                ctx.fillStyle = "rgba(190,225,140,"+(0.32*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbLeafTop, rayStep, 1.5);
+                var _fbLeaf = Math.sin(_fbU*31 + _wh*4.9) * Math.sin(_fbU*13 - _wh*1.9);
+                if (_fbLeaf > 0.28) {
+                  ctx.fillStyle = shade("#557c36", Math.max(0.42, bright) * _fbTone);
+                  ctx.fillRect(x, _fbLeafTop + wallH*0.030, rayStep, wallH*0.030);
+                } else if (_fbLeaf < -0.38) {
+                  ctx.fillStyle = shade("#2c4420", Math.max(0.38, bright) * _fbTone);
+                  ctx.fillRect(x, _fbLeafTop + wallH*0.034, rayStep, wallH*0.032);
+                }
+                // small seeded flowers dotted through the leaves
+                var _fbFl = Math.sin(_fbU*53 + _wh*9.1);
+                if (_fbFl > 0.92) {
+                  ctx.fillStyle = shade(["#c94f5e","#e8a7bf","#f2ead8","#e8c84a"][_wh % 4],
+                                        Math.max(0.55, bright));
+                  ctx.fillRect(x, _fbLeafTop + wallH*(0.016 + 0.020*Math.abs(_fbLeaf)),
+                               rayStep, wallH*0.015);
+                }
+              }
+              // planter box: rim lip, then tapered boarded front in bands
+              if (_fau < 1.04) {                    // rim lip, wider than body
+                ctx.fillStyle = shade(_fbCol, Math.max(0.42, bright) * _fbTone * 1.12);
+                ctx.fillRect(x, _fbTop, rayStep, wallH*0.020);
+                ctx.fillStyle = "rgba(255,230,195,"+(0.38*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop, rayStep, 1.5);   // sunlit rim edge
+              }
+              if (_fau < 0.94) {                    // dark soil just inside rim
+                ctx.fillStyle = shade("#38291b", Math.max(0.4, bright));
+                ctx.fillRect(x, _fbTop - wallH*0.006, rayStep, wallH*0.008);
+              }
+              for (var _fbBand = 0; _fbBand < 3; _fbBand++) {
+                var _fbHalf = 0.99 - _fbBand*0.055; // front tapers toward base
+                if (_fau < _fbHalf) {
+                  ctx.fillStyle = shade(_fbCol, Math.max(0.42, bright) * _fbTone *
+                                        (_fbBand === 1 ? 0.92 : 1));
+                  ctx.fillRect(x, _fbTop + wallH*(0.020 + _fbBand*0.022),
+                               rayStep, wallH*0.022);
+                }
+              }
+              if (_fau < 0.90) {                    // board seam + base shadow
+                ctx.fillStyle = "rgba(20,14,8,"+(0.42*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop + wallH*0.041, rayStep, Math.max(1.2, wallH*0.006));
+                ctx.fillStyle = "rgba(20,14,8,"+(0.36*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop + wallH*0.082, rayStep, wallH*0.008);
+              }
+              if (_fau > 0.88 && _fau < 1.0) {      // shaded end caps
+                ctx.fillStyle = "rgba(20,14,8,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fbTop + wallH*0.020, rayStep, wallH*0.066);
+              }
+              // trailing strands spilling over the front of the box
+              var _fbTrail = Math.sin(_fbU*23 + _wh*6.3);
+              if (_fau < 0.92 && _fbTrail > 0.55) {
+                ctx.fillStyle = shade("#46682f", Math.max(0.4, bright) * _fbTone);
+                ctx.fillRect(x, _fbTop + wallH*0.018, rayStep,
+                             wallH*(0.030 + 0.045*(_fbTrail - 0.55)));
+                ctx.fillStyle = shade("#6d9a44", Math.max(0.45, bright) * _fbTone);
+                ctx.fillRect(x, _fbTop + wallH*0.018, rayStep, wallH*0.014);
+              }
+            }
+          }
         }
       }
     }
