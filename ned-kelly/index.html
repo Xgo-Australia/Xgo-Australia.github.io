@@ -9631,6 +9631,91 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
               ctx.fillRect(x, _fsTop + _fsH, rayStep, 1.2);
             }
           }
+          // Realistic diamond security grille
+          // (ned-kelly-diamond-grille-20270102-2002): some windows now
+          // carry a proper Aussie diamond security screen over the
+          // glass - pressed-steel diagonal bars crossing in a true
+          // diamond lattice (sunlit top edge, shaded underside on every
+          // bar, brighter rivet points where bars cross), set in a
+          // powder-coated frame with mitred rails, side stiles, screw
+          // heads and a soft shadow the screen throws on the glass
+          // behind it, so lamplit rooms glow through the diamonds at
+          // dusk. Seeded per window (the complement of the flyscreen
+          // seed, so a window never carries both) in charcoal, cream
+          // and heritage green. Column-based at true distance, skipped
+          // inside and on far facades; no gameplay, HUD, menu, map or
+          // collision changes.
+          if (!_inside && wallH > 44 && _detail > 0.3 && _wh % 3 === 0 &&
+              _frac > 0.252 && _frac < 0.748) {
+            var _dgTop = _wy0 + wallH*0.010, _dgH = _wh2 - wallH*0.020;
+            var _dgCol = ["#33383c","#ddd3ba","#33523e","#4a3a2c"][_wh % 4];
+            var _dgTone = 1.08 - ((_frac - 0.252) / 0.496) * 0.26;
+            // soft shadow the screen casts onto the glass behind it
+            ctx.fillStyle = "rgba(16,12,8,"+(0.13*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _dgTop + wallH*0.012, rayStep, _dgH);
+            // diamond lattice: two families of diagonal bars. In each
+            // horizontal band the bar centres sit where the diagonal
+            // phase wraps; bands are tall enough to overlap so the
+            // diagonals read as continuous pressed steel, not dots.
+            var _dgBands = 22;
+            var _dgPhase = (_frac - 0.26) / 0.48 * 4.5;  // fine diamond mesh
+            for (var _dgK = 0; _dgK < _dgBands; _dgK++) {
+              var _dgF = (_dgK + 0.5) / _dgBands;       // 0 top, 1 bottom
+              var _dgY = _dgTop + _dgH * _dgK / _dgBands;
+              var _dgBH = _dgH / _dgBands + 1.5;
+              var _dgA = Math.abs(((_dgPhase + _dgF*3.3) % 1 + 1) % 1 - 0.5);
+              var _dgB = Math.abs(((_dgPhase - _dgF*3.3) % 1 + 1) % 1 - 0.5);
+              var _dgBar = Math.max(_dgA, _dgB);        // 0.5 on either bar centre
+              if (_dgBar > 0.425) {
+                // bar body, shaded steel standing proud of the glass
+                ctx.fillStyle = shade(_dgCol, Math.max(0.42, bright) * _dgTone * 0.92);
+                ctx.fillRect(x, _dgY, rayStep, _dgBH);
+                // sunlit pressed edge along the top of the bar
+                ctx.fillStyle = "rgba(255,240,210,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _dgY, rayStep, Math.max(1.1, _dgBH*0.30));
+                // shaded underside where the bar turns away
+                ctx.fillStyle = "rgba(10,8,6,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _dgY + _dgBH*0.74, rayStep, _dgBH*0.26);
+                // rivet point where the two bar families cross
+                if (_dgA > 0.40 && _dgB > 0.40) {
+                  ctx.fillStyle = shade("#c9c4b2", Math.max(0.5, bright));
+                  ctx.fillRect(x, _dgY + _dgBH*0.34, rayStep,
+                               Math.max(1.6, _dgBH*0.32));
+                }
+              } else if (_dgBar > 0.385) {
+                // soft anti-aliased shoulder beside each bar
+                ctx.fillStyle = "rgba(20,16,12,"+(0.22*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _dgY, rayStep, _dgBH);
+              }
+            }
+            // powder-coated frame: rails top and bottom with a sunlit
+            // lip, side stiles shaded toward their outer edge
+            ctx.fillStyle = shade(_dgCol, Math.max(0.45, bright) * _dgTone);
+            ctx.fillRect(x, _dgTop, rayStep, wallH*0.022);
+            ctx.fillRect(x, _dgTop + _dgH - wallH*0.022, rayStep, wallH*0.022);
+            ctx.fillStyle = "rgba(255,240,210,"+(0.36*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _dgTop, rayStep, 1.4);
+            ctx.fillStyle = "rgba(14,10,6,"+(0.36*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _dgTop + _dgH - wallH*0.006, rayStep, wallH*0.006);
+            if (_frac < 0.284 || _frac > 0.716) {
+              ctx.fillStyle = shade(_dgCol, Math.max(0.45, bright) * _dgTone *
+                                    (_frac < 0.284 ? 1.06 : 0.80));
+              ctx.fillRect(x, _dgTop, rayStep, _dgH);
+              if (_frac < 0.266 || _frac > 0.734) {
+                ctx.fillStyle = "rgba(14,10,6,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _dgTop, rayStep, _dgH);
+              }
+            }
+            // screw heads near the four frame corners
+            if ((_frac > 0.292 && _frac < 0.306) || (_frac > 0.694 && _frac < 0.708)) {
+              ctx.fillStyle = shade("#c9c4b2", Math.max(0.5, bright));
+              ctx.fillRect(x, _dgTop + wallH*0.005, rayStep, wallH*0.009);
+              ctx.fillRect(x, _dgTop + _dgH - wallH*0.014, rayStep, wallH*0.009);
+            }
+            // dust settled along the bottom rail
+            ctx.fillStyle = "rgba(206,182,146,"+(0.20*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _dgTop + _dgH - wallH*0.030, rayStep, wallH*0.008);
+          }
           // Realistic timber louvre shutters (ned-kelly-window-shutters-20270102-1837):
           // some windows now carry hinged timber louvre shutters flat
           // against the wall on both sides - painted stiles and rails,
