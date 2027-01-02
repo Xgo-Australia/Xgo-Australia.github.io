@@ -658,6 +658,27 @@
     #page-play.active #miniCanvas{top:60px;width:44px!important;height:44px!important;border-radius:12px}
     #page-play.active #gameMsg{top:36px}
   }
+  /* Context prompts (HUD polish, 2 Jan): door prompt matches the small
+     round E enter button -- a slim glass pill low-centre between the
+     stick and face buttons, never a big banner over the crosshair. */
+  #page-play.active #doorBtn{
+    bottom:12px;min-height:40px;max-width:min(300px,calc(100% - 224px));
+    padding:6px 10px;font-size:11.5px;font-weight:800;letter-spacing:.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    color:#eaffea;border:1px solid rgba(140,255,170,.65);border-radius:999px;
+    background:linear-gradient(180deg,rgba(24,74,38,.88),rgba(10,38,20,.88));
+    -webkit-backdrop-filter:blur(8px) saturate(1.3);backdrop-filter:blur(8px) saturate(1.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px rgba(0,0,0,.45);
+    text-shadow:0 1px 2px rgba(0,0,0,.7);touch-action:manipulation}
+  #page-play.active #doorBtn:active{transform:translateX(-50%) scale(.96)}
+  @media (orientation:landscape) and (max-height:500px){
+    /* Short landscape: E-enter sits beside Reload, clear of the minimap
+       (top:60px/44px) instead of overlapping its lower edge. */
+    #page-play.active #enterVehicleBtn{right:140px;bottom:142px} /* left of weaponTouch (fair-bots 1833), clear of minimap/reload */
+  }
+  @media (prefers-reduced-motion:reduce){
+    #page-play.active #doorBtn:active{transform:translateX(-50%)}
+  }
   @media (prefers-reduced-motion:reduce){
     #page-play.active #healthFill,#page-play.active #ammoFill{transition:none}
     #page-play.active #statsBtn:active{transform:none}
@@ -873,6 +894,27 @@ html{scroll-padding-bottom:96px}
   .front-btn,.front-setting,.front-panel,.map-chooser-box{
     -webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(6,10,26,.94)}
   #frontScreen::after{display:none}
+}
+</style>
+<style id="nk-front-picture-icons-20270102">
+/* Front menu picture icons (2 Jan 2027): small realistic picture chip on
+   each front-menu button, reusing the existing --pic-* cover pictures.
+   CSS only — no label, handler, layout-size or game change. Scoped to
+   .front-menu so Options/Missions panel buttons are untouched. */
+.front-menu .front-btn{padding-left:58px}
+.front-menu .front-btn::before{content:"";position:absolute;left:9px;top:50%;
+  transform:translateY(-50%);width:36px;height:36px;border-radius:10px;
+  background-size:cover;background-position:center;pointer-events:none;
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px rgba(0,0,0,.55)}
+#frontStart::before{background-image:var(--pic-cover);background-position:center 22%}
+#frontOptions::before{background-image:var(--pic-beach)}
+#frontSettings::before{background-image:var(--pic-bush)}
+#frontMissions::before{background-image:var(--pic-town)}
+#frontHow::before{background-image:var(--pic-ranger);background-position:center 30%}
+@media (orientation:landscape) and (max-height:500px){
+  .front-menu .front-btn{padding-left:48px}
+  .front-menu .front-btn::before{left:7px;width:30px;height:30px;border-radius:8px}
 }
 </style>
 </head>
@@ -3933,7 +3975,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var nd2 = (state.playing && !state.paused && !state.inVehicle) ? nearestDoor() : null;
       if (nd2) { var ds2 = doorState(nd2.b);
         db.style.display = "block";
-        db.textContent = (ds2.target > 0.5 ? "Close " : "Open ") + nd2.b.sign + " door — tap or press E";
+        db.textContent = (ds2.target > 0.5 ? "Close " : "Open ") + nd2.b.sign + " \u00b7 E";
+        db.setAttribute("aria-label", (ds2.target > 0.5 ? "Close " : "Open ") + nd2.b.sign + " door \u2014 tap or press E");
       } else db.style.display = "none";
     }
     $("healthFill").style.width = Math.max(0, state.health) + "%";
@@ -4652,6 +4695,35 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     ctx.lineTo(x2-nx*w2/2,y2-ny*w2/2); ctx.lineTo(x1-nx*w1/2,y1-ny*w1/2);
     ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.arc(x1,y1,w1/2,0,Math.PI*2); ctx.arc(x2,y2,w2/2,0,Math.PI*2); ctx.fill();
+    // Cylindrical limb volume (ned-kelly-limb-volume-20270102-1810):
+    // arms/legs were flat solid tapered quads while torso/head already
+    // had volumetric shading -- the "paper limb" tell at close range.
+    // Three inset strokes turn each segment into a lit cylinder: cool
+    // core shadow on the anti-sun edge, soft centre highlight rolled
+    // toward the sun, warm dusk rim on the sun edge (same right-side
+    // sun as the torso/head rim). Every stroke is centred inside the
+    // existing quad (shadow spans 0.20w..0.50w, rim 0.34w..0.50w,
+    // highlight -0.09w..0.25w of half-width), so the silhouette,
+    // +/-1.35u occlusion half-width and column clip are unchanged --
+    // nothing new can show through a wall. Width-gated: far/small
+    // NPCs (w1<=6px, roughly u<35) pay zero; no gradients/allocations.
+    if(w1>6){
+      var rs=nx>=0?1:-1; // sun side in normal space (+x rim convention)
+      ctx.save(); ctx.lineCap="round";
+      ctx.strokeStyle="rgba(10,8,18,0.20)"; ctx.lineWidth=(w1+w2)*0.15;
+      ctx.beginPath();
+      ctx.moveTo(x1-rs*nx*w1*0.35,y1-rs*ny*w1*0.35);
+      ctx.lineTo(x2-rs*nx*w2*0.35,y2-rs*ny*w2*0.35); ctx.stroke();
+      ctx.strokeStyle="rgba(255,236,212,0.10)"; ctx.lineWidth=(w1+w2)*0.17;
+      ctx.beginPath();
+      ctx.moveTo(x1+rs*nx*w1*0.08,y1+rs*ny*w1*0.08);
+      ctx.lineTo(x2+rs*nx*w2*0.08,y2+rs*ny*w2*0.08); ctx.stroke();
+      ctx.strokeStyle="rgba(255,196,125,0.22)"; ctx.lineWidth=(w1+w2)*0.08;
+      ctx.beginPath();
+      ctx.moveTo(x1+rs*nx*w1*0.42,y1+rs*ny*w1*0.42);
+      ctx.lineTo(x2+rs*nx*w2*0.42,y2+rs*ny*w2*0.42); ctx.stroke();
+      ctx.restore();
+    }
   }
   function drawHumanNPC(ctx, sx, size, t, fogB, H, isRanger){
     var u=size, now=Date.now();
@@ -5379,6 +5451,97 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
       // Warm haze pooling at the horizon line.
       ctx.fillStyle = state._sunCache.hz; ctx.fillRect(0, H*0.36, W, H*0.14);
+      // 360-degree distant horizon range (ned-kelly-horizon-range-20270102-1810):
+      // the mesas (headings -1.05..1.16) and horizon gums (-1.25..1.25)
+      // only dress the east; turning north/west/south left a bare flat
+      // sky-meets-ground seam. Two continuous ridgelines now ring the
+      // whole world behind those layers -- a pale hazy far range and a
+      // darker scrub ridge -- so every heading has atmospheric depth
+      // and the existing mesas/gums still paint over them in the east.
+      // Ridge height is a sum of integer-frequency sines of the world
+      // heading (periodic over 2*PI, sampled across the screen with the
+      // raycaster's own FOV), so it sweeps smoothly as you turn: no
+      // screen-glued backdrop, no wrap pop, no flicker, no square
+      // ground boxes. Per-map dress: red-mauve ranges (town), low
+      // blue-grey headland/dune ridge (beach -- the sea band drawn
+      // later covers it to the east, so it never crosses the ocean),
+      // dark green canopy ridge (bush). Vertical gradients are cached
+      // per canvas height + map; cost is 2 fills + 6 strokes.
+      if (!playerInside()) {
+        var _hrMap = state.mapId;
+        var _hrK = H + "|" + _hrMap;
+        if (!state._hzRange || state._hzRange.k !== _hrK) {
+          var _hrFar = ctx.createLinearGradient(0, H*0.40, 0, H/2);
+          var _hrNear = ctx.createLinearGradient(0, H*0.44, 0, H/2);
+          if (_hrMap === "beach") {
+            _hrFar.addColorStop(0, "rgba(102,116,146,0.36)");
+            _hrFar.addColorStop(1, "rgba(76,90,120,0.58)");
+            _hrNear.addColorStop(0, "rgba(64,76,86,0.52)");
+            _hrNear.addColorStop(1, "rgba(46,58,60,0.74)");
+          } else if (_hrMap === "bush") {
+            _hrFar.addColorStop(0, "rgba(78,100,88,0.44)");
+            _hrFar.addColorStop(1, "rgba(56,78,64,0.64)");
+            _hrNear.addColorStop(0, "rgba(40,60,44,0.66)");
+            _hrNear.addColorStop(1, "rgba(28,44,32,0.84)");
+          } else {
+            _hrFar.addColorStop(0, "rgba(150,100,108,0.42)");
+            _hrFar.addColorStop(1, "rgba(98,58,60,0.70)");
+            _hrNear.addColorStop(0, "rgba(86,54,50,0.60)");
+            _hrNear.addColorStop(1, "rgba(60,38,32,0.80)");
+          }
+          state._hzRange = { k:_hrK, far:_hrFar, near:_hrNear };
+        }
+        // [gradient, base height, amplitude, phase, rim colour] x2 layers.
+        var _hrLayers = _hrMap === "beach"
+          ? [[state._hzRange.far, 0.014, 0.020, 1.7, "rgba(255,206,164,0.16)"],
+             [state._hzRange.near, 0.008, 0.011, 4.1, "rgba(255,214,170,0.22)"]]
+          : _hrMap === "bush"
+          ? [[state._hzRange.far, 0.036, 0.038, 1.7, "rgba(255,206,164,0.14)"],
+             [state._hzRange.near, 0.016, 0.022, 4.1, "rgba(255,214,170,0.20)"]]
+          : [[state._hzRange.far, 0.024, 0.034, 1.7, "rgba(255,206,164,0.18)"],
+             [state._hzRange.near, 0.010, 0.018, 4.1, "rgba(255,214,170,0.26)"]];
+        var _hrStep = Math.max(6, Math.round(W/160));
+        for (var _hrL = 0; _hrL < 2; _hrL++) {
+          var _hrLay = _hrLayers[_hrL];
+          var _hrPts = [];
+          for (var _hrX = -_hrStep; _hrX <= W + _hrStep; _hrX += _hrStep) {
+            var _hrA = state.angle + ((_hrX - W/2) / (W/2)) * _fov;
+            var _hrShape = 0.52 + 0.28*Math.sin(3*_hrA + _hrLay[3])
+                                + 0.14*Math.sin(7*_hrA + _hrLay[3]*2.3)
+                                + 0.06*Math.sin(13*_hrA + _hrLay[3]*4.1)
+                                + (_hrL ? 0.05*Math.sin(29*_hrA + 0.9) : 0);
+            _hrPts.push([_hrX, H/2 - H*(_hrLay[1] + _hrLay[2]*Math.max(0, _hrShape))]);
+          }
+          ctx.fillStyle = _hrLay[0];
+          ctx.beginPath();
+          ctx.moveTo(_hrPts[0][0], H/2 + 1);
+          for (var _hrP = 0; _hrP < _hrPts.length; _hrP++) ctx.lineTo(_hrPts[_hrP][0], _hrPts[_hrP][1]);
+          ctx.lineTo(_hrPts[_hrPts.length-1][0], H/2 + 1);
+          ctx.closePath(); ctx.fill();
+          // Warm dusk rim catching the last light along the crest.
+          ctx.strokeStyle = _hrLay[4];
+          ctx.lineWidth = Math.max(1, H*0.002);
+          ctx.beginPath();
+          ctx.moveTo(_hrPts[0][0], _hrPts[0][1]);
+          for (var _hrQ = 1; _hrQ < _hrPts.length; _hrQ++) ctx.lineTo(_hrPts[_hrQ][0], _hrPts[_hrQ][1]);
+          ctx.stroke();
+          // Two faint sedimentary contours following the crest down the
+          // face, so the range reads as layered rock/scrub, not a flat
+          // silhouette band. Very low alpha -- depth, not stripes.
+          for (var _hrC = 1; _hrC <= 2; _hrC++) {
+            var _hrF = _hrC * 0.32;
+            ctx.strokeStyle = _hrC === 1 ? "rgba(42,26,22,0.10)" : "rgba(255,220,182,0.07)";
+            ctx.lineWidth = Math.max(1, H*0.0022);
+            ctx.beginPath();
+            for (var _hrR = 0; _hrR < _hrPts.length; _hrR++) {
+              var _hrY = _hrPts[_hrR][1] + (H/2 - _hrPts[_hrR][1]) * _hrF;
+              if (_hrR === 0) ctx.moveTo(_hrPts[_hrR][0], _hrY);
+              else ctx.lineTo(_hrPts[_hrR][0], _hrY);
+            }
+            ctx.stroke();
+          }
+        }
+      }
       // Realistic in-game horizon mesas (ned-kelly-game-mesas-20270101-2132):
       // the same two ranges in the same places, but no longer flat red
       // polygons — hard dark caprock with a sunlit rim, a shadowed left
@@ -6376,7 +6539,23 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // Walls: raycast with texture stripes, per-wall colour, distance shading + fog.
     // v1.8.1 performance: 2px columns (960 rays instead of 1920) — same look, ~2x faster on a phone.
     var rayStep = state.rayStep || 2;
-    var _perfD = state._perfDetail == null ? 1 : state._perfDetail;
+    var _perfTarget = state._perfDetail == null ? 1 : state._perfDetail;
+    // Anti-pop detail fade (ned-kelly-perf-detail-fade-20270102-1811):
+    // Auto detail-shed/restore used to jump _perfDetail 1<->0.4<->0.15
+    // in a single frame, so every _detail gate and alpha-scaled wall
+    // layer popped on/off at once - visible flicker under borderline
+    // load, repeating each shed/restore cycle. Ease the shown detail
+    // toward the target with a ~250ms time constant instead: shed
+    // still relieves load within a few frames, restore fades back in,
+    // and steady state is identical (shown === target, snapped).
+    // Resolution, ray columns and sharpness are untouched.
+    if (state._perfShown == null) state._perfShown = _perfTarget;
+    else if (state._perfShown !== _perfTarget) {
+      var _pdt = Math.max(4, Math.min(50, state._frameDt || 16.7));
+      state._perfShown += (_perfTarget - state._perfShown) * (1 - Math.exp(-_pdt / 250));
+      if (Math.abs(_perfTarget - state._perfShown) < 0.004) state._perfShown = _perfTarget;
+    }
+    var _perfD = state._perfShown;
     var _lightF = (state.timeMode === "night" || (state.timeMode === "cycle" && (state.dayTime > 0.75 || state.dayTime < 0.2))) ? 0.55 : (state.timeMode === "dawn" || (state.timeMode === "cycle" && state.dayTime < 0.2)) ? 0.75 : state.timeMode === "sunset" ? 0.9 : 1;
     var _cols = Math.ceil(W/rayStep)+1; state._zCols = Math.ceil(W/rayStep);
     if (!state._zbuf || state._zbuf.length < _cols) { state._zbuf = new Float32Array(_cols); state._zTop = new Float32Array(_cols); state._zBot = new Float32Array(_cols); }
@@ -6432,12 +6611,19 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var stripe = 1 - 0.016 * _texFade * (0.5 + 0.5*_aa50*Math.sin(wallX*50.265));
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
       if (_inside && hitBld) base = "#b08d5f"; // warm interior timber/plaster, lamp-lit
-      var bright = Math.max(0.22, 1 - perpDist / 11) * stripe * (side===1?0.86:1); // continuous brightness, no quantised flicker steps
+      // Directional dusk sun (ned-kelly-lighting-sunface-20270102-1810): east facades warm, west shade, constant per face, no flicker; interiors unchanged.
+      var _sunDot = side===0 ? -stepX*0.976 : -stepY*0.218;
+      var _sunF = _inside ? (side===1?0.86:1) : 0.94 + 0.10*_sunDot + (side===1?-0.03:0.03);
+      var bright = Math.max(0.22, 1 - perpDist / 11) * stripe * _sunF; // continuous brightness, no quantised flicker steps
       // v1.8.1 realism: time-of-day light level, corrugated-iron ridges and a top shadow band on walls.
       bright = bright * _lightF;
       if (_inside) bright = Math.min(1.18, bright * 1.3 + 0.10); // interiors stay readable day and night
       ctx.fillStyle = shade(base, bright);
       ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
+      if (!_inside && _perfD > 0.3) { // tint sheds under Auto load; sun factor stays
+        if (_sunDot > 0.15) { ctx.fillStyle = "rgba(255,176,96,"+(0.11*_sunDot*_lightF).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+        else if (_sunDot < -0.15) { ctx.fillStyle = "rgba(38,44,74,"+(-0.10*_sunDot*_lightF).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      }
       { var _smA = 0.045*_detail*_texFade*(0.5+0.5*_aa100*Math.sin(wallX*100.53+1.3));
         if (_smA > 0.004) { ctx.fillStyle = "rgba(0,0,0,"+_smA.toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); } }
       var plank = (wallX * 6) % 1;
@@ -6591,6 +6777,35 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           { var _cb=Math.pow(0.5+0.5*_aa138*Math.sin(_corr*6.283),2)*0.32*_wallA; if (_cb>0.01) { ctx.fillStyle = "rgba(255,214,170,"+_cb.toFixed(3)+")"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); } }
           var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
           if (_rust < 3 && _detail > 0.2) { ctx.fillStyle = "rgba(122,66,32,"+(0.4*_wallA).toFixed(3)+")"; ctx.fillRect(x, _roofTop + _roofH*0.35, rayStep, Math.max(2, _roofH*0.4)); }
+          // Roof sheet end-laps (ned-kelly-roof-sheet-laps-20270102-1810):
+          // a real corrugated roof is not one smooth plane - the iron
+          // sheets lap where each run ends, the upper sheet overlapping
+          // the lower, so two soft shadow lines cross the slope with a
+          // sunlit lip on the sheet edge and the lower sheet sitting a
+          // touch darker and more weathered. Lap heights are seeded per
+          // building so no two roofs lap in exactly the same place, the
+          // shadow band is soft and wide (never a hard line), and
+          // alpha is a smoothstep of distance, so the laps melt away
+          // before they can alias or flicker. Exterior roof only;
+          // interiors and shop parapets are untouched.
+          if (_roofH > 20 && perpDist < 7 && _perfD > 0.3) {
+            var _lapT = Math.max(0, Math.min(1, (7 - perpDist) / 4));
+            var _lapFade = _lapT * _lapT * (3 - 2 * _lapT);
+            var _lapSeed = ((hitBld ? hitBld.x1*19 + hitBld.y1*29 : gx*19 + gy*29) % 7) / 7;
+            for (var _lapK = 0; _lapK < 2; _lapK++) {
+              var _lapF = (_lapK === 0 ? 0.34 : 0.67) + (_lapSeed - 0.5) * 0.06;
+              var _lapY = _roofTop + _roofH * _lapF;
+              // lower sheet: slightly darker, dustier iron below the lap
+              ctx.fillStyle = "rgba(38,26,18," + (0.07 * _lapFade * _wallA).toFixed(3) + ")";
+              ctx.fillRect(x, _lapY, rayStep, _roofTop + _roofH - _lapY);
+              // feathered shadow the overlapping sheet edge casts below it
+              ctx.fillStyle = "rgba(16,10,6," + (0.16 * _lapFade * _wallA).toFixed(3) + ")";
+              ctx.fillRect(x, _lapY, rayStep, Math.max(2, _roofH * 0.045));
+              // sunlit lip along the cut edge of the upper sheet
+              ctx.fillStyle = "rgba(255,226,180," + (0.30 * _lapFade * _wallA).toFixed(3) + ")";
+              ctx.fillRect(x, _lapY - Math.max(1.2, _roofH * 0.012), rayStep, Math.max(1.2, _roofH * 0.012));
+            }
+          }
           // Sunlit ridge cap where the roof reaches full height.
           if (_prof > 0.97) {
             ctx.fillStyle = shade("#9a7a58", Math.max(0.3, bright));
@@ -10730,19 +10945,69 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.beginPath();ctx.arc(sx+size*0.4,H/2-size*0.23,size*0.07,0,Math.PI*2);ctx.stroke();
           iBox(sx-size*0.3,H/2+size*0.2,size*0.24,size*0.14,"#546e8a");
         }else if(t.kind==="tyre"){
-          for(var ty=0;ty<3;ty++){var tyy=iBase-size*0.16-ty*size*0.24;
-            ctx.fillStyle=shade("#22262c",fogB);ctx.beginPath();
-            ctx.ellipse(sx,tyy,size*0.42,size*0.15,0,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle=shade("#9aa0a8",fogB);ctx.beginPath();
-            ctx.ellipse(sx,tyy,size*0.2,size*0.07,0,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle=shade("#3a3f46",fogB);ctx.beginPath();
-            ctx.ellipse(sx,tyy,size*0.09,size*0.035,0,0,Math.PI*2);ctx.fill();
-            ctx.strokeStyle="rgba(200,210,220,0.28)";ctx.lineWidth=Math.max(1,size*0.012);
-            ctx.beginPath();ctx.ellipse(sx,tyy-size*0.012,size*0.40,size*0.135,0,Math.PI*1.08,Math.PI*1.72);ctx.stroke();
-            ctx.strokeStyle="rgba(0,0,0,0.5)";ctx.lineWidth=Math.max(1,size*0.010);
-            for(var tr=0;tr<9;tr++){var ta=Math.PI*(0.08+tr*0.105);
-              ctx.beginPath();ctx.moveTo(sx+Math.cos(ta)*size*0.36,tyy+Math.sin(ta)*size*0.125);
-              ctx.lineTo(sx+Math.cos(ta)*size*0.42,tyy+Math.sin(ta)*size*0.15);ctx.stroke();}}
+          // 3D tyre stack (ned-kelly-tyre-stack-3d-20270102-1810): each tyre
+          // is an extruded cylinder — tread band with chevron blocks down
+          // the front, raised sidewall rings, a dished steel rim with lug
+          // nuts and valve stem — instead of three flat ellipses. Same
+          // footprint/base as before; seeded rotation, no flicker.
+          for(var ty=0;ty<3;ty++){var tyy=iBase-size*0.23-ty*size*0.24;
+            var trx=size*0.42,try2=size*0.11,tdep=size*0.12;
+            var trot=iSeed*0.7+ty*1.93; // each tyre clocked differently
+            // tread band: front half extruded down, lamplit left to shade right
+            var bandG=ctx.createLinearGradient(sx-trx,0,sx+trx,0);
+            bandG.addColorStop(0,shade("#31363e",fogB));bandG.addColorStop(0.34,shade("#454c56",fogB));
+            bandG.addColorStop(0.62,shade("#262b32",fogB));bandG.addColorStop(1,shade("#14171c",fogB));
+            ctx.fillStyle=bandG;ctx.beginPath();
+            for(var ba=0;ba<=12;ba++){var bang=Math.PI*ba/12;
+              var bax=sx+Math.cos(bang)*trx,bay=tyy+Math.sin(bang)*try2;
+              if(ba===0)ctx.moveTo(bax,bay);else ctx.lineTo(bax,bay);}
+            for(var bb=12;bb>=0;bb--){var bbang=Math.PI*bb/12;
+              ctx.lineTo(sx+Math.cos(bbang)*trx,tyy+tdep+Math.sin(bbang)*try2);}
+            ctx.closePath();ctx.fill();
+            // chevron tread blocks + circumferential grooves on the band
+            if(size>34){ctx.strokeStyle="rgba(0,0,0,0.55)";ctx.lineWidth=Math.max(1,size*0.011);
+              for(var tb=0;tb<13;tb++){var tba=Math.PI*(0.04+tb*0.077)+trot*0.02;
+                var tbx=sx+Math.cos(tba)*trx,tby=tyy+Math.sin(tba)*try2;
+                ctx.beginPath();ctx.moveTo(tbx,tby+size*0.008);
+                ctx.lineTo(tbx+(tbx<sx?size*0.02:-size*0.02),tby+tdep-size*0.01);ctx.stroke();}
+              ctx.strokeStyle="rgba(190,200,212,0.16)";ctx.lineWidth=Math.max(1,size*0.008);
+              ctx.beginPath();ctx.ellipse(sx,tyy+tdep*0.45,trx*0.995,try2,0,Math.PI*0.06,Math.PI*0.94);ctx.stroke();
+              ctx.beginPath();ctx.ellipse(sx,tyy+tdep*0.78,trx*0.995,try2,0,Math.PI*0.06,Math.PI*0.94);ctx.stroke();}
+            // top sidewall: annulus with raised rings + moulded tick marks
+            var swG=ctx.createLinearGradient(sx-trx,0,sx+trx,0);
+            swG.addColorStop(0,shade("#3a4048",fogB));swG.addColorStop(0.4,shade("#4c545f",fogB));
+            swG.addColorStop(1,shade("#1d2127",fogB));
+            ctx.fillStyle=swG;ctx.beginPath();ctx.ellipse(sx,tyy,trx,try2,0,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle="rgba(205,215,226,0.30)";ctx.lineWidth=Math.max(1,size*0.010);
+            ctx.beginPath();ctx.ellipse(sx,tyy,trx*0.93,try2*0.9,0,Math.PI*1.05,Math.PI*1.75);ctx.stroke();
+            ctx.strokeStyle="rgba(0,0,0,0.45)";
+            ctx.beginPath();ctx.ellipse(sx,tyy,trx*0.80,try2*0.76,0,0,Math.PI*2);ctx.stroke();
+            if(size>34){ctx.strokeStyle="rgba(210,218,228,0.35)";ctx.lineWidth=Math.max(1,size*0.009);
+              for(var tk=0;tk<10;tk++){var tka=trot+tk*Math.PI/5;
+                ctx.beginPath();
+                ctx.moveTo(sx+Math.cos(tka)*trx*0.84,tyy+Math.sin(tka)*try2*0.80);
+                ctx.lineTo(sx+Math.cos(tka)*trx*0.90,tyy+Math.sin(tka)*try2*0.87);ctx.stroke();}}
+            // dished steel rim: lip, recessed dish, hub, lug nuts, valve
+            ctx.fillStyle=shade("#8b929c",fogB);ctx.beginPath();
+            ctx.ellipse(sx,tyy,trx*0.55,try2*0.58,0,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle=shade("#565e68",fogB);ctx.beginPath();
+            ctx.ellipse(sx,tyy+size*0.012,trx*0.47,try2*0.48,0,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle="rgba(230,238,246,0.45)";ctx.lineWidth=Math.max(1,size*0.009);
+            ctx.beginPath();ctx.ellipse(sx,tyy,trx*0.55,try2*0.58,0,Math.PI*1.1,Math.PI*1.8);ctx.stroke();
+            if(size>34){for(var lg=0;lg<5;lg++){var lga=trot+lg*Math.PI*0.4;
+                ctx.fillStyle=shade("#c3cad2",fogB);ctx.beginPath();
+                ctx.ellipse(sx+Math.cos(lga)*trx*0.30,tyy+size*0.012+Math.sin(lga)*try2*0.30,
+                  Math.max(1.2,size*0.020),Math.max(1,size*0.013),0,0,Math.PI*2);ctx.fill();}
+              ctx.strokeStyle=shade("#22262c",fogB);ctx.lineWidth=Math.max(1.2,size*0.013);
+              var vxa=sx+Math.cos(trot+2.4)*trx*0.50,vya=tyy+Math.sin(trot+2.4)*try2*0.52;
+              ctx.beginPath();ctx.moveTo(vxa,vya);ctx.lineTo(vxa+size*0.018,vya-size*0.026);ctx.stroke();}
+            ctx.fillStyle=shade("#333942",fogB);ctx.beginPath();
+            ctx.ellipse(sx,tyy+size*0.012,trx*0.17,try2*0.20,0,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="rgba(255,226,190,0.35)";ctx.beginPath();
+            ctx.ellipse(sx-trx*0.05,tyy+size*0.006,trx*0.07,try2*0.08,0,0,Math.PI*2);ctx.fill();
+            // contact shadow where this tyre rests on the one below
+            ctx.fillStyle="rgba(0,0,0,0.34)";ctx.beginPath();
+            ctx.ellipse(sx,tyy+tdep+try2*0.92,trx*0.94,try2*0.34,0,0,Math.PI*2);ctx.fill();}
         }else{ // chair
           iBox(sx-size*0.26,H/2-size*0.34,size*0.08,size*0.62,"#6d4c41");
           iBox(sx+size*0.18,H/2-size*0.34,size*0.08,size*0.62,"#6d4c41");
