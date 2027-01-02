@@ -2791,7 +2791,24 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       for (var ii=0; ii<g.length; ii++) state._prev.list.push({ o:g[ii], x:g[ii].x, y:g[ii].y }); }
     if (state.vehicle) state._prev.list.push({ o:state.vehicle, x:state.vehicle.x, y:state.vehicle.y });
   }
+  function queueLookSwipe(dxPx, isTouch){
+    // Finger swipe turn (ned-kelly-swipe-back-20270102-1405): touch 0.0055 rad/px (a 200px swipe
+    // turns ~63 degrees, full-width swipe ~123 degrees), mouse 0.0042.
+    // Events only accumulate here; the animation frame applies the turn
+    // once, so rapid swipes never queue up full-screen redraws.
+    var rate = (isTouch ? 0.0055 : 0.0042) * (state.sensitivity || 1) * (state.invertLook ? -1 : 1);
+    state._lookPending = Math.max(-1.2, Math.min(1.2, (state._lookPending || 0) + dxPx * rate));
+    state.lookVel = Math.max(-0.02, Math.min(0.02, dxPx * rate * 0.10)); // gentle inertia after release
+  }
+  function applyLookPending(){
+    if (!state._lookPending) return;
+    var turn = Math.max(-0.35, Math.min(0.35, state._lookPending)); // smooth clamp per frame
+    state.angle += turn;
+    state._lookPending -= turn;
+    if (Math.abs(state._lookPending) < 0.0005) state._lookPending = 0;
+  }
   function renderSmooth(alpha){
+    applyLookPending();
     // Ease crouch + aim transitions every frame instead of snapping.
     var ct = state.crouched ? 1 : 0, at = state.aiming ? 1 : 0;
     state.crouchBlend = (state.crouchBlend || 0) + (ct - (state.crouchBlend || 0)) * 0.35;
@@ -2959,7 +2976,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // v1.8.6: hold FIRE to keep firing an automatic weapon (Machine Gun / LMG).
     if (state.holdingFire && curWeapon().auto) fire();
     if (state.timeMode === "cycle") { state.dayTime = (state.dayTime + 0.001) % 1; }
-    if (state.lookVel) { state.angle += state.lookVel; state.lookVel *= (state.aiming ? 0.62 : 0.78); if (Math.abs(state.lookVel) < 0.0004) state.lookVel = 0; }
+    applyLookPending(); if (state.lookVel) { state.angle += state.lookVel; state.lookVel *= (state.aiming ? 0.62 : 0.78); if (Math.abs(state.lookVel) < 0.0004) state.lookVel = 0; }
     if (state.aiming && state.aimAssist) applyAimAssist(0.08); // gentle pull while aiming
     updateDoors(); checkPickups(); respawnPickups(); checkCryptoCoins(); checkDaily(); updateObjective();
     if (state.downed && Date.now() > state.downedUntil) { state.downed = false; var rb2 = $("reviveBtn"); if (rb2) rb2.style.display = "none"; loseLife(); return; }
@@ -3007,7 +3024,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // slower side-step, back-pedal slower again, aiming/kneeling halves
   // pace (eased by crouchBlend, never snapping). Acceleration eases in,
   // braking/reversing is firmer, air control is reduced while jumping.
-  var MOVE_SPEED = { forward:0.27, walk:0.12, strafe:0.155, back:0.16, dash:0.40,
+  var MOVE_SPEED = { forward:0.27, walk:0.12, strafe:0.155, back:0.23, dash:0.40, // back-pedal snappy (ned-kelly-swipe-back-20270102-1405)
                      aimForward:0.13, aimStrafe:0.09, accel:0.74, brake:0.72, decel:0.70 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
@@ -3041,9 +3058,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state.angle += steer * 0.045 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.35);
       var target = 0;
       if (vk["w"] || vk["arrowup"]) target = 0.46;
-      if (vk["s"] || vk["arrowdown"]) target = -0.24;
+      if (vk["s"] || vk["arrowdown"]) target = -0.34;
       if (state.stickActive && Math.abs(state.stickY || 0) > 0.08)
-        target = state.stickY < 0 ? 0.46 * (-state.stickY) : -0.24 * state.stickY;
+        target = state.stickY < 0 ? 0.46 * (-state.stickY) : -0.34 * state.stickY;
       if (target || steer) markActive();
       state.vehVel += (target - state.vehVel) * (target ? 0.24 : 0.30);
       if (!target && Math.abs(state.vehVel) < 0.004) state.vehVel = 0;
@@ -5303,13 +5320,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                 ctx.fillRect(x, _spTopY, rayStep, _spH);
                 // three cell rows with pale gaps between them
                 for (var _spR = 1; _spR < 3; _spR++) {
-                  ctx.fillStyle = "rgba(196,208,220,0.55)";
+                  ctx.fillStyle = "rgba(196,208,220,"+(0.55*_wallA).toFixed(3)+")";
                   ctx.fillRect(x, _spTopY + _spH*_spR/3 - 1, rayStep, 2);
                 }
                 // vertical busbar gaps between cell columns
                 var _spPh = ((_spU+1)*6) % 1;
                 if (_spPh < 0.10) {
-                  ctx.fillStyle = "rgba(196,208,220,0.5)";
+                  ctx.fillStyle = "rgba(196,208,220,"+(0.5*_wallA).toFixed(3)+")";
                   ctx.fillRect(x, _spTopY, rayStep, _spH);
                 }
                 // centre join where the two panels meet, wider and darker
@@ -5327,7 +5344,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                 ctx.fillStyle = shade("#b9c1c9", Math.max(0.32, bright));
                 ctx.fillRect(x, _spTopY, rayStep, Math.max(2, wallH*0.014));
                 ctx.fillRect(x, _spBotY - Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.014));
-                ctx.fillStyle = "rgba(255,228,192,0.5)";
+                ctx.fillStyle = "rgba(255,228,192,"+(0.5*_wallA).toFixed(3)+")";
                 ctx.fillRect(x, _spTopY, rayStep, 1.4);
                 // side frame uprights
                 if (Math.abs(_spU) > 0.955) {
@@ -5335,7 +5352,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                   ctx.fillRect(x, _spTopY, rayStep, _spH);
                 }
                 // mounting feet + soft shadow cast on the roof below
-                ctx.fillStyle = "rgba(18,12,8,0.35)";
+                ctx.fillStyle = "rgba(18,12,8,"+(0.35*_wallA).toFixed(3)+")";
                 ctx.fillRect(x, _spBotY, rayStep, Math.max(2, wallH*0.018));
                 if (Math.abs(Math.abs(_spU) - 0.68) < 0.045) {
                   ctx.fillStyle = shade("#565d64", Math.max(0.3, bright));
@@ -5344,7 +5361,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
               }
               // conduit cable from the lower right corner down to the eave
               if (_spU > 0.88 && _spU < 0.97) {
-                ctx.fillStyle = "rgba(22,24,28,0.65)";
+                ctx.fillStyle = "rgba(22,24,28,"+(0.65*_wallA).toFixed(3)+")";
                 ctx.fillRect(x, _spBotY, rayStep, _wt2 - _spBotY);
               }
             }
@@ -11050,18 +11067,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     document.addEventListener("mouseup", function(){ state.dragging = false; });
     document.addEventListener("mousemove", function(e){
       if (!state.dragging) return;
-      var dirM = state.invertLook ? -1 : 1;
-      state.lookVel = Math.max(-0.05, Math.min(0.05, state.lookVel * 0.55 + (e.clientX - state.lastX) * 0.0016 * (state.sensitivity || 1) * dirM));
+      queueLookSwipe(e.clientX - state.lastX, false);
       state.lastX = e.clientX;
-      draw();
     });
     canvas.addEventListener("touchstart", function(e){ state.dragging = true; state.lastX = e.touches[0].clientX; }, {passive:true});
     canvas.addEventListener("touchmove", function(e){
       if (!state.dragging) return;
-      var dirT = state.invertLook ? -1 : 1;
-      state.lookVel = Math.max(-0.05, Math.min(0.05, state.lookVel * 0.55 + (e.touches[0].clientX - state.lastX) * 0.0024 * (state.sensitivity || 1) * dirT));
+      queueLookSwipe(e.touches[0].clientX - state.lastX, true);
       state.lastX = e.touches[0].clientX;
-      draw();
     }, {passive:true});
     canvas.addEventListener("touchend", function(){ state.dragging = false; });
     document.addEventListener("keydown", function(e){
@@ -11100,7 +11113,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     setBciMode: setBciMode, bciCommand: bciCommand, dwellCheck: dwellCheck, bciConnectBluetooth: bciConnectBluetooth, bciConnectSerial: bciConnectSerial,
     updateObjective: updateObjective, loadSavedScores: loadSavedScores, saveScores: saveScores, drawNedLogo: drawNedLogo, psFocus: psFocus,
     switchWeapon: switchWeapon, cycleWeapon: cycleWeapon, curWeapon: curWeapon, WEAPONS: WEAPONS, reload: reload, drawBuilding: drawBuilding, drawCar: drawCar,
-    npcCanStand: npcCanStand, spawnCivilian: spawnCivilian, tick: tick, renderSmooth: renderSmooth, snapshotPrev: snapshotPrev, drawLobbyHero: drawLobbyHero, drawRankBadge: drawRankBadge, drawStoreHero: drawStoreHero, drawPassHero: drawPassHero, renderStore: renderStore, renderPass: renderPass, buyStore: buyStore, unlockPass: unlockPass, STORE_ITEMS: STORE_ITEMS, PASS_CARDS: PASS_CARDS, goPlay: goPlay, finishGame: finishGame };
+    npcCanStand: npcCanStand, spawnCivilian: spawnCivilian, tick: tick, renderSmooth: renderSmooth, snapshotPrev: snapshotPrev, queueLookSwipe: queueLookSwipe, applyLookPending: applyLookPending, drawLobbyHero: drawLobbyHero, drawRankBadge: drawRankBadge, drawStoreHero: drawStoreHero, drawPassHero: drawPassHero, renderStore: renderStore, renderPass: renderPass, buyStore: buyStore, unlockPass: unlockPass, STORE_ITEMS: STORE_ITEMS, PASS_CARDS: PASS_CARDS, goPlay: goPlay, finishGame: finishGame };
 })();
 </script>
 
