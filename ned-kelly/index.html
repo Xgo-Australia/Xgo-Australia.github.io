@@ -6934,6 +6934,63 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillStyle = "rgba(40,26,14,"+(0.16*_wallA).toFixed(3)+")";
           ctx.fillRect(x, _wt2 + wallH*0.089, rayStep, wallH*0.022);
         }
+        // Realistic profiled timber skirting board
+        // (ned-kelly-skirting-profile-20270102-2022): the flat brown
+        // band at the foot of interior walls becomes a proper skirting
+        // board - a shadow gap where it meets the lining, a rounded
+        // ogee bead along the top edge catching lamplight, a groove
+        // under the bead, long horizontal grain streaks running the
+        // length of the board, punched nail heads at seeded spacings,
+        // scuff marks low down from boots and furniture, and a dusty
+        // floor-line shadow at the very bottom. Seeded per wall cell
+        // so each room differs, column-based at true distance,
+        // interiors only; no gameplay, HUD, menu, map or collision
+        // changes.
+        if (wallH > 40) {
+          var _skB = Math.max(0.3, Math.min(1.05, bright));
+          var _skSeed = ((Math.abs(gx*41+gy*67)) % 10) / 10;
+          // shadow gap above the board, against the lining boards
+          ctx.fillStyle = "rgba(34,20,10,"+(0.45*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.894, rayStep, Math.max(1.2, wallH*0.006));
+          // ogee top bead: bright crest, shaded roll, groove beneath
+          ctx.fillStyle = shade("#8a6544", _skB * 1.08);
+          ctx.fillRect(x, _wt2 + wallH*0.900, rayStep, wallH*0.010);
+          ctx.fillStyle = shade("#6b4a30", _skB * 0.92);
+          ctx.fillRect(x, _wt2 + wallH*0.910, rayStep, wallH*0.008);
+          ctx.fillStyle = "rgba(34,20,10,"+(0.50*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.918, rayStep, Math.max(1.2, wallH*0.005));
+          // main face: warm timber, slightly darker toward the floor
+          ctx.fillStyle = shade("#75543a", _skB * (0.94 + 0.10*_skSeed));
+          ctx.fillRect(x, _wt2 + wallH*0.923, rayStep, wallH*0.052);
+          ctx.fillStyle = shade("#5f4230", _skB * 0.88);
+          ctx.fillRect(x, _wt2 + wallH*0.975, rayStep, wallH*0.025);
+          if (_detail > 0.2) {
+            // long grain streaks running along the board
+            var _skGr = 0.5 + 0.5 * _aa138 * Math.sin(wallX*138.2 + _skSeed*17.0 + Math.sin(wallX*23.9)*1.2);
+            ctx.fillStyle = "rgba(40,24,12,"+(0.20*_wallA*_detail*_skGr).toFixed(3)+")";
+            ctx.fillRect(x, _wt2 + wallH*0.938, rayStep, Math.max(1, wallH*0.004));
+            ctx.fillStyle = "rgba(255,214,165,"+(0.13*_wallA*_detail*(1-_skGr)).toFixed(3)+")";
+            ctx.fillRect(x, _wt2 + wallH*0.956, rayStep, Math.max(1, wallH*0.003));
+            // punched nail heads at seeded spacings along the face
+            var _skNail = Math.abs(((wallX + _skSeed*0.37) % 0.34) - 0.17);
+            if (_skNail < 0.012) {
+              var _skNa = (1 - _skNail/0.012) * _detail;
+              ctx.fillStyle = "rgba(26,16,8,"+(0.75*_wallA*_skNa).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.946, rayStep, Math.max(2, wallH*0.009));
+              ctx.fillStyle = "rgba(255,220,175,"+(0.35*_wallA*_skNa).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.946, rayStep, Math.max(1, wallH*0.003));
+            }
+            // boot scuffs low on the board, seeded patches
+            var _skSc = Math.pow(0.5 + 0.5*Math.sin(wallX*41.7 + _skSeed*29.0), 6);
+            if (_skSc > 0.35) {
+              ctx.fillStyle = "rgba(30,18,10,"+(0.28*_wallA*_detail*_skSc).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.982, rayStep, wallH*0.010);
+            }
+          }
+          // dusty floor-line shadow where board meets floorboards
+          ctx.fillStyle = "rgba(24,14,8,"+(0.55*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.994, rayStep, Math.max(1.4, wallH*0.006));
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
