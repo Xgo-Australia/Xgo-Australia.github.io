@@ -7017,6 +7017,111 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic rooftop skylight
+        // (ned-kelly-roof-skylight-20270102-1957): seeded brick/board
+        // homes now carry a domed skylight set into the clear left
+        // stretch of roof, clear of the aerial, solar array, whirlybird,
+        // dish and chimney - a galvanised flashing tray screwed to the
+        // iron, an aluminium frame with sunlit rails and screw heads, a
+        // tinted acrylic dome in soft bands reflecting the dusk sky at
+        // the top and glowing warm from the lit room below at its
+        // centre, faint blind slats behind the acrylic, a diagonal sky
+        // glint, red-dust streaks washed toward the lower rail, and a
+        // soft shadow on the iron below. The whole unit tilts with the
+        // hip slope so it sits flush in the roof plane. Column-based at
+        // true distance, skipped on far/small facades and shops; no
+        // gameplay, HUD, menu, map or collision changes.
+        if ((_bKind==="brick" || _bKind==="board") &&
+            _bSign!=="SHOP" && _bSign!=="SURF SHOP" && _bSign!=="GARAGE" &&
+            wallH > 44) {
+          var _skSeed = Math.abs((hitBld ? hitBld.x1*73 + hitBld.y1*43 : gx*73 + gy*43)) % 10;
+          if (_skSeed < 7) {
+            var _skC = 0.135;                          // clear left roof stretch
+            var _skU = (_facT - _skC) / 0.045;         // -1..1 across the skylight
+            if (_skU > -1.45 && _skU < 1.55) {
+              // unit tilts with the hip slope, rising toward the ridge run
+              var _skTopY = _wt2 - wallH*(0.165 + _skU*0.035);
+              var _skBotY = _wt2 - wallH*(0.065 + _skU*0.035);
+              var _skH = _skBotY - _skTopY;
+              var _sau = Math.abs(_skU);
+              // soft shadow on the iron below the flashing
+              if (_skU > -0.9 && _skU < 1.55) {
+                var _skSh = Math.max(0, 1 - Math.abs(_skU - 0.25)/1.3);
+                if (_skSh > 0.04) {
+                  ctx.fillStyle = "rgba(18,10,6,"+(0.20*_skSh*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _skBotY + wallH*0.010, rayStep, wallH*0.030);
+                }
+              }
+              // galvanised flashing tray under the frame, screwed to the iron
+              if (_sau < 1.18) {
+                ctx.fillStyle = shade("#8b939a", Math.max(0.4, bright) * (1.06 - _skU*0.10));
+                ctx.fillRect(x, _skTopY - wallH*0.014, rayStep, _skH + wallH*0.028);
+                ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _skTopY - wallH*0.014, rayStep, 1.3);
+                // flashing screw heads along the top and bottom edges
+                if (_detail > 0.3 && Math.abs(Math.abs(_skU) - 0.72) < 0.07) {
+                  ctx.fillStyle = "rgba(38,40,46,"+(0.75*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _skTopY - wallH*0.010, rayStep, Math.max(1.6, wallH*0.008));
+                  ctx.fillRect(x, _skBotY + wallH*0.004, rayStep, Math.max(1.6, wallH*0.008));
+                }
+              }
+              if (_sau < 1) {
+                // acrylic dome in soft bands: dusk-sky reflection up top,
+                // warm interior glow through the centre, shaded lower rim
+                var _skBands = 10;
+                for (var _skK = 0; _skK < _skBands; _skK++) {
+                  var _skF = (_skK + 0.5) / _skBands;  // 0 top rail, 1 bottom rail
+                  var _skY = _skTopY + _skH * _skK / _skBands;
+                  var _skBH = _skH / _skBands + 1;
+                  var _skDome = 1 - Math.pow(Math.abs(_skU), 2.2)*0.35 -
+                    Math.pow(Math.abs(_skF - 0.48)*2, 2)*0.18;
+                  ctx.fillStyle = shade("#7e97a8", Math.max(0.42, bright) * (1.12 - 0.30*_skF) * _skDome);
+                  ctx.fillRect(x, _skY, rayStep, _skBH);
+                  // warm light from the room below, strongest mid-dome
+                  var _skGlow = Math.max(0, 1 - Math.pow((_skF - 0.52)/0.55, 2)) *
+                    Math.max(0, 1 - _sau*_sau*0.75);
+                  if (_skGlow > 0.03) {
+                    ctx.fillStyle = "rgba(255,176,92,"+(0.52*_skGlow*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _skY, rayStep, _skBH);
+                  }
+                  // faint blind slats behind the acrylic
+                  if (_detail > 0.3 && ((_skF*5.5) % 1) < 0.16) {
+                    ctx.fillStyle = "rgba(52,44,36,"+(0.30*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _skY, rayStep, Math.max(1.2, _skBH*0.35));
+                  }
+                  // diagonal sky glint sweeping across the dome
+                  if (Math.abs(_skU - (_skF - 0.5)*1.15) < 0.13) {
+                    ctx.fillStyle = "rgba(255,246,224,"+(0.34*_wallA*(1 - Math.abs(_skF-0.5))).toFixed(3)+")";
+                    ctx.fillRect(x, _skY, rayStep, _skBH);
+                  }
+                  // red-dust streaks washed toward the lower rail
+                  if (_skF > 0.55 && Math.sin(_skU*15 + _skSeed*3.1) > 0.74) {
+                    ctx.fillStyle = "rgba(150,96,58,"+(0.22*_wallA*(_skF-0.55)).toFixed(3)+")";
+                    ctx.fillRect(x, _skY, rayStep, _skBH);
+                  }
+                }
+                // aluminium frame: sunlit top rail, shaded bottom rail,
+                // side uprights, and a centre mullion on wider units
+                ctx.fillStyle = shade("#b9c1c9", Math.max(0.42, bright));
+                ctx.fillRect(x, _skTopY, rayStep, Math.max(2, wallH*0.013));
+                ctx.fillStyle = "rgba(255,244,216,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _skTopY, rayStep, 1.4);
+                ctx.fillStyle = shade("#7e878e", Math.max(0.4, bright));
+                ctx.fillRect(x, _skBotY - Math.max(2, wallH*0.013), rayStep, Math.max(2, wallH*0.013));
+                if (_sau > 0.93) {
+                  ctx.fillStyle = shade("#a7b0b9", Math.max(0.42, bright) * (_skU < 0 ? 1.08 : 0.82));
+                  ctx.fillRect(x, _skTopY, rayStep, _skH);
+                }
+                if (Math.abs(_skU) < 0.035) {
+                  ctx.fillStyle = shade("#9aa4ae", Math.max(0.42, bright));
+                  ctx.fillRect(x, _skTopY, rayStep, _skH);
+                  ctx.fillStyle = "rgba(255,244,216,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _skTopY, rayStep, _skH);
+                }
+              }
+            }
+          }
+        }
         // Realistic rooftop TV aerial (ned-kelly-roof-aerial-20270102-1327):
         // the town roofs no longer end in a bare ridge against the dusk
         // sky - most houses and brick/board buildings carry a proper
