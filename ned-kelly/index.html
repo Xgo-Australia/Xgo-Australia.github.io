@@ -8012,6 +8012,230 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic cast-iron fireplace in a brick chimney breast
+        // (ned-kelly-fireplace-20270102-2117): seeded solid interior
+        // walls now carry a homestead fireplace - a brick chimney
+        // breast with mortar courses, a black cast-iron surround and
+        // arched firebox opening, glowing embers and flickering flame
+        // tongues behind grate bars, a timber mantel shelf holding a
+        // mantel clock and brass candlesticks, an enamel kettle on
+        // the hob, a wicker log basket beside the hearth, a stone
+        // hearth slab and soft warm light spill on the panelling.
+        // Seeded per wall cell on the washstand hash's unused range
+        // (7-9 of 10) so a fireplace and washstand never share a
+        // wall, column-based at true distance, interiors only; no
+        // gameplay, HUD, menu, map or collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _fpHash = Math.abs(gx*29 + gy*83) % 10;
+          if (_fpHash >= 7) {
+            var _fpB = Math.max(0.3, Math.min(1.05, bright));
+            var _fpU = wallX;                    // 0..1 across the wall cell
+            var _fpFlick = 0.82 + 0.18*Math.sin(Date.now()/105 + gx*1.7 + gy*2.3)
+                                 + 0.08*Math.sin(Date.now()/47 + gx*3.1);
+            // soft warm light spill on the panelling around the breast
+            if (_fpU > 0.04 && _fpU < 0.96) {
+              var _fpSpill = Math.max(0, 1 - Math.abs(_fpU-0.5)/0.46);
+              ctx.fillStyle = "rgba(255,146,58,"+(0.13*_fpSpill*_fpFlick*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.42, rayStep, wallH*0.58);
+            }
+            // drop shadow at the breast edges
+            if ((_fpU > 0.175 && _fpU < 0.215) || (_fpU > 0.785 && _fpU < 0.825)) {
+              ctx.fillStyle = "rgba(26,15,7,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.20, rayStep, wallH*0.78);
+            }
+            // brick chimney breast, narrower above the mantel
+            var _fpBreast = (_fpU > 0.215 && _fpU < 0.785);
+            var _fpUpper = (_fpU > 0.255 && _fpU < 0.745);
+            if (_fpUpper) {
+              ctx.fillStyle = shade("#7c4a38", _fpB * (0.90 + 0.14*Math.sin(_fpU*23.0 + gy)));
+              ctx.fillRect(x, _wt2 + wallH*0.165, rayStep, wallH*0.355);
+            }
+            if (_fpBreast) {
+              ctx.fillStyle = shade("#7c4a38", _fpB * (0.90 + 0.14*Math.sin(_fpU*23.0 + gy)));
+              ctx.fillRect(x, _wt2 + wallH*0.520, rayStep, wallH*0.440);
+              // shaded side returns so the breast stands proud of the wall
+              if (_fpU < 0.255 || _fpU > 0.745) {
+                ctx.fillStyle = "rgba(30,16,9,"+(0.28*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.520, rayStep, wallH*0.440);
+              }
+            }
+            // mortar courses and staggered vertical joints
+            if ((_fpUpper || _fpBreast) && _detail > 0.12) {
+              ctx.fillStyle = shade("#b8a58c", _fpB * 0.82);
+              for (var _fpC = 0; _fpC < 18; _fpC++) {
+                var _fpCY = 0.190 + _fpC*0.044;
+                if (_fpCY > 0.50 && _fpCY < 0.545) continue;
+                if (_fpCY < 0.52 && !_fpUpper) continue;
+                ctx.fillRect(x, _wt2 + wallH*_fpCY, rayStep, Math.max(1.1, wallH*0.004));
+                var _fpJoint = Math.sin(_fpU*46.0 + (_fpC%2)*3.14 + gy*2.0);
+                if (_detail > 0.35 && _fpJoint > 0.965) {
+                  ctx.fillRect(x, _wt2 + wallH*(_fpCY-0.040), rayStep, wallH*0.040);
+                }
+              }
+            }
+            // black cast-iron surround plate with a raised rim
+            if (_fpU > 0.295 && _fpU < 0.705) {
+              ctx.fillStyle = shade("#24211e", _fpB * (0.85 + 0.25*(1-Math.abs(_fpU-0.5)/0.205)));
+              ctx.fillRect(x, _wt2 + wallH*0.585, rayStep, wallH*0.375);
+              ctx.fillStyle = "rgba(255,190,130,"+(0.16*_fpFlick*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.585, rayStep, Math.max(1.4, wallH*0.006));
+              if (_detail > 0.2 && (Math.abs(_fpU-0.325) < 0.008 || Math.abs(_fpU-0.675) < 0.008)) {
+                ctx.fillStyle = shade("#3d3833", _fpB);
+                ctx.fillRect(x, _wt2 + wallH*0.615, rayStep, wallH*0.315);
+              }
+            }
+            // arched firebox opening, near-black inside
+            var _fpOX = (_fpU - 0.5) / 0.155;
+            if (Math.abs(_fpOX) < 1) {
+              var _fpOT = 0.700 - 0.052*(1 - _fpOX*_fpOX);
+              ctx.fillStyle = shade("#150d08", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*_fpOT, rayStep, wallH*(0.945-_fpOT));
+              // warm glow wash on the fireback
+              ctx.fillStyle = "rgba(255,110,36,"+(0.20*_fpFlick*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*(_fpOT+0.05), rayStep, wallH*(0.90-_fpOT));
+              // glowing ember bed with bright coals
+              var _fpEmber = 0.5 + 0.5*Math.sin(_fpU*120.0 + gx*7.0);
+              ctx.fillStyle = shade("#8a2c10", _fpB * (0.8 + 0.5*_fpFlick));
+              ctx.fillRect(x, _wt2 + wallH*0.905, rayStep, wallH*0.040);
+              ctx.fillStyle = "rgba(255,"+Math.round(120+70*_fpEmber)+",40,"+(0.75*_fpFlick*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*(0.912+0.014*_fpEmber), rayStep, Math.max(1.6, wallH*0.012));
+              // charred log silhouettes across the embers
+              if (Math.abs(_fpOX) < 0.82) {
+                ctx.fillStyle = shade("#2b1a10", _fpB);
+                ctx.fillRect(x, _wt2 + wallH*(0.888+0.010*Math.sin(_fpU*30.0)), rayStep, wallH*0.020);
+              }
+              // flickering flame tongues, tallest at the centre
+              for (var _fpF = 0; _fpF < 3; _fpF++) {
+                var _fpFC = 0.435 + _fpF*0.065;
+                var _fpFW = (_fpU - _fpFC) / 0.030;
+                if (Math.abs(_fpFW) < 1) {
+                  var _fpFH = (0.105 + (_fpF===1 ? 0.045 : 0)) * _fpFlick
+                            * (1 - 0.55*_fpFW*_fpFW)
+                            * (0.9 + 0.18*Math.sin(Date.now()/83 + _fpF*2.1 + gx));
+                  ctx.fillStyle = "rgba(255,116,26,"+(0.62*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(0.905-_fpFH), rayStep, wallH*_fpFH);
+                  ctx.fillStyle = "rgba(255,196,84,"+(0.72*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(0.905-_fpFH*0.62), rayStep, wallH*_fpFH*0.62);
+                  ctx.fillStyle = "rgba(255,240,190,"+(0.80*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(0.905-_fpFH*0.30), rayStep, wallH*_fpFH*0.30);
+                }
+              }
+              // cast-iron grate bars in front of the fire
+              if (_detail > 0.15 && Math.abs(Math.sin(_fpU*150.0)) > 0.90) {
+                ctx.fillStyle = shade("#100e0c", _fpB);
+                ctx.fillRect(x, _wt2 + wallH*0.800, rayStep, wallH*0.145);
+              }
+              ctx.fillStyle = shade("#100e0c", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*0.800, rayStep, Math.max(1.6, wallH*0.009));
+            }
+            // enamel kettle on the left hob
+            var _fpKX = (_fpU - 0.262) / 0.034;
+            if (Math.abs(_fpKX) < 1) {
+              var _fpKT = 0.862 + 0.016*_fpKX*_fpKX;
+              ctx.fillStyle = shade("#2e2a26", _fpB * (0.85 + 0.35*(1-Math.abs(_fpKX))));
+              ctx.fillRect(x, _wt2 + wallH*_fpKT, rayStep, wallH*(0.950-_fpKT));
+              ctx.fillStyle = "rgba(255,170,100,"+(0.35*_fpFlick*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.900, rayStep, wallH*0.030);
+              ctx.fillStyle = shade("#17140f", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*0.852, rayStep, Math.max(1.6, wallH*0.010));
+            }
+            // wicker log basket beside the hearth, log ends showing
+            if (_fpU > 0.800 && _fpU < 0.930) {
+              var _fpWeave = 0.5 + 0.5*Math.sin(_fpU*210.0);
+              ctx.fillStyle = shade("#8a6a42", _fpB * (0.82 + 0.26*_fpWeave));
+              ctx.fillRect(x, _wt2 + wallH*0.832, rayStep, wallH*0.128);
+              ctx.fillStyle = shade("#6e5230", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*0.832, rayStep, Math.max(1.8, wallH*0.010));
+              if (_detail > 0.15) {
+                ctx.fillStyle = "rgba(40,26,12,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.876, rayStep, Math.max(1.2, wallH*0.005));
+                ctx.fillRect(x, _wt2 + wallH*0.916, rayStep, Math.max(1.2, wallH*0.005));
+              }
+              for (var _fpLog = 0; _fpLog < 3; _fpLog++) {
+                var _fpLX = (_fpU - (0.832 + _fpLog*0.042)) / 0.019;
+                if (Math.abs(_fpLX) < 1) {
+                  var _fpLT = 0.792 + 0.020*_fpLX*_fpLX + (_fpLog%2)*0.008;
+                  ctx.fillStyle = shade("#c8a878", _fpB * (0.88 + 0.20*(1-Math.abs(_fpLX))));
+                  ctx.fillRect(x, _wt2 + wallH*_fpLT, rayStep, wallH*(0.836-_fpLT));
+                  ctx.fillStyle = shade("#5d4026", _fpB);
+                  ctx.fillRect(x, _wt2 + wallH*_fpLT, rayStep, Math.max(1.5, wallH*0.008));
+                  if (_detail > 0.25 && Math.abs(_fpLX) < 0.35) {
+                    ctx.fillStyle = shade("#8a643e", _fpB);
+                    ctx.fillRect(x, _wt2 + wallH*0.812, rayStep, Math.max(1.3, wallH*0.006));
+                  }
+                }
+              }
+            }
+            // stone hearth slab with joints and firelight sheen
+            if (_fpU > 0.115 && _fpU < 0.885) {
+              ctx.fillStyle = shade("#6d675e", _fpB * (0.88 + 0.16*Math.sin(_fpU*17.0)));
+              ctx.fillRect(x, _wt2 + wallH*0.956, rayStep, wallH*0.044);
+              ctx.fillStyle = "rgba(255,150,64,"+(0.22*_fpFlick*Math.max(0,1-Math.abs(_fpU-0.5)/0.34)*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.956, rayStep, wallH*0.044);
+              ctx.fillStyle = "rgba(255,235,205,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.956, rayStep, Math.max(1.3, wallH*0.004));
+              if (_detail > 0.2 && Math.abs(Math.sin(_fpU*31.4)) > 0.97) {
+                ctx.fillStyle = "rgba(30,26,20,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.956, rayStep, wallH*0.044);
+              }
+            }
+            // timber mantel shelf with corbels and a bright crest
+            if (_fpU > 0.160 && _fpU < 0.840) {
+              ctx.fillStyle = shade("#5d4026", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*0.512, rayStep, wallH*0.032);
+              ctx.fillStyle = shade("#966f45", _fpB * 1.12);
+              ctx.fillRect(x, _wt2 + wallH*0.512, rayStep, Math.max(1.8, wallH*0.010));
+              ctx.fillStyle = "rgba(255,232,190,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.512, rayStep, Math.max(1.3, wallH*0.004));
+              ctx.fillStyle = "rgba(26,15,6,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.538, rayStep, Math.max(1.3, wallH*0.006));
+              if (Math.abs(_fpU-0.235) < 0.020 || Math.abs(_fpU-0.765) < 0.020) {
+                ctx.fillStyle = shade("#4c341e", _fpB);
+                ctx.fillRect(x, _wt2 + wallH*0.544, rayStep, wallH*0.040);
+              }
+            }
+            // mantel clock: arched timber case, cream face, brass bezel
+            var _fpCX = (_fpU - 0.5) / 0.048;
+            if (Math.abs(_fpCX) < 1) {
+              var _fpCT = 0.398 + 0.030*_fpCX*_fpCX;
+              ctx.fillStyle = shade("#4c341e", _fpB * (0.88 + 0.22*(1-Math.abs(_fpCX))));
+              ctx.fillRect(x, _wt2 + wallH*_fpCT, rayStep, wallH*(0.514-_fpCT));
+              var _fpFX = (_fpU - 0.5) / 0.033;
+              if (Math.abs(_fpFX) < 1) {
+                var _fpFT = 0.452 - 0.034*Math.sqrt(Math.max(0, 1-_fpFX*_fpFX));
+                var _fpFB = 0.452 + 0.034*Math.sqrt(Math.max(0, 1-_fpFX*_fpFX));
+                ctx.fillStyle = shade("#c9a24d", _fpB * 1.05);
+                ctx.fillRect(x, _wt2 + wallH*(_fpFT-0.006), rayStep, wallH*(_fpFB-_fpFT+0.012));
+                ctx.fillStyle = shade("#efe6d0", _fpB * (0.92 + 0.12*(1-Math.abs(_fpFX))));
+                ctx.fillRect(x, _wt2 + wallH*_fpFT, rayStep, wallH*(_fpFB-_fpFT));
+                if (_detail > 0.2 && Math.abs(_fpFX) < 0.10) {
+                  ctx.fillStyle = shade("#2b2118", _fpB);
+                  ctx.fillRect(x, _wt2 + wallH*0.428, rayStep, wallH*0.024);
+                }
+                if (_detail > 0.2 && Math.abs(_fpFX - 0.45) < 0.10) {
+                  ctx.fillStyle = shade("#2b2118", _fpB);
+                  ctx.fillRect(x, _wt2 + wallH*0.446, rayStep, Math.max(1.4, wallH*0.006));
+                }
+              }
+              ctx.fillStyle = shade("#c9a24d", _fpB);
+              ctx.fillRect(x, _wt2 + wallH*0.506, rayStep, Math.max(1.4, wallH*0.006));
+            }
+            // brass candlesticks with lit candles flanking the clock
+            for (var _fpCd = 0; _fpCd < 2; _fpCd++) {
+              var _fpCdX = (_fpU - (0.272 + _fpCd*0.456)) / 0.013;
+              if (Math.abs(_fpCdX) < 1) {
+                ctx.fillStyle = shade("#c9a24d", _fpB * (0.85 + 0.30*(1-Math.abs(_fpCdX))));
+                ctx.fillRect(x, _wt2 + wallH*0.474, rayStep, wallH*0.040);
+                ctx.fillRect(x, _wt2 + wallH*0.506, rayStep, Math.max(1.8, wallH*0.008));
+                ctx.fillStyle = shade("#f0e8d8", _fpB);
+                ctx.fillRect(x, _wt2 + wallH*0.430, rayStep, wallH*0.046);
+                var _fpFl = 0.5 + 0.5*Math.sin(Date.now()/90 + _fpCd*2.7 + gy);
+                ctx.fillStyle = "rgba(255,190,90,"+(0.85*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(0.416-0.006*_fpFl), rayStep, wallH*(0.014+0.006*_fpFl));
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
