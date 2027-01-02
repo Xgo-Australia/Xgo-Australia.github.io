@@ -188,7 +188,7 @@
   #weaponTouch .weapon-symbol{font-size:11px;font-weight:bold;line-height:1}
   #weaponTouch .weapon-label{font-size:6px;font-weight:bold;letter-spacing:.4px;line-height:1.2;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #page-play.active #weaponTouch{display:flex;position:absolute;right:88px;bottom:152px}
-  #page-play.active #playBar #wheelBtn{flex:1}
+  #page-play.active #playBar{justify-content:center} #page-play.active #playBar #wheelBtn{flex:0 0 110px;width:110px;min-height:38px} /* ned-kelly-graphics-play-20270102-2114 menu-ned-width */
   @media (orientation:landscape) and (max-height:500px){#page-play.active #weaponTouch{bottom:142px;right:84px}#page-play.active #reloadTouch{bottom:142px}}
   #missionTracker{list-style:none;padding:0;margin:8px 0}
   #missionTracker li{padding:6px 8px;border-radius:8px;background:#2a0a1e;margin:4px 0}
@@ -1120,7 +1120,7 @@ In-game coins only — no real money, no gambling, no real police insignia.</div
       <p class="set-note">Tip: drag on the game screen to look, tap FIRE to shoot, hold DASH to sprint, press R to reload. If the game ever feels laggy, set Graphics quality to Auto or High.</p>
     </div>
     <details class="card"><summary><strong>How to win &amp; the story</strong> (tap to expand)</summary><h2>How to win</h2>
-      <p><strong>Story:</strong> Mission 1 — reach the green hideout. Mission 2 — tag 10 Outback Ranger police. Mission 3 — get in the gold vehicle (press E) and drive to the blue escape zone. Wanted level rises when robots spot you — more stars means more robots and faster bolts. <strong>Wave Arena:</strong> clear Wave 1 to Wave 5. If your health reaches 0 you lose a life and restart the wave with full health. Lose all your lives and it is game over — your score is saved on this page only.</p>
+      <p><strong>Story:</strong> Mission 1 — reach the green hideout. Mission 2 — tag 10 Outback Ranger police. Mission 3 — rescue the trapped local at the teal marker. Mission 4 — defend the hideout. Mission 5 — get in the gold vehicle (press E) and drive to the blue escape zone. Wanted level rises when robots spot you — more stars means more robots and faster bolts. <strong>Wave Arena:</strong> clear Wave 1 to Wave 5. If your health reaches 0 you lose a life and restart the wave with full health. Lose all your lives and it is game over — your score is saved on this page only.</p>
     </div>
     <div class="card"><h2>The story — 2077</h2>
       <p>Two hundred years after the real Ned Kelly, a new Ned Kelly walks Neo-Outback City in neon iron armour. The city is run by Outback Ranger police. Kelly is the future killer — the outlaw hero who tags them, one wave at a time, and takes the city back.</p>
@@ -1734,7 +1734,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     for(var i=0;i<bs.length;i++){ var dx=bs[i].door.x+0.5-state.px, dy=bs[i].door.y+0.5-state.py;
       var d=Math.sqrt(dx*dx+dy*dy);
       var _insideB = buildingAt(Math.floor(state.px),Math.floor(state.py))===bs[i];
-      if(d<bd && (d<0.95 || _insideB || hasLOS(state.px,state.py,bs[i].door.x+0.5,bs[i].door.y+0.5))){bd=d;best=bs[i];} }
+      if(d<bd && (d<1.6 || _insideB /* ned-kelly-graphics-play-20270102-2114 door-prompt */ || hasLOS(state.px,state.py,bs[i].door.x+0.5,bs[i].door.y+0.5))){bd=d;best=bs[i];} }
     return (best&&bd<2.1)?{b:best,d:bd}:null; }
   function toggleDoor(){ if (!state.playing || state.paused || state.downed || state.inVehicle || (state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
@@ -2669,6 +2669,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // reach their first route2 waypoint (Town/Beach traffic in walls).
     var _route = (state.traffic.length % 2 === 0) ? TRAFFIC_ROUTE : TRAFFIC_ROUTE2;
     var wp = state.traffic.length % _route.length; // each car starts at a different corner
+    for (var _guard=0; _guard<_route.length; _guard++){ var _cand=_route[wp]; if (Math.hypot(_cand.x-state.px,_cand.y-state.py) >= 3) break; wp=(wp+1)%_route.length; } // ned-kelly-graphics-play-20270102-2114 spawn-clear
     var start = _route[wp];
     // v1.8.6 — traffic cars have real types: ute / sedan / truck / police, with plates.
     var CTYPES = [ // dusty outback colours (moelzy 20:38: no bright purple cartoon car)
@@ -3560,7 +3561,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.playing = false; state.over = true;
     state.won = /^(You win|Mission complete)/.test(result);
     stopSmoothLoop();
-    var acc = state.shots ? Math.round(state.hits/state.shots*100) : 0;
+    var acc = state.shots ? Math.min(100, Math.round(state.hits/state.shots*100)) : 0;
     state.history.push({ game: state.gameNo, score: state.score, wave: state.wave, hits: state.hits, shots: state.shots, crypto: state.cryptoTotal || 0 });
     if (state.score > state.best) state.best = state.score;
     if (state.wave > state.bestWave) state.bestWave = state.wave;
@@ -3709,6 +3710,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var _destHit = solidPropHit(state.px+dx,state.py+dy,radius);
       if (_d1>_d0 && (!_destHit || _destHit===_escHit)){ state.px+=dx; state.py+=dy; return {x:dx,y:dy}; }
     }
+    var _carEsc=null,_carD0=1e9; var _allCars=(state.traffic||[]).concat([state.vehicle,state.vehicle2]);
+    for (var _ce=0;_ce<_allCars.length;_ce++){ var _cc=_allCars[_ce]; if(!_cc||_cc===state.vehicleActive) continue;
+      var _cd=(state.px-_cc.x)*(state.px-_cc.x)+(state.py-_cc.y)*(state.py-_cc.y);
+      if (_cd < (radius+0.36)*(radius+0.36) && _cd<_carD0){_carD0=_cd;_carEsc=_cc;} }
+    if (_carEsc && !isWall(state.px+dx,state.py+dy)){
+      var _cd1=(state.px+dx-_carEsc.x)*(state.px+dx-_carEsc.x)+(state.py+dy-_carEsc.y)*(state.py+dy-_carEsc.y);
+      if (_cd1>_carD0){ state.px+=dx; state.py+=dy; return {x:dx,y:dy}; } } // ned-kelly-graphics-play-20270102-2114 car-escape
     var steps = 4, movedX = 0, movedY = 0;
     for (var i = 0; i < steps; i++){
       var sx = dx / steps, sy = dy / steps, ox = state.px, oy = state.py;
@@ -3738,7 +3746,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (vk["d"] || vk["arrowright"]) steer += 1;
       if (state.stickActive) steer += state.stickX || 0;
       steer = Math.max(-1, Math.min(1, steer));
-      state.angle += steer * 0.045 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.35);
+      state.angle += steer * 0.10 * Math.min(1, Math.abs(state.vehVel) / 0.12 + 0.35) * (state.vehVel < -0.01 ? -1 : 1); // ned-kelly-graphics-play-20270102-2114 steering
       var target = 0;
       if (vk["w"] || vk["arrowup"]) target = 0.46;
       if (vk["s"] || vk["arrowdown"]) target = -0.34;
@@ -4047,7 +4055,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var _pdx=_pt.x-state.px, _pdy=_pt.y-state.py, _pd2=Math.sqrt(_pdx*_pdx+_pdy*_pdy);
         var _pa2=Math.abs(((Math.atan2(_pdy,_pdx)-state.angle+Math.PI*3)%(Math.PI*2))-Math.PI);
         if (_pa2 < 0.45 && _pd2 < w.range && hasLOS(state.px,state.py,_pt.x,_pt.y)) {
-          _pel--; _pt.hitT = Date.now(); _pt.hp -= 1;
+          _pel--; _pt.hitT = Date.now(); _pt.hp -= 1; state.hits++;
           if (_pt.brain) { _pt.brain.memory.hurtT = Date.now(); _pt.brain.memory.morale = Math.max(0,_pt.brain.memory.morale-15); }
           if (_pt.hp <= 0) {
             state.enemies.splice(state.enemies.indexOf(_pt),1); state.score += 20;
