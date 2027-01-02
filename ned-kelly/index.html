@@ -7366,6 +7366,131 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillStyle = "rgba(40,26,14,"+(0.14*_wallA).toFixed(3)+")";
           ctx.fillRect(x, _wt2 + wallH*0.593, rayStep, wallH*0.022);
         }
+        // Realistic framed outback picture on the picture rail
+        // (ned-kelly-framed-picture-20270102-2047): seeded interior
+        // wall cells now hang a proper framed landscape print from the
+        // picture rail like an old Aussie homestead or pub - two brass
+        // hanging wires running up to a rail hook, a gilt timber frame
+        // with a bright crest and shadowed inner lip, a cream mount,
+        // and inside it a little painted outback scene: graded dusk
+        // sky, a low sun, blue ranges on the horizon, an ochre plain
+        // with dry grass flecks and a lone gum tree. A diagonal glass
+        // glint crosses the print and the frame throws a soft drop
+        // shadow on the lining boards. Seeded per wall cell so only
+        // some walls carry one, column-based at true distance,
+        // interiors only; no gameplay, HUD, menu, map or collision
+        // changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _fpHash = Math.abs(gx*71 + gy*37) % 10;
+          if (_fpHash < 4) {
+            var _fpB = Math.max(0.3, Math.min(1.05, bright));
+            var _fpSeed = _fpHash / 10;
+            var _fpU = wallX;                 // 0..1 across the wall cell
+            var _fpL = 0.17, _fpR = 0.83;     // frame left/right
+            var _fpT = 0.235, _fpBot = 0.535; // frame top/bottom
+            // hanging wires: from the rail hook at centre down to the
+            // frame's top corners, drawn column by column
+            if (_fpU > _fpL && _fpU < _fpR) {
+              var _fpWireY = _fpU < 0.5
+                ? 0.178 + (_fpT - 0.178) * (0.5 - _fpU) / (0.5 - _fpL)
+                : 0.178 + (_fpT - 0.178) * (_fpU - 0.5) / (_fpR - 0.5);
+              ctx.fillStyle = "rgba(52,40,24,"+(0.75*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*_fpWireY, rayStep, Math.max(1.2, wallH*0.004));
+              if (Math.abs(_fpU - 0.5) < 0.02) {
+                // brass hook on the picture rail
+                ctx.fillStyle = shade("#c9a24d", _fpB * 1.05);
+                ctx.fillRect(x, _wt2 + wallH*0.164, rayStep, wallH*0.018);
+              }
+            }
+            // soft drop shadow on the lining, offset down-right
+            if (_fpU > _fpL + 0.018 && _fpU < _fpR + 0.03) {
+              ctx.fillStyle = "rgba(34,20,10,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*(_fpT + 0.016), rayStep, wallH*(_fpBot - _fpT));
+            }
+            if (_fpU > _fpL && _fpU < _fpR) {
+              var _fpInL = _fpL + 0.035, _fpInR = _fpR - 0.035;
+              var _fpInT = _fpT + 0.028, _fpInB = _fpBot - 0.028;
+              // gilt frame body with grain-darkened lower rail
+              ctx.fillStyle = shade("#a97e35", _fpB * (0.94 + 0.10*_fpSeed));
+              ctx.fillRect(x, _wt2 + wallH*_fpT, rayStep, wallH*(_fpBot - _fpT));
+              ctx.fillStyle = shade("#8a6428", _fpB * 0.9);
+              ctx.fillRect(x, _wt2 + wallH*(_fpBot - 0.028), rayStep, wallH*0.028);
+              // bright crest along the top rail, shadowed inner lip
+              ctx.fillStyle = "rgba(255,230,175,"+(0.5*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*_fpT, rayStep, Math.max(1.4, wallH*0.006));
+              if (_fpU < _fpL + 0.012) {
+                ctx.fillStyle = "rgba(255,230,175,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_fpT, rayStep, wallH*(_fpBot - _fpT));
+              }
+              if (_fpU > _fpInL && _fpU < _fpInR) {
+                // cream mount board
+                ctx.fillStyle = shade("#ece0c4", _fpB * 0.98);
+                ctx.fillRect(x, _wt2 + wallH*_fpInT, rayStep, wallH*(_fpInB - _fpInT));
+                var _fpPL = _fpInL + 0.045, _fpPR = _fpInR - 0.045;
+                var _fpPT = _fpInT + 0.036, _fpPB = _fpInB - 0.036;
+                if (_fpU > _fpPL && _fpU < _fpPR) {
+                  var _fpV = (_fpU - _fpPL) / (_fpPR - _fpPL);  // 0..1 across print
+                  var _fpH = _fpPB - _fpPT;
+                  // painted sky: graded bands, pale at the horizon
+                  ctx.fillStyle = shade("#7d94a8", _fpB);
+                  ctx.fillRect(x, _wt2 + wallH*_fpPT, rayStep, wallH*_fpH*0.34);
+                  ctx.fillStyle = shade("#c8a878", _fpB);
+                  ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.34), rayStep, wallH*_fpH*0.20);
+                  // low sun disc, seeded position
+                  var _fpSunU = 0.30 + 0.4*_fpSeed;
+                  var _fpSunD = Math.abs(_fpV - _fpSunU);
+                  if (_fpSunD < 0.085) {
+                    var _fpSunH = Math.sqrt(Math.max(0, 0.085*0.085 - _fpSunD*_fpSunD)) * _fpH * 1.9;
+                    ctx.fillStyle = shade("#e8b45a", _fpB * 1.08);
+                    ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.40) - wallH*_fpSunH/2,
+                                 rayStep, wallH*_fpSunH);
+                  }
+                  // blue ranges silhouette along the horizon
+                  var _fpRange = 0.545 + 0.045*Math.sin(_fpV*9.4 + _fpSeed*21.0)
+                                       + 0.02*Math.sin(_fpV*23.0 + _fpSeed*7.0);
+                  ctx.fillStyle = shade("#5c6d7d", _fpB * 0.92);
+                  ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*_fpRange), rayStep,
+                               wallH*_fpH*(0.62 - _fpRange));
+                  // ochre plain with dry grass flecks
+                  ctx.fillStyle = shade("#b0824e", _fpB * (0.95 + 0.08*_fpSeed));
+                  ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.62), rayStep, wallH*_fpH*0.38);
+                  ctx.fillStyle = shade("#8a5f36", _fpB * 0.9);
+                  ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.86), rayStep, wallH*_fpH*0.14);
+                  if (_detail > 0.2) {
+                    var _fpGrass = Math.pow(0.5 + 0.5*Math.sin(_fpV*151.0 + _fpSeed*43.0), 6);
+                    if (_fpGrass > 0.45) {
+                      ctx.fillStyle = "rgba(70,48,22,"+(0.4*_wallA*_detail*_fpGrass).toFixed(3)+")";
+                      ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.78), rayStep, wallH*_fpH*0.10);
+                    }
+                  }
+                  // lone gum tree: pale trunk, dark canopy blobs
+                  var _fpTreeU = 0.72 - 0.35*_fpSeed;
+                  if (Math.abs(_fpV - _fpTreeU) < 0.014) {
+                    ctx.fillStyle = shade("#d8cbb2", _fpB);
+                    ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.44), rayStep, wallH*_fpH*0.40);
+                  }
+                  var _fpCanD = Math.abs(_fpV - _fpTreeU);
+                  if (_fpCanD < 0.11) {
+                    var _fpCanH = Math.sqrt(Math.max(0, 0.11*0.11 - _fpCanD*_fpCanD)) * _fpH * 1.55;
+                    ctx.fillStyle = shade("#4d5c3a", _fpB * 0.95);
+                    ctx.fillRect(x, _wt2 + wallH*(_fpPT + _fpH*0.40) - wallH*_fpCanH/2,
+                                 rayStep, wallH*_fpCanH);
+                  }
+                  // diagonal glass glint across the print
+                  var _fpGlint = Math.abs(_fpV - 0.28);
+                  if (_fpGlint < 0.05) {
+                    ctx.fillStyle = "rgba(255,244,214,"+(0.16*_wallA*(1 - _fpGlint/0.05)).toFixed(3)+")";
+                    ctx.fillRect(x, _wt2 + wallH*_fpPT, rayStep, wallH*_fpH);
+                  }
+                }
+                // mount shadow where it meets the frame lip
+                ctx.fillStyle = "rgba(46,32,18,"+(0.4*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_fpInT, rayStep, Math.max(1.2, wallH*0.004));
+                ctx.fillRect(x, _wt2 + wallH*(_fpInB - 0.004), rayStep, Math.max(1.2, wallH*0.004));
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
