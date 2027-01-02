@@ -8097,6 +8097,161 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic LPG gas bottle
+      // (ned-kelly-lpg-bottle-20270102-1923): brick/board/log homes
+      // now keep a tall exchange LPG bottle against the wall like a
+      // real Aussie house off mains gas - a pale enamel cylinder with
+      // a domed shoulder, rolled weld seams, a maker's label with a
+      // red hazard diamond and rating ticks, scuffs and rust weeping
+      // low on the paint, a slotted base ring standing on a paver,
+      // the steel valve-guard collar with hand holes, a brass valve
+      // and regulator, and a black rubber hose looping down to the
+      // wall inlet, with dust and a soft dusk shadow. Seeded per
+      // building so some have none; in the clear gap between the
+      // letterbox and the wheelie bins, clear of the hose reel,
+      // hot-water tank, meter box, firewood, air-con and downpipe.
+      // Column-based at true distance, skipped on far/small facades;
+      // no gameplay, HUD, menu, map or collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board" || _bKind==="log") &&
+          _bSign!=="SHOP" && _bSign!=="SURF SHOP" && _bSign!=="GARAGE" &&
+          _bSign!=="SHED" && _bSign!=="TRACK SHED" && wallH > 44 && _detail > 0.05) {
+        var _lpgSeed = Math.abs(hitBld.x1*61 + hitBld.y1*37) % 10;
+        if (_lpgSeed < 7) {
+          var _lpgC = 0.205;                        // between letterbox and bins
+          var _lpgU = (_facT - _lpgC) / 0.019;      // -1..1 across the bottle
+          if (_lpgU > -2.1 && _lpgU < 1.9) {
+            var _lpgGround = _wt2 + wallH;
+            var _lpgTop = _lpgGround - wallH*0.385; // top of the valve guard
+            var _lau = Math.abs(_lpgU);
+            var _lpgCol = ["#c9ccc2","#ddd6c2","#b9c4c6"][_lpgSeed % 3];
+            // soft shadow thrown along the wall to the right
+            if (_lpgU > 1.0 && _lpgU < 1.9) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.24*(1.9-_lpgU)/0.9*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgTop + wallH*0.02, rayStep, _lpgGround - _lpgTop - wallH*0.02);
+            }
+            // black rubber hose looping from the regulator to the wall inlet
+            if (_lpgU < -0.25 && _lpgU > -2.05) {
+              var _lpgHoseT = (-0.25 - _lpgU) / 1.8;  // 0 at valve, 1 at wall
+              var _lpgHoseY = _lpgGround - wallH*(0.360 - 0.085*Math.sin(_lpgHoseT*Math.PI*0.82));
+              ctx.fillStyle = shade("#26282a", Math.max(0.45, bright));
+              ctx.fillRect(x, _lpgHoseY, rayStep, Math.max(2, wallH*0.013));
+              ctx.fillStyle = "rgba(255,240,210,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgHoseY, rayStep, 1.2);
+              if (_lpgU < -1.82) {                    // brass wall inlet fitting
+                ctx.fillStyle = shade("#a67c3a", Math.max(0.45, bright));
+                ctx.fillRect(x, _lpgHoseY - wallH*0.008, rayStep, wallH*0.030);
+              }
+            }
+            if (_lau < 1.14) {
+              // concrete paver the bottle stands on, sunlit top edge
+              ctx.fillStyle = shade("#9a938a", Math.max(0.42, bright) * 0.92);
+              ctx.fillRect(x, _lpgGround - wallH*0.018, rayStep, wallH*0.018);
+              ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgGround - wallH*0.018, rayStep, 1.3);
+            }
+            if (_lau < 1) {
+              // cylinder body: domed shoulder curving in to the neck,
+              // sun-side highlight rolling off to a shaded far edge
+              var _lpgTone = 1.14 - 0.42*((_lpgU + 1) / 2);
+              var _lpgShoulder = _lpgGround - wallH*(0.300 + 0.052*Math.sqrt(Math.max(0, 1 - _lau*_lau)));
+              var _lpgBase = _lpgGround - wallH*0.018;
+              ctx.fillStyle = shade(_lpgCol, Math.max(0.45, bright) * _lpgTone);
+              ctx.fillRect(x, _lpgShoulder, rayStep, _lpgBase - _lpgShoulder);
+              // rolled weld seams around the shell
+              var _lpgSeams = [0.105, 0.205, 0.292];
+              for (var _lpgSi = 0; _lpgSi < _lpgSeams.length; _lpgSi++) {
+                var _lpgSy = _lpgGround - wallH*_lpgSeams[_lpgSi];
+                ctx.fillStyle = "rgba(40,38,34,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgSy, rayStep, Math.max(1.2, wallH*0.006));
+                ctx.fillStyle = "rgba(255,248,228,"+(0.26*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgSy + Math.max(1.2, wallH*0.006), rayStep, 1.2);
+              }
+              // maker's label with red hazard diamond and rating ticks
+              if (_lau < 0.62) {
+                var _lpgLabTop = _lpgGround - wallH*0.268;
+                ctx.fillStyle = shade("#e8e2d2", Math.max(0.45, bright) * _lpgTone);
+                ctx.fillRect(x, _lpgLabTop, rayStep, wallH*0.096);
+                ctx.fillStyle = "rgba(30,28,26,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgLabTop, rayStep, 1.4);
+                ctx.fillRect(x, _lpgLabTop + wallH*0.096 - 1.4, rayStep, 1.4);
+                var _lpgDia = Math.abs(_lpgU) / 0.34;   // hazard diamond
+                if (_lpgDia < 1) {
+                  var _lpgDiaH = wallH*0.026*(1 - _lpgDia);
+                  ctx.fillStyle = shade("#b5342a", Math.max(0.45, bright));
+                  ctx.fillRect(x, _lpgLabTop + wallH*0.034 - _lpgDiaH, rayStep, _lpgDiaH*2);
+                }
+                if (Math.abs(_lpgU) < 0.48) {           // printed rating lines
+                  ctx.fillStyle = "rgba(52,50,48,"+(0.60*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _lpgLabTop + wallH*0.068, rayStep, Math.max(1.2, wallH*0.007));
+                  ctx.fillRect(x, _lpgLabTop + wallH*0.082, rayStep, Math.max(1.2, wallH*0.007));
+                }
+              }
+              // scuffs and rust weeping low on the enamel
+              var _lpgRust = Math.sin(_lpgU*11 + _lpgSeed*4.3);
+              if (_lpgRust > 0.30) {
+                ctx.fillStyle = "rgba(138,80,42,"+(0.40*_wallA*(_lpgRust-0.30)/0.70).toFixed(3)+")";
+                ctx.fillRect(x, _lpgGround - wallH*0.085, rayStep, wallH*0.055);
+              }
+              ctx.fillStyle = "rgba(214,192,154,"+(0.16*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgGround - wallH*0.060, rayStep, wallH*0.024);
+              // slotted base ring the bottle stands in
+              ctx.fillStyle = shade("#7e7c74", Math.max(0.42, bright) * _lpgTone * 0.9);
+              ctx.fillRect(x, _lpgGround - wallH*0.052, rayStep, wallH*0.034);
+              var _lpgSlot = ((_lpgU + 1) * 2.5) % 1;
+              if (_lpgSlot > 0.35 && _lpgSlot < 0.65) {
+                ctx.fillStyle = "rgba(22,20,18,"+(0.65*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgGround - wallH*0.044, rayStep, wallH*0.018);
+              }
+              ctx.fillStyle = "rgba(255,240,210,"+(0.28*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgGround - wallH*0.052, rayStep, 1.3);
+              // dark edge lines so the cylinder reads round, not flat
+              if (_lau > 0.90) {
+                ctx.fillStyle = "rgba(24,22,20,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgShoulder + wallH*0.01, rayStep, _lpgBase - _lpgShoulder - wallH*0.01);
+              }
+            }
+            // steel valve-guard collar: side posts, top handle ring,
+            // hand holes, brass valve and regulator inside it
+            if (_lau < 0.72) {
+              var _lpgGuardTop = _lpgTop;
+              var _lpgGuardBot = _lpgGround - wallH*0.322;
+              if (_lau > 0.50) {                        // collar side walls
+                ctx.fillStyle = shade(_lpgCol, Math.max(0.45, bright) * (_lpgU < 0 ? 1.05 : 0.78));
+                ctx.fillRect(x, _lpgGuardTop + wallH*0.012, rayStep, _lpgGuardBot - _lpgGuardTop - wallH*0.012);
+                var _lpgHole = Math.sin((_lpgU > 0 ? 1 : -1) * 2.2 + _lpgSeed);
+                if (_lpgHole > -0.2) {                  // oval hand hole
+                  ctx.fillStyle = "rgba(26,24,22,"+(0.70*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _lpgGuardTop + wallH*0.030, rayStep, wallH*0.020);
+                }
+              } else {
+                // shadowed inside of the guard, brass valve centre stage
+                ctx.fillStyle = "rgba(30,28,26,"+(0.42*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _lpgGuardTop + wallH*0.014, rayStep, _lpgGuardBot - _lpgGuardTop - wallH*0.014);
+                if (_lau < 0.20) {
+                  ctx.fillStyle = shade("#b08a42", Math.max(0.48, bright));
+                  ctx.fillRect(x, _lpgGuardBot - wallH*0.034, rayStep, wallH*0.034);
+                  ctx.fillStyle = shade("#3a3d40", Math.max(0.45, bright));
+                  ctx.fillRect(x, _lpgGuardBot - wallH*0.046, rayStep, wallH*0.012);
+                }
+                if (_lpgU > 0.14 && _lpgU < 0.50) {     // regulator body
+                  ctx.fillStyle = shade("#8f9296", Math.max(0.45, bright));
+                  ctx.fillRect(x, _lpgGuardBot - wallH*0.030, rayStep, wallH*0.020);
+                  ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _lpgGuardBot - wallH*0.030, rayStep, 1.3);
+                }
+              }
+              // rolled top rim of the guard, catching the dusk light
+              ctx.fillStyle = shade(_lpgCol, Math.max(0.45, bright) * 1.12);
+              ctx.fillRect(x, _lpgGuardTop, rayStep, wallH*0.014);
+              ctx.fillStyle = "rgba(255,244,216,"+(0.42*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgGuardTop, rayStep, 1.6);
+              ctx.fillStyle = "rgba(24,22,20,"+(0.35*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _lpgGuardTop + wallH*0.014, rayStep, Math.max(1.2, wallH*0.006));
+            }
+          }
+        }
+      }
       // Realistic wall-mounted letterbox
       // (ned-kelly-letterbox-20270102-1522): the house and beach huts
       // now have a powder-coated Aussie letterbox screwed to the wall
