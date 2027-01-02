@@ -5040,6 +5040,71 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic rooftop TV aerial (ned-kelly-roof-aerial-20270102-1327):
+        // the town roofs no longer end in a bare ridge against the dusk
+        // sky - most houses and brick/board buildings carry a proper
+        // old Aussie VHF aerial: a galvanised mast bolted through the
+        // ridge with a mounting foot, four horizontal element bars
+        // shortening towards the top with little vertical end ticks, a
+        // warm dusk rim along the top edge of every bar, two faint guy
+        // wires running down to the roof ends and a black coax cable
+        // drooping from the mast down the roof slope. Seeded per
+        // building (some roofs have none, centre and height vary) so
+        // the skyline differs house to house and nothing flickers.
+        // Column-based like the chimney, so it sits at the building's
+        // true distance; only a handful of thin rects per column in
+        // the aerial span, skipped on far/small facades.
+        if ((_bKind==="brick" || _bKind==="board") && wallH > 44) {
+          var _aeSeed = Math.abs((hitBld ? hitBld.x1*37 + hitBld.y1*61 : gx*37 + gy*61)) % 10;
+          if (_aeSeed < 7) {
+            var _aeC = 0.27 + (_aeSeed % 3) * 0.035;      // mast centre, facade fraction
+            var _aeU = (_facT - _aeC) / 0.085;             // -1..1 across the aerial span
+            if (_aeU > -1.25 && _aeU < 1.25) {
+              var _aeRidgeY = _wt2 - wallH*0.205;         // roof ridge line
+              var _aeTopY = _wt2 - wallH*(0.56 + (_aeSeed % 3) * 0.035);
+              var _aeDark = shade("#23262c", Math.max(0.35, bright));
+              var _aeRim = "rgba(255,206,150,0.55)";
+              // guy wires: mast top down to both roof ends, faint
+              var _aeGuyY = _aeTopY + Math.abs(_aeU) * (_aeRidgeY - _aeTopY) * 0.92;
+              if (Math.abs(_aeU) > 0.06) {
+                ctx.fillStyle = "rgba(24,26,32,0.42)";
+                ctx.fillRect(x, _aeGuyY, rayStep, Math.max(1, wallH*0.006));
+              }
+              // coax cable drooping from the mast down the right slope
+              if (_aeU > 0.02 && _aeU < 1.05) {
+                var _aeCabY = _aeTopY + wallH*0.16 +
+                  (_aeU*_aeU) * (wallH*0.16) + Math.sin(_aeU*3.1) * wallH*0.012;
+                ctx.fillStyle = "rgba(16,16,20,0.5)";
+                ctx.fillRect(x, _aeCabY, rayStep, Math.max(1, wallH*0.006));
+              }
+              // element bars: widest low, shortening to the top,
+              // each with a sunlit top rim
+              var _aeBars = [[0.86, 0.10], [0.68, 0.42], [0.50, 0.72], [0.34, 0.94]];
+              for (var _aeK = 0; _aeK < _aeBars.length; _aeK++) {
+                var _aeHalf = _aeBars[_aeK][0], _aeF = _aeBars[_aeK][1];
+                var _aeBarY = _aeRidgeY - (_aeRidgeY - _aeTopY) * (0.44 + _aeF*0.54);
+                if (Math.abs(_aeU) < _aeHalf) {
+                  ctx.fillStyle = _aeDark;
+                  ctx.fillRect(x, _aeBarY, rayStep, Math.max(1.6, wallH*0.011));
+                  ctx.fillStyle = _aeRim;
+                  ctx.fillRect(x, _aeBarY, rayStep, 1);
+                }
+              }
+              // mast: dark galvanised pole with a lit left edge,
+              // mounting foot straddling the ridge, cap on top
+              if (Math.abs(_aeU) < 0.030) {
+                ctx.fillStyle = _aeDark;
+                ctx.fillRect(x, _aeTopY, rayStep, _aeRidgeY - _aeTopY + wallH*0.02);
+                ctx.fillStyle = _aeRim;
+                ctx.fillRect(x, _aeTopY, Math.max(1, rayStep*0.4), _aeRidgeY - _aeTopY);
+              }
+              if (Math.abs(_aeU) < 0.10) {
+                ctx.fillStyle = shade("#5a4a38", Math.max(0.3, bright));
+                ctx.fillRect(x, _aeRidgeY - wallH*0.012, rayStep, wallH*0.03);
+              }
+            }
+          }
+        }
         // Eave shadow where roof meets wall.
         ctx.fillStyle = "rgba(15,8,4,0.42)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.02));
         // Gutter, downpipe + footing (1 Jan scale pass): half-round eave
