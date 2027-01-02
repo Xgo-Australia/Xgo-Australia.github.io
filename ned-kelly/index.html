@@ -7591,6 +7591,136 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic peg rail with hat and oilskin coat
+        // (ned-kelly-peg-rail-20270102-2057): seeded solid interior
+        // walls that carry neither the framed picture nor the wall
+        // clock now hold a homestead peg rail - a varnished timber
+        // rail with a bright top crest, three turned pegs with knob
+        // ends and screw heads, a wide-brim felt hat hanging by its
+        // crown on the left peg (domed crown, dark hat band, brim
+        // curling down at the edges with a shadowed underside) and a
+        // long oilskin coat on the right pegs: folded collar, centre
+        // placket with brass buttons, darker sleeves, vertical fold
+        // shading in the waxed cloth and a straight hem, everything
+        // throwing a soft drop shadow on the lining boards. Seeded
+        // per wall cell, column-based at true distance, interiors
+        // only; no gameplay, HUD, menu, map or collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _prHash = Math.abs(gx*71 + gy*37) % 10;
+          if (_prHash === 6 || _prHash === 7) {
+            var _prB = Math.max(0.3, Math.min(1.05, bright));
+            var _prU = wallX;                    // 0..1 across the wall cell
+            var _prSeed = _prHash / 10;
+            // soft drop shadow behind hat and coat, offset down-right
+            if (_prU > 0.16 && _prU < 0.80) {
+              var _prShT = _prU < 0.44 ? 0.345 : 0.375;
+              var _prShB = _prU < 0.44 ? 0.445 : 0.625;
+              ctx.fillStyle = "rgba(34,20,10,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*_prShT, rayStep, wallH*(_prShB-_prShT));
+            }
+            // varnished timber rail across the wall
+            if (_prU > 0.13 && _prU < 0.87) {
+              ctx.fillStyle = "rgba(34,20,10,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.336, rayStep, wallH*0.014);
+              ctx.fillStyle = shade("#593d24", _prB);
+              ctx.fillRect(x, _wt2 + wallH*0.302, rayStep, wallH*0.034);
+              ctx.fillStyle = shade("#86603c", _prB * 1.08);
+              ctx.fillRect(x, _wt2 + wallH*0.302, rayStep, Math.max(1.6, wallH*0.009));
+              ctx.fillStyle = "rgba(255,230,185,"+(0.42*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.302, rayStep, Math.max(1.3, wallH*0.004));
+              ctx.fillStyle = "rgba(30,18,8,"+(0.40*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.330, rayStep, Math.max(1.3, wallH*0.006));
+            }
+            // three turned pegs with knob ends and screw heads
+            for (var _prK = 0; _prK < 3; _prK++) {
+              var _prPegU = 0.24 + _prK * 0.26;
+              if (Math.abs(_prU - _prPegU) < 0.016) {
+                ctx.fillStyle = shade("#7d5836", _prB * 1.04);
+                ctx.fillRect(x, _wt2 + wallH*0.312, rayStep, wallH*0.034);
+                ctx.fillStyle = "rgba(255,230,185,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.312, rayStep, Math.max(1.4, wallH*0.008));
+              }
+              if (Math.abs(_prU - (_prPegU + 0.13)) < 0.010 && _detail > 0.15) {
+                ctx.fillStyle = shade("#8a8d90", _prB * 1.05);
+                ctx.fillRect(x, _wt2 + wallH*0.314, rayStep, Math.max(2, wallH*0.010));
+              }
+            }
+            // oilskin coat hanging from the right pegs
+            if (_prU > 0.495 && _prU < 0.765) {
+              var _prCU = (_prU - 0.63) / 0.135;      // -1..1 across coat
+              var _prTop = 0.352 + 0.030*Math.abs(_prCU);   // sloping shoulders
+              var _prHem = 0.608 - 0.010*Math.abs(_prCU);
+              if (Math.abs(_prCU) < 1) {
+                // waxed cloth body, fold shading down its length
+                var _prFold = 0.5 + 0.5*Math.sin(_prU*88.0 + _prSeed*19.0);
+                ctx.fillStyle = shade("#4a3f2a", _prB * (0.82 + 0.24*_prFold));
+                ctx.fillRect(x, _wt2 + wallH*_prTop, rayStep, wallH*(_prHem-_prTop));
+                // darker sleeves at both sides
+                if (Math.abs(_prCU) > 0.78) {
+                  ctx.fillStyle = shade("#453c29", _prB * 0.92);
+                  ctx.fillRect(x, _wt2 + wallH*(_prTop+0.012), rayStep, wallH*(0.545-_prTop));
+                  ctx.fillStyle = "rgba(255,226,175,"+(0.16*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.530, rayStep, Math.max(1.4, wallH*0.010));
+                }
+                // lamplight sheen on the waxed shoulder
+                ctx.fillStyle = "rgba(255,232,190,"+(0.20*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_prTop, rayStep, Math.max(1.6, wallH*0.012));
+                // folded collar: dark V opening at the neck
+                if (Math.abs(_prCU) < 0.34) {
+                  var _prColB = 0.352 + 0.052*(1 - Math.abs(_prCU)/0.34);
+                  ctx.fillStyle = shade("#3d3524", _prB);
+                  ctx.fillRect(x, _wt2 + wallH*0.348, rayStep, wallH*(_prColB-0.348));
+                }
+                // centre placket line and brass buttons
+                if (Math.abs(_prU - 0.63) < 0.010) {
+                  ctx.fillStyle = "rgba(24,18,10,"+(0.55*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.405, rayStep, wallH*0.195);
+                }
+                if (_detail > 0.15 && Math.abs(_prU - 0.644) < 0.013) {
+                  ctx.fillStyle = shade("#c9a24d", _prB * 1.08);
+                  ctx.fillRect(x, _wt2 + wallH*0.438, rayStep, Math.max(2, wallH*0.013));
+                  ctx.fillRect(x, _wt2 + wallH*0.498, rayStep, Math.max(2, wallH*0.013));
+                  ctx.fillRect(x, _wt2 + wallH*0.558, rayStep, Math.max(2, wallH*0.013));
+                }
+                // hem shadow line
+                ctx.fillStyle = "rgba(22,16,8,"+(0.42*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(_prHem-0.010), rayStep, Math.max(1.4, wallH*0.010));
+              }
+            }
+            // wide-brim felt hat hanging on the left peg
+            var _prHX = (_prU - 0.30) / 0.165;        // -1..1 across brim
+            if (Math.abs(_prHX) < 1) {
+              // brim: ellipse curling down toward its edges
+              var _prBrimY = 0.398 + 0.020*_prHX*_prHX;
+              var _prBrimH = 0.030 * Math.sqrt(Math.max(0, 1 - _prHX*_prHX)) + 0.006;
+              ctx.fillStyle = shade("#5a3d24", _prB * (0.94 + 0.10*_prSeed));
+              ctx.fillRect(x, _wt2 + wallH*(_prBrimY-_prBrimH), rayStep, wallH*_prBrimH*2);
+              // shadowed underside of the brim
+              ctx.fillStyle = shade("#4c341e", _prB * 0.9);
+              ctx.fillRect(x, _wt2 + wallH*(_prBrimY+_prBrimH*0.35), rayStep, wallH*_prBrimH*0.65);
+              // lamplight crest along the top edge of the brim
+              ctx.fillStyle = "rgba(255,226,175,"+(0.38*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*(_prBrimY-_prBrimH), rayStep, Math.max(1.4, wallH*0.006));
+              // domed crown rising from the brim centre
+              var _prCX = (_prU - 0.30) / 0.088;
+              if (Math.abs(_prCX) < 1) {
+                var _prCrownTop = 0.318 + 0.030*_prCX*_prCX;
+                ctx.fillStyle = shade("#654628", _prB * (1.02 - 0.14*Math.abs(_prCX)));
+                ctx.fillRect(x, _wt2 + wallH*_prCrownTop, rayStep, wallH*(0.392-_prCrownTop));
+                // centre crease shadow down the crown
+                if (Math.abs(_prU - 0.30) < 0.012) {
+                  ctx.fillStyle = "rgba(40,26,14,"+(0.35*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(_prCrownTop+0.004), rayStep, wallH*0.045);
+                }
+                // dark hat band where crown meets brim
+                ctx.fillStyle = shade("#38281a", _prB);
+                ctx.fillRect(x, _wt2 + wallH*0.372, rayStep, wallH*0.020);
+                ctx.fillStyle = "rgba(255,226,175,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.372, rayStep, Math.max(1.2, wallH*0.004));
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
