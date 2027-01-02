@@ -7835,6 +7835,148 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic homestead washstand with enamel basin and jug
+        // (ned-kelly-washstand-20270102-2112): seeded solid interior
+        // walls now stand a timber washstand against the wainscot -
+        // a thick varnished top slab, a drawer front with a brass
+        // knob, turned front legs with a slatted lower shelf, a
+        // white enamel basin with a blue rim holding still water, a
+        // matching enamel jug with a curved handle, and a striped
+        // towel folded over the side rail, all throwing a soft drop
+        // shadow on the panelling. Seeded per wall cell, column-based
+        // at true distance, interiors only; no gameplay, HUD, menu,
+        // map or collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _waHash = Math.abs(gx*29 + gy*83) % 10;
+          if (_waHash < 4) {
+            var _waB = Math.max(0.3, Math.min(1.05, bright));
+            var _waU = wallX;                    // 0..1 across the wall cell
+            // soft drop shadow behind the stand on the wainscot
+            if (_waU > 0.20 && _waU < 0.84) {
+              ctx.fillStyle = "rgba(30,18,8,"+(0.24*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.688, rayStep, wallH*0.292);
+            }
+            // striped towel folded over the left side rail
+            if (_waU > 0.215 && _waU < 0.295) {
+              var _waFold = 0.5 + 0.5*Math.sin((_waU-0.215)*260.0);
+              ctx.fillStyle = shade("#ddd3ba", _waB * (0.84 + 0.18*_waFold));
+              ctx.fillRect(x, _wt2 + wallH*0.694, rayStep, wallH*0.128);
+              ctx.fillStyle = shade("#8a4a3a", _waB * (0.85 + 0.15*_waFold));
+              ctx.fillRect(x, _wt2 + wallH*0.786, rayStep, wallH*0.010);
+              ctx.fillRect(x, _wt2 + wallH*0.804, rayStep, wallH*0.006);
+              ctx.fillStyle = "rgba(70,52,30,"+(0.35*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.816, rayStep, Math.max(1.3, wallH*0.006));
+            }
+            // turned front legs with a darker inner edge
+            for (var _waL = 0; _waL < 2; _waL++) {
+              var _waLX = (_waU - (0.325 + _waL*0.350)) / 0.021;
+              if (Math.abs(_waLX) < 1) {
+                ctx.fillStyle = shade("#5d4026", _waB * (0.82 + 0.28*(1-Math.abs(_waLX))));
+                ctx.fillRect(x, _wt2 + wallH*0.682, rayStep, wallH*0.298);
+                // turning rings down the leg
+                if (_detail > 0.15) {
+                  ctx.fillStyle = "rgba(255,224,175,"+(0.34*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.712, rayStep, Math.max(1.4, wallH*0.007));
+                  ctx.fillRect(x, _wt2 + wallH*0.852, rayStep, Math.max(1.4, wallH*0.007));
+                  ctx.fillStyle = "rgba(26,15,6,"+(0.42*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.722, rayStep, Math.max(1.2, wallH*0.005));
+                  ctx.fillRect(x, _wt2 + wallH*0.862, rayStep, Math.max(1.2, wallH*0.005));
+                }
+                // foot pad shadow where the leg meets the floorboards
+                ctx.fillStyle = "rgba(22,12,5,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.972, rayStep, wallH*0.010);
+              }
+            }
+            // slatted lower shelf between the legs
+            if (_waU > 0.325 && _waU < 0.675) {
+              ctx.fillStyle = shade("#6b4a30", _waB * 0.94);
+              ctx.fillRect(x, _wt2 + wallH*0.884, rayStep, wallH*0.020);
+              ctx.fillStyle = shade("#8a643e", _waB * 1.08);
+              ctx.fillRect(x, _wt2 + wallH*0.884, rayStep, Math.max(1.6, wallH*0.007));
+              if (_detail > 0.15 && Math.abs(Math.sin(_waU*88.0)) > 0.93) {
+                ctx.fillStyle = "rgba(28,16,7,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.884, rayStep, wallH*0.020);
+              }
+              ctx.fillStyle = "rgba(26,15,6,"+(0.40*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.904, rayStep, Math.max(1.3, wallH*0.006));
+            }
+            // drawer front under the top, with a brass knob
+            if (_waU > 0.352 && _waU < 0.648) {
+              ctx.fillStyle = shade("#75543a", _waB * (0.92 + 0.10*Math.sin(_waU*9.0)));
+              ctx.fillRect(x, _wt2 + wallH*0.694, rayStep, wallH*0.058);
+              ctx.fillStyle = "rgba(255,224,175,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.694, rayStep, Math.max(1.3, wallH*0.005));
+              ctx.fillStyle = "rgba(26,15,6,"+(0.46*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.746, rayStep, Math.max(1.3, wallH*0.006));
+              if (_detail > 0.15 && Math.abs(Math.sin(_waU*64.0)) > 0.96) {
+                ctx.fillStyle = "rgba(40,24,10,"+(0.28*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.712, rayStep, wallH*0.026);
+              }
+              var _waKX = (_waU - 0.500) / 0.016;
+              if (Math.abs(_waKX) < 1) {
+                var _waKT = 0.723 - 0.009*Math.sqrt(Math.max(0, 1-_waKX*_waKX));
+                ctx.fillStyle = shade("#c9a24d", _waB * (0.85 + 0.30*(1-Math.abs(_waKX))));
+                ctx.fillRect(x, _wt2 + wallH*_waKT, rayStep, wallH*(0.732-_waKT));
+                ctx.fillStyle = "rgba(255,244,205,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_waKT, rayStep, Math.max(1.2, wallH*0.004));
+              }
+            }
+            // thick varnished top slab with a bright front crest
+            if (_waU > 0.255 && _waU < 0.745) {
+              ctx.fillStyle = shade("#5d4026", _waB);
+              ctx.fillRect(x, _wt2 + wallH*0.660, rayStep, wallH*0.030);
+              ctx.fillStyle = shade("#966f45", _waB * 1.12);
+              ctx.fillRect(x, _wt2 + wallH*0.660, rayStep, Math.max(1.8, wallH*0.010));
+              ctx.fillStyle = "rgba(255,232,190,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.660, rayStep, Math.max(1.3, wallH*0.004));
+              ctx.fillStyle = "rgba(26,15,6,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.684, rayStep, Math.max(1.3, wallH*0.006));
+            }
+            // white enamel basin with a blue rim, left of centre
+            var _waBX = (_waU - 0.425) / 0.115;
+            if (Math.abs(_waBX) < 1) {
+              var _waBT = 0.618 + 0.030*_waBX*_waBX;
+              ctx.fillStyle = shade("#e9e4d6", _waB * (0.86 + 0.20*(1-Math.abs(_waBX))));
+              ctx.fillRect(x, _wt2 + wallH*_waBT, rayStep, wallH*(0.662-_waBT));
+              // still water surface inside the rim
+              if (Math.abs(_waBX) < 0.88) {
+                ctx.fillStyle = shade("#a8bfc4", _waB * (0.92 + 0.14*(1-Math.abs(_waBX))));
+                ctx.fillRect(x, _wt2 + wallH*(_waBT+0.004), rayStep, Math.max(1.6, wallH*0.009));
+                ctx.fillStyle = "rgba(255,255,255,"+(0.50*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(_waBT+0.004), rayStep, Math.max(1.1, wallH*0.003));
+              }
+              // blue enamel rim line and a chipped dark fleck
+              ctx.fillStyle = shade("#2e4a72", _waB * 1.05);
+              ctx.fillRect(x, _wt2 + wallH*_waBT, rayStep, Math.max(1.6, wallH*0.008));
+              if (_detail > 0.2 && Math.abs(_waBX + 0.55) < 0.05) {
+                ctx.fillStyle = shade("#4a4d4f", _waB);
+                ctx.fillRect(x, _wt2 + wallH*0.640, rayStep, Math.max(1.6, wallH*0.007));
+              }
+              ctx.fillStyle = "rgba(255,255,255,"+(0.38*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.646, rayStep, wallH*0.010);
+            }
+            // matching enamel jug with a curved handle, right
+            var _waJX = (_waU - 0.625) / 0.052;
+            if (Math.abs(_waJX) < 1) {
+              var _waJT = 0.586 + 0.010*_waJX*_waJX;
+              ctx.fillStyle = shade("#ece6d8", _waB * (0.84 + 0.24*(1-Math.abs(_waJX))));
+              ctx.fillRect(x, _wt2 + wallH*_waJT, rayStep, wallH*(0.662-_waJT));
+              ctx.fillStyle = shade("#2e4a72", _waB * 1.05);
+              ctx.fillRect(x, _wt2 + wallH*_waJT, rayStep, Math.max(1.6, wallH*0.009));
+              ctx.fillStyle = shade("#2e4a72", _waB * 0.92);
+              ctx.fillRect(x, _wt2 + wallH*0.644, rayStep, Math.max(1.3, wallH*0.006));
+              ctx.fillStyle = "rgba(255,255,255,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.606, rayStep, wallH*0.034);
+            }
+            var _waHX = (_waU - 0.692) / 0.020;
+            if (Math.abs(_waHX) < 1 && _detail > 0.12) {
+              var _waHT = 0.600 + 0.024*_waHX*_waHX;
+              ctx.fillStyle = shade("#ddd5c2", _waB);
+              ctx.fillRect(x, _wt2 + wallH*_waHT, rayStep, Math.max(1.6, wallH*0.009));
+              ctx.fillRect(x, _wt2 + wallH*0.640, rayStep, Math.max(1.6, wallH*0.009));
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
