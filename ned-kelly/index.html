@@ -4642,20 +4642,26 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var cy = H/2, u = size;
     function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
       ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-    function wheel(wx){
-      var wy = cy + u*0.46, wr = u*0.21; // realistic wheel proportion, not cartoon
+    function wheel(wx){ drawCarWheel(ctx, wx, cy + u*0.46, u*0.21, u, 0); }
+    drawCarBody(ctx, sx, size, car, fogB, H);
+  }
+  // Wheel art (ned-kelly-car-ground-20270102-2109): tread blocks, alloy
+  // spokes and lug nuts rotate by `angle` so a moving car's wheels visibly
+  // spin; parked cars keep angle 0. Same art as before, just parameterised.
+  function drawCarWheel(ctx, wx, wy, wr, u, angle){
+      angle = angle || 0;
       var tyre = ctx.createRadialGradient(wx-wr*0.3, wy-wr*0.35, wr*0.2, wx, wy, wr);
       tyre.addColorStop(0,"#3a3a40"); tyre.addColorStop(0.7,"#17171b"); tyre.addColorStop(1,"#08080a");
       ctx.fillStyle = tyre; ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = "rgba(210,190,170,0.35)"; ctx.lineWidth = Math.max(1.5,u*0.025);
-      for (var tr=0; tr<12; tr++){ var ta=tr*Math.PI/6;
+      for (var tr=0; tr<12; tr++){ var ta=angle+tr*Math.PI/6;
         ctx.beginPath(); ctx.moveTo(wx+Math.cos(ta)*wr*0.82, wy+Math.sin(ta)*wr*0.82);
         ctx.lineTo(wx+Math.cos(ta+0.16)*wr*0.98, wy+Math.sin(ta+0.16)*wr*0.98); ctx.stroke(); }
       var alloy = ctx.createRadialGradient(wx-wr*0.2, wy-wr*0.25, 2, wx, wy, wr*0.58);
       alloy.addColorStop(0,"#e8ebef"); alloy.addColorStop(0.55,"#9aa1ab"); alloy.addColorStop(1,"#565d68");
       ctx.fillStyle = alloy; ctx.beginPath(); ctx.arc(wx, wy, wr*0.56, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = "#22252b";
-      for (var sp=0; sp<5; sp++){ var sa=sp*Math.PI*2/5+0.5;
+      for (var sp=0; sp<5; sp++){ var sa=angle+sp*Math.PI*2/5+0.5;
         ctx.beginPath(); ctx.ellipse(wx+Math.cos(sa)*wr*0.34, wy+Math.sin(sa)*wr*0.34, wr*0.15, wr*0.1, sa, 0, Math.PI*2); ctx.fill(); }
       // brake disc behind spokes, polished rim lip, lug nuts
       ctx.strokeStyle = "rgba(150,158,168,0.55)"; ctx.lineWidth = Math.max(1.5, wr*0.10);
@@ -4665,12 +4671,20 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       ctx.strokeStyle = "rgba(20,22,28,0.65)";
       ctx.beginPath(); ctx.arc(wx, wy, wr*0.565, Math.PI*0.08, Math.PI*0.72); ctx.stroke();
       ctx.fillStyle = "#3c424c";
-      for (var lug=0; lug<5; lug++){ var la=lug*Math.PI*2/5+0.5;
+      for (var lug=0; lug<5; lug++){ var la=angle+lug*Math.PI*2/5+0.5;
         ctx.beginPath(); ctx.arc(wx+Math.cos(la)*wr*0.24, wy+Math.sin(la)*wr*0.24, Math.max(1,wr*0.045), 0, Math.PI*2); ctx.fill(); }
       ctx.fillStyle = "#d7dbe1"; ctx.beginPath(); ctx.arc(wx, wy, wr*0.16, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = "#33373f"; ctx.beginPath(); ctx.arc(wx, wy, wr*0.07, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = "rgba(255,225,190,0.5)"; ctx.beginPath(); ctx.arc(wx-wr*0.34, wy-wr*0.4, wr*0.09, 0, Math.PI*2); ctx.fill();
-    }
+  }
+  function drawCarBody(ctx, sx, size, car, fogB, H){
+    var type = car.carType || "sedan";
+    var base = car.colour || "#29b6f6";
+    var bodyC = shade(base, fogB), darkC = shade(base, fogB*0.5), lightC = shade(base, Math.min(1.25, fogB*1.18));
+    var cy = H/2, u = size;
+    function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+      ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+    function wheel(wx){ drawCarWheel(ctx, wx, cy + u*0.46, u*0.21, u, 0); }
     // ned-kelly-car-normal-20270102-2054: no circle/oval under cars -
     // tyres sit straight on the ground like a normal vehicle.
     if (type === "truck") {
@@ -4878,6 +4892,23 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // and blit it. Same art, a fraction of the per-frame work.
   var _carCache = {};
   function drawCar(ctx, sx, size, car, fogB, H){
+    // Spinning wheels (ned-kelly-car-ground-20270102-2109, moelzy: "need
+    // to see the car wheel spinning"): accumulate rotation from the car's
+    // actual frame-to-frame movement (render interpolation included), sign
+    // from screen-space travel direction. Parked utes pass a fresh object
+    // with no kind, so their wheels stay still.
+    var _spin = false;
+    if (car.kind === "traffic") {
+      if (car._wx != null) {
+        var _mdx = car.x - car._wx, _mdy = car.y - car._wy;
+        var _moved = Math.min(0.06, Math.hypot(_mdx, _mdy));
+        if (_moved > 0.0001) {
+          var _rightDot = _mdx * (-Math.sin(state.angle)) + _mdy * Math.cos(state.angle);
+          car._wheelAngle = (car._wheelAngle || 0) + _moved * 6 * (_rightDot >= 0 ? 1 : -1);
+        }
+      }
+      car._wx = car.x; car._wy = car.y; _spin = true;
+    }
     try {
       var u = Math.max(10, Math.round(size/6)*6);
       var blink = car.carType==="police" ? ((Date.now()%1000)<500?1:0) : 0;
@@ -4894,6 +4925,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
       var scale = size/u;
       ctx.drawImage(spr, sx-u*1.3*scale, H/2-u*0.975*scale, spr.width*scale, spr.height*scale);
+      if (_spin) { // live wheels over the cached sprite, same centres/radius
+        drawCarWheel(ctx, sx-size*0.62, H/2+size*0.46, size*0.21, size, car._wheelAngle || 0);
+        drawCarWheel(ctx, sx+size*0.62, H/2+size*0.46, size*0.21, size, car._wheelAngle || 0);
+      }
     } catch (e) { drawCarRaw(ctx, sx, size, car, fogB, H); }
   }
 
@@ -11022,6 +11057,16 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var _gOff = Math.min(H*0.46, 335*_areaS/Math.max(dist,0.35));
         ctx.translate(0, _gOff - size*0.52);
       }
+      // Cars on the ground (ned-kelly-car-ground-20270102-2109, moelzy
+      // 21:09 screenshot: "Car floating in air needs to be on ground"):
+      // traffic + the parked-ute marker were never ground-anchored, so
+      // tyre bottoms (H/2+0.67*size) sat well above the ground plane at
+      // their distance. Shift so tyres touch that plane (perp distance,
+      // same plane as wall bases), at every resolution/aspect.
+      if (t.kind === "traffic" || (t.kind === "marker" && ((Math.abs(t.x - state.vehicle.x) < 0.6 && Math.abs(t.y - state.vehicle.y) < 0.6) || (state.vehicle2 && Math.abs(t.x - state.vehicle2.x) < 0.6 && Math.abs(t.y - state.vehicle2.y) < 0.6)))) {
+        var _carGOff = Math.min(H*0.46, 335*_areaS/Math.max(_perp,0.35));
+        ctx.translate(0, _carGOff - size*0.67);
+      }
       if (t.kind === "peer") {
         // Realistic co-op teammate (ned-kelly-peer-mate-20270101-1642):
         // no longer a flat green rectangle with a dome — your mate is a
@@ -14497,6 +14542,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var bcR = Math.min(size*0.46, 44) * (1 + 0.035*Math.sin(bcNow/340));
         var bcY = H/2 + Math.sin(bcNow/700 + (t.x||0)) * Math.min(3, bcR*0.07);
         var bcTop = bcY - bcR*3.4, bcGround = bcY + bcR*1.9;
+        if (isVeh) bcGround = H/2 + Math.min(H*0.46, 335*_areaS/Math.max(_perp,0.35)) - (_carGOff - size*0.67); // shaft lands at the grounded wheels (ned-kelly-car-ground-20270102-2109)
         var bcSeed = Math.abs(Math.sin((t.x||0)*29.7 + (t.y||0)*47.3)) * 100;
         // ground shadow + warm pool where the shaft lands
         ctx.fillStyle = "rgba(24,14,6,0.30)"; ctx.beginPath();
@@ -14533,7 +14579,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.beginPath(); ctx.arc(bcMx, bcMy, Math.max(0.7, bcR*0.035), 0, Math.PI*2); ctx.fill();
         }
         if (isVeh) {
-          drawCar(ctx, sx, Math.min(92, Math.max(10, 148/Math.max(dist,0.9)))*(576/450)*_areaS, isVeh2 ? { carType:"ute", colour:"#a83a32", plate:"NED-88" } : { carType:"ute", colour:"#c07a2e", plate:"NED-77" }, fogB, H); // dusty ute colours, same smaller scale
+          var _vehSize = Math.min(92, Math.max(10, 148/Math.max(dist,0.9)))*(576/450)*_areaS;
+          ctx.save(); ctx.translate(0, (size - _vehSize) * 0.67); // marker-size anchor -> ute-size anchor, tyres on ground
+          drawCar(ctx, sx, _vehSize, isVeh2 ? { carType:"ute", colour:"#a83a32", plate:"NED-88" } : { carType:"ute", colour:"#c07a2e", plate:"NED-77" }, fogB, H); // dusty ute colours, same smaller scale
+          ctx.restore();
         } else {
           // halo behind the glass
           var bcHalo = ctx.createRadialGradient(sx, bcY, 1, sx, bcY, bcR*1.7);
