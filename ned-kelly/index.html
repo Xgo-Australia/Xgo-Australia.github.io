@@ -8149,6 +8149,135 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic potted shrub by the front door
+      // (ned-kelly-door-pot-20270102-1747): brick/board/log buildings
+      // now have a terracotta pot with a leafy shrub standing on the
+      // ground beside the actual front door, like a real Aussie home -
+      // a tapered clay pot with a rolled rim, sunlit and shaded sides,
+      // dark potting mix, a matching saucer, and a dense rounded shrub
+      // with layered green foliage, sunlit leaf tips, deep shade low in
+      // the canopy and a few small seeded flowers. It stands on the
+      // opposite side of the door to the porch lantern where that side
+      // is clear of the letterbox/hose reel, meter box and downpipe,
+      // and is seeded per building so some have none. Column-based at
+      // true distance, skipped on far/small facades; no gameplay, HUD,
+      // menu, map or collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board" || _bKind==="log") && wallH > 44) {
+        var _ppSeed = Math.abs(hitBld.x1*37 + hitBld.y1*61) % 10;
+        var _ppLen = side===0 ? (hitBld.y2 - hitBld.y1 + 1) : (hitBld.x2 - hitBld.x1 + 1);
+        var _ppDoorWall = side===0 ? (hitBld.door.x === gx)
+                                   : (hitBld.door.y === gy);
+        if (_ppSeed < 8 && _ppDoorWall) {
+          var _ppDoorT = side===0 ? (hitBld.door.y + 0.5 - hitBld.y1) / _ppLen
+                                  : (hitBld.door.x + 0.5 - hitBld.x1) / _ppLen;
+          var _ppOff = 0.78 / _ppLen;                 // beside the door frame
+          var _ppHalf = 0.27 / _ppLen;                // shrub half-width
+          var _ppC = -1;
+          for (var _ppTry = 0; _ppTry < 2 && _ppC < 0; _ppTry++) {
+            var _ppCand = _ppDoorT + (_ppTry === 0 ? -_ppOff : _ppOff);
+            var _ppLo = _ppCand - _ppHalf, _ppHi = _ppCand + _ppHalf;
+            // clear of letterbox/hose reel, meter box and downpipe zones
+            if (_ppLo > 0.185 && _ppHi < 0.93 &&
+                !(_ppHi > 0.555 && _ppLo < 0.705)) _ppC = _ppCand;
+          }
+          if (_ppC > 0) {
+            var _ppU = (_facT - _ppC) / _ppHalf;      // -1..1 across shrub
+            var _pau2 = Math.abs(_ppU);
+            if (_ppU > -1.9 && _ppU < 1.9) {
+              var _ppGround = _wt2 + wallH;
+              var _ppRimY = _ppGround - wallH*0.135;  // top of the pot
+              // soft shadow thrown along the wall to the right, and a
+              // contact shadow pooling at the foot of the pot
+              if (_ppU > 0.85 && _ppU < 1.9) {
+                ctx.fillStyle = "rgba(18,10,6,"+(0.20*(1.9-_ppU)/1.05*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppGround - wallH*0.34, rayStep, wallH*0.34);
+              }
+              if (_pau2 < 1.05) {
+                ctx.fillStyle = "rgba(18,10,6,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppGround - wallH*0.018, rayStep, wallH*0.018);
+              }
+              // shrub canopy: rounded top profile, layered foliage with
+              // sunlit tips on the left and deep shade low in the canopy
+              if (_pau2 < 1) {
+                var _ppTop = _ppGround - wallH*(0.37 - 0.15*_pau2*_pau2 +
+                  0.012*Math.sin(_ppU*17 + _ppSeed*3.1));
+                var _ppTone = 1.14 - ((_ppU + 1) / 2) * 0.44;
+                ctx.fillStyle = shade("#3d5c2a", Math.max(0.4, bright) * _ppTone);
+                ctx.fillRect(x, _ppTop, rayStep, _ppRimY - wallH*0.02 - _ppTop);
+                // sunlit leaf tips along the crown
+                ctx.fillStyle = shade("#7fae4e", Math.max(0.45, bright) * _ppTone);
+                ctx.fillRect(x, _ppTop, rayStep, wallH*0.045);
+                ctx.fillStyle = "rgba(190,225,140,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppTop, rayStep, 1.6);
+                // mid-canopy leaf clusters, facade-fixed so they never shimmer
+                var _ppLeaf = Math.sin(_ppU*29 + _ppSeed*5.7) *
+                              Math.sin(_ppU*13 - _ppSeed*2.3);
+                if (_ppLeaf > 0.25) {
+                  ctx.fillStyle = shade("#557c36", Math.max(0.42, bright) * _ppTone);
+                  ctx.fillRect(x, _ppTop + wallH*0.10, rayStep, wallH*0.07);
+                } else if (_ppLeaf < -0.35) {
+                  ctx.fillStyle = shade("#2c4420", Math.max(0.38, bright) * _ppTone);
+                  ctx.fillRect(x, _ppTop + wallH*0.13, rayStep, wallH*0.08);
+                }
+                // deep shade low in the canopy, over the pot rim
+                ctx.fillStyle = "rgba(16,26,10,"+(0.42*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppRimY - wallH*0.085, rayStep, wallH*0.065);
+                // a few small seeded flowers dotted through the leaves
+                var _ppFl = Math.sin(_ppU*47 + _ppSeed*11.3);
+                if (_ppFl > 0.93) {
+                  ctx.fillStyle = shade(_ppSeed % 2 ? "#c94f5e" : "#e8e3f2",
+                                        Math.max(0.55, bright));
+                  ctx.fillRect(x, _ppTop + wallH*(0.07 + 0.05*Math.abs(_ppLeaf)),
+                               rayStep, wallH*0.016);
+                }
+              }
+              // woody stems rising from the mix into the canopy
+              if (_pau2 < 0.30) {
+                ctx.fillStyle = shade("#5a4630", Math.max(0.4, bright));
+                if (_pau2 > 0.10) ctx.fillRect(x, _ppRimY - wallH*0.10, rayStep, wallH*0.10);
+                if (_pau2 < 0.09) ctx.fillRect(x, _ppRimY - wallH*0.13, rayStep, wallH*0.13);
+              }
+              // terracotta pot: rolled rim, tapered body in bands that
+              // narrow toward the base, clay tone lit from the left
+              var _ppClay = 1.16 - ((_ppU + 1) / 2) * 0.46;
+              if (_pau2 < 0.74) {                     // rolled rim
+                ctx.fillStyle = shade("#b0623e", Math.max(0.42, bright) * _ppClay);
+                ctx.fillRect(x, _ppRimY, rayStep, wallH*0.038);
+                ctx.fillStyle = "rgba(255,214,170,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppRimY, rayStep, 1.6);   // sunlit rim edge
+                ctx.fillStyle = "rgba(70,32,16,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppRimY + wallH*0.038, rayStep, wallH*0.014);
+              }
+              if (_pau2 < 0.66) {                     // dark potting mix
+                ctx.fillStyle = shade("#3a2a1c", Math.max(0.4, bright));
+                ctx.fillRect(x, _ppRimY - wallH*0.012, rayStep, wallH*0.012);
+              }
+              for (var _ppBand = 0; _ppBand < 4; _ppBand++) {
+                var _ppBandHalf = 0.68 - _ppBand*0.055;
+                if (_pau2 < _ppBandHalf) {
+                  ctx.fillStyle = shade(_ppBand % 2 ? "#a55736" : "#aa5c39",
+                                        Math.max(0.42, bright) * _ppClay);
+                  ctx.fillRect(x, _ppRimY + wallH*(0.052 + _ppBand*0.024),
+                               rayStep, wallH*0.024);
+                }
+              }
+              // pale salt tide-line low on the clay, like a real pot
+              if (_pau2 < 0.55) {
+                ctx.fillStyle = "rgba(232,220,200,"+(0.28*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppGround - wallH*0.052, rayStep, wallH*0.016);
+              }
+              // matching saucer under the pot, wider than the base
+              if (_pau2 < 0.80) {
+                ctx.fillStyle = shade("#9c5233", Math.max(0.42, bright) * _ppClay);
+                ctx.fillRect(x, _ppGround - wallH*0.022, rayStep, wallH*0.016);
+                ctx.fillStyle = "rgba(255,214,170,"+(0.32*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _ppGround - wallH*0.022, rayStep, 1.4);
+              }
+            }
+          }
+        }
+      }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
