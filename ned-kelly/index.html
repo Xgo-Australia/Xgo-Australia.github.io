@@ -1736,11 +1736,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var _insideB = buildingAt(Math.floor(state.px),Math.floor(state.py))===bs[i];
       if(d<bd && (d<0.95 || _insideB || hasLOS(state.px,state.py,bs[i].door.x+0.5,bs[i].door.y+0.5))){bd=d;best=bs[i];} }
     return (best&&bd<2.1)?{b:best,d:bd}:null; }
-  function toggleDoor(){ if ((state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
+  function toggleDoor(){ if (!state.playing || state.paused || state.downed || state.inVehicle || (state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
     if(ds.target>0.5){ // closing — never shut it on the player in the doorway
       if(Math.hypot(state.px-(nd.b.door.x+0.5),state.py-(nd.b.door.y+0.5))<0.9){ // body overlap guard: closing here trapped Ned in the doorway cell
         showGameMsg("Step clear of the doorway first, then close the "+nd.b.sign+" door."); return true; }
+      var _npcDoor=(state.enemies||[]).concat(state.civilians||[]).some(function(n){return Math.hypot(n.x-(nd.b.door.x+0.5),n.y-(nd.b.door.y+0.5))<0.9;});
+      if(_npcDoor){ showGameMsg("Someone is in the "+nd.b.sign+" doorway — wait for them to step clear."); return true; }
       ds.target=0; showGameMsg("Closing the "+nd.b.sign+" door…");
     } else { ds.target=1; showGameMsg("Opening the "+nd.b.sign+" door — walk on in!"); }
     sfx("door"); updateHud(); return true; }
@@ -2694,7 +2696,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var scores = { flee: gunNear ? 85 : 0, yield: pd < 2.5 ? 72 : 0, route: 30 };
       var goal = scores.flee > scores.yield && scores.flee > scores.route ? "flee" : scores.yield > scores.route ? "yield" : "route";
       v.brain.goal = goal;
-      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="~"&&!(state.mapId!=="bush"&&cellAt(_fx,_fy)==="P")&&!solidPropHit(_fx,_fy,0.30)){v.x=_fx;v.y=_fy;} continue; }
+      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="D"&&cellAt(_fx,_fy)!=="~"&&!(state.mapId!=="bush"&&cellAt(_fx,_fy)==="P")&&!solidPropHit(_fx,_fy,0.30)){v.x=_fx;v.y=_fy;} continue; }
       if (goal === "yield" && !(v._yieldCreep>0)) {
         v._yieldN=(v._yieldN||0)+1;
         if (v._yieldN>240) { v._yieldN=0; v._yieldCreep=140; } // timeout: creep past, no indefinite jam
@@ -2989,7 +2991,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
   }
   function checkCryptoCoins(){
-    if (!state.playing) return;
+    if (!state.playing || (state.pz||0)>=0.5 || state.climbing) return;
     var reach = state.magnetUntil && Date.now() < state.magnetUntil ? 2.5 : 0.9;
     for (var i=state.cryptoCoins.length-1;i>=0;i--){
       var c = state.cryptoCoins[i];
@@ -3075,7 +3077,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
   }
   function checkPickups(){
-    if (!state.playing) return;
+    if (!state.playing || (state.pz||0)>=0.5 || state.climbing) return;
     for (var i=state.pickups.length-1;i>=0;i--){
       var pk = state.pickups[i];
       var dx = pk.x - state.px, dy = pk.y - state.py;
@@ -3241,7 +3243,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     ul.innerHTML = html;
   }
   function checkMission(){
-    if (state.mode !== "story" || !state.playing) return;
+    if (state.mode !== "story" || !state.playing || (state.pz||0)>=0.5 || state.climbing) return; // roof/air does not trigger ground missions
     if (state.mission === 0) {
       var dx = HIDEOUT.x - state.px, dy = HIDEOUT.y - state.py;
       if (Math.sqrt(dx*dx+dy*dy) < 1.2) {
@@ -3534,6 +3536,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.squads = [];
     spawnTrees();
     state.mode = $("modeSelect") ? $("modeSelect").value : "story";
+    state.vehicle={x:mdef.vehicle.x,y:mdef.vehicle.y}; state.vehicle2={x:mdef.vehicle2.x,y:mdef.vehicle2.y}; state.lastEvent=Date.now();
     state.playing = true; state.paused = false; state.graceUntil = Date.now()+4000; state.lastActiveAt = Date.now(); state.lastHurtAt = 0; state.idleWarned = false; maybeTutorial(); state.won = false; state.over = false; state.gameNo++;
     state.sound = $("soundToggle").checked;
     state.aiOn = $("aiToggle") ? $("aiToggle").checked : true;
@@ -3929,7 +3932,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (!state.playing || state.paused || state.inVehicle || state.jumping || state.climbing || state.falling) return;
     state.crouched = !state.crouched; sfx(state.crouched ? "crouch" : "stand");
     var tb = $("kneelTouch"); if (tb) tb.classList.toggle("kneeling", state.crouched);
-    var st = $("stanceNow"); if (st) st.textContent = state.crouched ? "Kneeling" : "Standing";
+    var st = $("stanceNow"); if (st) st.textContent = state.downed ? "Downed" : state.inVehicle ? "Driving" : state.climbing ? "Climbing" : (state.pz||0)>=0.95 ? "On roof" : state.crouched ? "Kneeling" : "Standing";
     showGameMsg(state.crouched ? "Kneeling — slower, steadier aim, ranger bolts do half damage." : "Standing.");
     updateHud();
   }
@@ -4032,7 +4035,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var ang = Math.atan2(dy, dx);
       var diffAng = Math.abs(((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI);
       var aimTol = Math.max((state.aiming ? 0.24 : 0.38) + w.spread * 0.3, Math.atan2(0.62, Math.max(dist,0.5))); // iron sights: steadier, narrower, better aim; shotgun spread is wider
-      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD && hasLOS(state.px, state.py, t.x, t.y)) { best = t; bestD = diffAng/dist; }
+      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD && !((state.pz||0)>=0.95 && cellAt(t.x,t.y)==="i") && hasLOS(state.px, state.py, t.x, t.y)) { best = t; bestD = diffAng/dist; }
     }
     // Shotgun pellets: the other pellets spread across the cone and can
     // tag other Rangers in it (1 damage each), not just the centre target.
@@ -4142,7 +4145,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     $("wantedNow").textContent = "★".repeat(state.wanted) + "☆".repeat(5 - state.wanted) + " " + state.wanted + "/5";
     var aiEl = $("aiNow"); if (aiEl) aiEl.textContent = state.aiOn ? state.aiMode : "Off";
     $("vehicleNow").textContent = state.inVehicle ? "Driving" : "On foot";
-    var st2 = $("stanceNow"); if (st2) st2.textContent = state.crouched ? "Kneeling" : "Standing";
+    var st2 = $("stanceNow"); if (st2) st2.textContent = state.downed ? "Downed" : state.inVehicle ? "Driving" : state.climbing ? "Climbing" : (state.pz||0)>=0.95 ? "On roof" : state.crouched ? "Kneeling" : "Standing";
     var amb = $("ambienceNow"); if (amb) amb.textContent = state.ambience === "outback" ? "Outback" : state.ambience === "sunset" ? "Sunset" : state.ambience === "dawn" ? "Dawn" : "Night Neon";
     var tm = $("timeNow"); if (tm) tm.textContent = timeLabel() + (state.dustStorm ? " + Dust" : "");
     var pl = $("playersNow"); if (pl) pl.textContent = 1 + (state.mp && state.mp.peers ? state.mp.peers.length : 0) + (state.mp && state.mp.connected ? " (co-op)" : "");
@@ -4163,7 +4166,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var lo = $("loadoutNow"); if (lo) lo.textContent = curWeapon().name;
     updateObjective();
     var ch = $("crosshair"); if (ch) ch.textContent = state.aiming ? "⊙" : "+";
-    $("healthNow").textContent = Math.max(0, state.health);
+    $("healthNow").textContent = Math.max(0, Math.round(state.health));
     $("ammoNow").textContent = state.ammo;
     var wn = $("weaponNow"); if (wn) wn.textContent = curWeapon().name;
     var wb = $("weaponBtn"); if (wb) wb.textContent = "Weapon: " + curWeapon().name + " (1–7)"; var wt = $("weaponTouchLabel"); if (wt) wt.textContent = curWeapon().name.toUpperCase();
@@ -7272,99 +7275,6 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           // dusty floor-line shadow where board meets floorboards
           ctx.fillStyle = "rgba(24,14,8,"+(0.55*_wallA).toFixed(3)+")";
           ctx.fillRect(x, _wt2 + wallH*0.994, rayStep, Math.max(1.4, wallH*0.006));
-        }
-        // Realistic framed timber wainscot panelling
-        // (ned-kelly-wainscot-panels-20270102-2037): the lower interior
-        // wall between the skirting and waist height becomes proper
-        // tongue-and-groove wainscot like an old Aussie pub or homestead
-        // - a profiled dado rail with a rounded top bead and shadow
-        // groove under it, framed recessed panels (two per wall cell)
-        // with bevelled inner edges catching lamplight on one side and
-        // falling into shadow on the other, vertical stiles between
-        // panels, fine vertical grain in the panel faces, nail heads
-        // along the stiles, and scuffs low down where chairs and boots
-        // knock it. Seeded per wall cell, column-based at true
-        // distance, interiors only; no gameplay, HUD, menu, map or
-        // collision changes.
-        if (wallH > 40) {
-          var _wnB = Math.max(0.3, Math.min(1.05, bright));
-          var _wnSeed = ((Math.abs(gx*53+gy*31)) % 10) / 10;
-          var _wnTop = 0.615, _wnBot = 0.894;
-          // panel face ground: warm varnished timber, darker low down
-          ctx.fillStyle = shade("#6e4f36", _wnB * (0.92 + 0.12*_wnSeed));
-          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, wallH*(_wnBot-_wnTop));
-          ctx.fillStyle = "rgba(34,20,10,"+(0.20*_wallA).toFixed(3)+")";
-          ctx.fillRect(x, _wt2 + wallH*0.83, rayStep, wallH*0.064);
-          // two framed panels per wall cell
-          var _wnU = (wallX*2 + _wnSeed*0.0) % 1;   // 0..1 across one panel
-          var _wnIn = _wnU > 0.16 && _wnU < 0.84;   // inside the frame
-          if (_wnIn) {
-            // recessed panel face, slightly paler than the frame
-            ctx.fillStyle = shade("#7d5c3e", _wnB * (0.96 + 0.08*_wnSeed));
-            ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
-            // bevels: lamplight on the left/top inner edge, shadow right
-            if (_wnU < 0.24) {
-              ctx.fillStyle = "rgba(255,220,175,"+(0.30*_wallA).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
-            } else if (_wnU > 0.76) {
-              ctx.fillStyle = "rgba(28,16,8,"+(0.38*_wallA).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
-            }
-            ctx.fillStyle = "rgba(255,220,175,"+(0.22*_wallA).toFixed(3)+")";
-            ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, Math.max(1.4, wallH*0.008));
-            ctx.fillStyle = "rgba(28,16,8,"+(0.34*_wallA).toFixed(3)+")";
-            ctx.fillRect(x, _wt2 + wallH*0.834, rayStep, Math.max(1.4, wallH*0.008));
-            if (_detail > 0.2) {
-              // fine vertical grain in the panel face
-              var _wnGr = 0.5 + 0.5 * _aa138 * Math.sin(wallX*212.6 + _wnSeed*23.0 + Math.sin(wallX*31.4)*1.4);
-              ctx.fillStyle = "rgba(40,24,12,"+(0.16*_wallA*_detail*_wnGr).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.680, rayStep, wallH*0.154);
-              ctx.fillStyle = "rgba(255,214,165,"+(0.10*_wallA*_detail*(1-_wnGr)).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.680, rayStep, wallH*0.154);
-            }
-          } else {
-            // stile between panels: raised, light on its left arris,
-            // shadow gap where it meets each panel frame
-            ctx.fillStyle = shade("#77563c", _wnB * 1.02);
-            ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
-            if (_wnU < 0.05 || _wnU > 0.95) {
-              ctx.fillStyle = "rgba(255,220,175,"+(0.26*_wallA).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
-            }
-            if ((_wnU > 0.12 && _wnU < 0.16) || (_wnU > 0.84 && _wnU < 0.88)) {
-              ctx.fillStyle = "rgba(28,16,8,"+(0.42*_wallA).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
-            }
-            if (_detail > 0.2 && _wnU > 0.44 && _wnU < 0.56) {
-              // nail heads up the stile centre
-              ctx.fillStyle = "rgba(26,16,8,"+(0.55*_wallA*_detail).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.700, rayStep, Math.max(2, wallH*0.009));
-              ctx.fillRect(x, _wt2 + wallH*0.812, rayStep, Math.max(2, wallH*0.009));
-            }
-          }
-          // bottom rail shadow line just above the skirting bead
-          ctx.fillStyle = "rgba(28,16,8,"+(0.40*_wallA).toFixed(3)+")";
-          ctx.fillRect(x, _wt2 + wallH*0.870, rayStep, Math.max(1.4, wallH*0.006));
-          // chair-height scuffs along the lower panels
-          if (_detail > 0.2) {
-            var _wnSc = Math.pow(0.5 + 0.5*Math.sin(wallX*53.9 + _wnSeed*37.0), 7);
-            if (_wnSc > 0.4) {
-              ctx.fillStyle = "rgba(30,18,10,"+(0.24*_wallA*_detail*_wnSc).toFixed(3)+")";
-              ctx.fillRect(x, _wt2 + wallH*0.848, rayStep, wallH*0.014);
-            }
-          }
-          // dado rail: shadow groove under, rounded bead, bright crest
-          ctx.fillStyle = "rgba(34,20,10,"+(0.48*_wallA).toFixed(3)+")";
-          ctx.fillRect(x, _wt2 + wallH*0.640, rayStep, Math.max(1.4, wallH*0.007));
-          ctx.fillStyle = shade("#66452c", _wnB * 0.92);
-          ctx.fillRect(x, _wt2 + wallH*0.628, rayStep, wallH*0.012);
-          ctx.fillStyle = shade("#8a6544", _wnB * 1.10);
-          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, wallH*0.013);
-          ctx.fillStyle = "rgba(255,228,190,"+(0.40*_wallA).toFixed(3)+")";
-          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, 1.6);
-          // soft shadow the rail throws on the lining above it
-          ctx.fillStyle = "rgba(40,26,14,"+(0.14*_wallA).toFixed(3)+")";
-          ctx.fillRect(x, _wt2 + wallH*0.593, rayStep, wallH*0.022);
         }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
@@ -17292,12 +17202,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         return;
       }
       if (key === " " && state.page === "play") { e.preventDefault(); jump(); }
-      if (key === "f" && state.page === "play") { toggleAim(); }
-      if (key === "c" && state.page === "play") { toggleCrouch(); }
+      if (key === "f" && state.page === "play" && !e.repeat) { toggleAim(); }
+      if (key === "c" && state.page === "play" && !e.repeat) { toggleCrouch(); }
       if (key === "r" && state.page === "play") { reload(); }
       if (state.page === "play" && ["1","2","3","4","5","6","7"].indexOf(key) >= 0) { switchWeapon(parseInt(key, 10) - 1); }
-      if (key === "e" && state.page === "play") { if (!toggleLadder() && !toggleDoor()) toggleVehicle(); }
-      if (key === "p" && state.page === "play") { $("pauseBtn").click(); }
+      if (key === "e" && state.page === "play" && !e.repeat) { if (state.inVehicle) toggleVehicle(); else if (!toggleLadder() && !toggleDoor()) toggleVehicle(); }
+      if (key === "p" && state.page === "play" && !e.repeat) { $("pauseBtn").click(); }
       if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
     document.addEventListener("keyup", function(e){ state.keys[(e.key || "").toLowerCase()] = false; });
