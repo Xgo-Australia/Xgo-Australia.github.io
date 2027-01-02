@@ -6205,6 +6205,156 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic wall-mounted garden hose reel
+      // (ned-kelly-hose-reel-20270102-1532): the house, beach huts and
+      // log cabin now have a garden hose reel bolted to the wall like a
+      // real Aussie home - a round reel of coiled green hose with
+      // concentric coil rings and a sunlit top edge, a dark side plate
+      // rim, a centre hub with a crank handle, a steel wall bracket, a
+      // brass garden tap with a red wheel handle beside it, and the
+      // loose hose tail dropping to the ground ending in a spray
+      // nozzle, with a soft dusk shadow. Seeded per building so some
+      // have none and the hose colour varies (green, blue, charcoal);
+      // clear of the letterbox, wheelie bins and meter box. Column-based at
+      // true distance, skipped on far/small facades; no gameplay, HUD,
+      // menu, map or collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bSign==="HOUSE" || _bSign==="BEACH HUT" || _bSign==="LOG CABIN") && wallH > 44) {
+        var _hrSeed = Math.abs(hitBld.x1*53 + hitBld.y1*37) % 10;
+        if (_hrSeed < 8) {
+          var _hrC = 0.065;                          // front corner, beside the letterbox
+          var _hrU = (_facT - _hrC) / 0.026;         // -1..1 across the reel
+          if (_hrU > -1.55 && _hrU < 1.45) {
+            var _hrGround = _wt2 + wallH;
+            var _hrCy = _wt2 + wallH*0.60;           // reel centre height
+            var _hrR = wallH*0.135;                  // reel radius
+            var _hau = Math.abs(_hrU);
+            var _hrCol = ["#2f6e3e","#2c5d8a","#3a3f42"][_hrSeed % 3];
+            // soft shadow thrown along the wall to the right and below
+            if (_hrU > 0.9 && _hrU < 1.45) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.24*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hrCy - _hrR*0.85, rayStep, _hrR*1.9);
+            }
+            // steel wall bracket behind the reel, bolts at the corners
+            if (_hau < 0.34) {
+              ctx.fillStyle = shade("#6d6a60", Math.max(0.45, bright));
+              ctx.fillRect(x, _hrCy - _hrR*1.12, rayStep, _hrR*2.24);
+              if (_hau > 0.26) {
+                ctx.fillStyle = "rgba(24,22,18,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _hrCy - _hrR*1.12, rayStep, _hrR*2.24);
+              }
+              if (_hau < 0.12) {
+                ctx.fillStyle = shade("#b9b4a2", Math.max(0.45, bright));
+                ctx.fillRect(x, _hrCy - _hrR*1.06, rayStep, wallH*0.016);
+                ctx.fillRect(x, _hrCy + _hrR*1.06 - wallH*0.016, rayStep, wallH*0.016);
+              }
+            }
+            // brass garden tap beside the reel with a red wheel handle
+            if (_hrU > -1.42 && _hrU < -1.08) {
+              var _tapY = _hrCy - _hrR*0.55;
+              // pipe stub out of the wall and the tap body
+              ctx.fillStyle = shade("#a8823c", Math.max(0.5, bright));
+              ctx.fillRect(x, _tapY, rayStep, wallH*0.030);
+              ctx.fillRect(x, _tapY + wallH*0.030, rayStep, wallH*0.055); // down spout
+              ctx.fillStyle = "rgba(60,44,16,"+(0.55*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _tapY + wallH*0.072, rayStep, wallH*0.013); // spout mouth
+              // stem up to the wheel handle
+              if (_hrU > -1.32 && _hrU < -1.18) {
+                ctx.fillStyle = shade("#8a6c30", Math.max(0.5, bright));
+                ctx.fillRect(x, _tapY - wallH*0.045, rayStep, wallH*0.045);
+              }
+              // red wheel handle: rim arc top and bottom, spokes between
+              var _whU = (_hrU + 1.25) / 0.17, _whR = wallH*0.042;
+              var _whDy = _whR * Math.sqrt(Math.max(0, 1 - _whU*_whU));
+              var _whCy = _tapY - wallH*0.055;
+              ctx.fillStyle = shade("#9c2f26", Math.max(0.5, bright));
+              ctx.fillRect(x, _whCy - _whDy, rayStep, Math.max(2, wallH*0.012));
+              ctx.fillRect(x, _whCy + _whDy - Math.max(2, wallH*0.012), rayStep, Math.max(2, wallH*0.012));
+              if (Math.abs(_whU) < 0.16) {
+                ctx.fillRect(x, _whCy - _whDy, rayStep, _whDy*2);          // vertical spoke
+              }
+              ctx.fillStyle = shade("#c8c2ae", Math.max(0.5, bright));
+              ctx.fillRect(x, _whCy - wallH*0.010, rayStep, wallH*0.020);  // hub nut
+              // short connector hose from the tap curving to the reel
+              if (_hrU > -1.10 && _hrU < -0.92) {
+                ctx.fillStyle = shade(_hrCol, Math.max(0.45, bright*0.9));
+                ctx.fillRect(x, _tapY + wallH*0.085, rayStep, wallH*0.026);
+              }
+            }
+            // the reel itself: coiled hose disc, banded by coil ring
+            if (_hau < 1) {
+              var _hrDy = _hrR * Math.sqrt(Math.max(0, 1 - _hrU*_hrU));
+              var _bands = 18, _bh = (_hrDy*2) / _bands;
+              for (var _bi = 0; _bi < _bands; _bi++) {
+                var _bv = ((_bi + 0.5) / _bands) * 2 - 1;   // -1..1 vertical in disc
+                var _br = Math.sqrt(_hrU*_hrU + _bv*_bv);   // ring radius 0..1
+                var _ring = Math.floor(_br * 5.5) % 2;
+                var _tone = (1.12 - _bv*0.16) * (_ring ? 0.82 : 1.0);
+                ctx.fillStyle = shade(_hrCol, Math.max(0.42, bright) * _tone);
+                ctx.fillRect(x, _hrCy - _hrDy + _bi*_bh, rayStep, _bh + 0.6);
+              }
+              // dark side-plate rim around the coil
+              ctx.fillStyle = "rgba(22,24,22,"+(0.65*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hrCy - _hrDy, rayStep, Math.max(2, wallH*0.014));
+              ctx.fillRect(x, _hrCy + _hrDy - Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.014));
+              if (_hau > 0.93) {
+                ctx.fillRect(x, _hrCy - _hrDy, rayStep, _hrDy*2);
+              }
+              // sunlit top edge of the coil
+              ctx.fillStyle = "rgba(255,234,198,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hrCy - _hrDy, rayStep, 1.6);
+              // centre hub and axle cap
+              if (_hau < 0.20) {
+                var _hubDy = _hrR*0.22 * Math.sqrt(Math.max(0, 1 - (_hrU/0.20)*(_hrU/0.20)));
+                ctx.fillStyle = shade("#4a4d4a", Math.max(0.5, bright));
+                ctx.fillRect(x, _hrCy - _hubDy, rayStep, _hubDy*2);
+                if (_hau < 0.07) {
+                  ctx.fillStyle = shade("#c8c2ae", Math.max(0.5, bright));
+                  ctx.fillRect(x, _hrCy - wallH*0.014, rayStep, wallH*0.028);
+                }
+              }
+              // crank handle arm sweeping down-right from the hub
+              var _crT = (_hrU - 0.05) / 0.62;              // 0 at hub, 1 at grip
+              if (_crT > 0 && _crT < 1) {
+                var _crY = _hrCy + _hrR*(0.10 + _crT*0.72);
+                ctx.fillStyle = shade("#3c3f3c", Math.max(0.45, bright));
+                ctx.fillRect(x, _crY, rayStep, Math.max(2.2, wallH*0.016));
+                if (_crT > 0.86) {                          // wooden grip knob
+                  ctx.fillStyle = shade("#8a5c34", Math.max(0.5, bright));
+                  ctx.fillRect(x, _crY - wallH*0.012, rayStep, wallH*0.052);
+                  ctx.fillStyle = "rgba(255,226,180,"+(0.4*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _crY - wallH*0.012, rayStep, 1.6);
+                }
+              }
+              // dust low on the coil
+              ctx.fillStyle = "rgba(140,116,84,"+(0.20*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hrCy + _hrDy - wallH*0.030, rayStep, wallH*0.030);
+            }
+            // loose hose tail dropping from the reel to the ground,
+            // ending in a brass spray nozzle resting by the wall
+            if (_hrU > 0.55 && _hrU < 0.95) {
+              var _tailTop = _hrCy + _hrR*0.72;
+              var _tailBot = _hrGround - wallH*0.020;
+              var _tailU = (_hrU - 0.75) / 0.20;
+              if (Math.abs(_tailU) < 0.55) {
+                ctx.fillStyle = shade(_hrCol, Math.max(0.45, bright*0.95));
+                ctx.fillRect(x, _tailTop, rayStep, _tailBot - _tailTop);
+                if (Math.abs(_tailU) < 0.18) {
+                  ctx.fillStyle = "rgba(255,234,198,"+(0.35*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _tailTop, rayStep, _tailBot - _tailTop);
+                }
+                // spray nozzle at the end of the tail
+                ctx.fillStyle = shade("#a8823c", Math.max(0.5, bright));
+                ctx.fillRect(x, _tailBot - wallH*0.075, rayStep, wallH*0.055);
+                ctx.fillStyle = shade("#9c2f26", Math.max(0.5, bright));
+                ctx.fillRect(x, _tailBot - wallH*0.095, rayStep, wallH*0.020); // trigger grip
+                ctx.fillStyle = "rgba(40,30,12,"+(0.6*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _tailBot - wallH*0.028, rayStep, wallH*0.010); // nozzle mouth
+              }
+            }
+          }
+        }
+      }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
