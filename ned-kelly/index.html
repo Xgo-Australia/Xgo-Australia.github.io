@@ -7853,6 +7853,131 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic external hot-water system
+      // (ned-kelly-hot-water-20270102-1901): most brick/board buildings
+      // now have a proper Aussie storage hot-water cylinder standing
+      // against the wall like a real home - a tall enamel tank with
+      // cylindrical shading and a warm highlight down its sun side, a
+      // domed top cap, a rolled seam ring, a maker's label plate with
+      // rating ticks, lagged copper pipes running up the wall, a brass
+      // pressure-relief valve with its drain pipe dropping to the
+      // ground, a rust-stained base ring on a concrete slab, dust low
+      // on the enamel and a soft dusk shadow. Seeded per building so
+      // some have none and the enamel colour varies (cream, pale grey,
+      // heritage green); between the wheelie bins and the meter box,
+      // clear of the air-con, letterbox, hose reel and downpipe.
+      // Column-based at true distance, skipped on far/small facades;
+      // no gameplay, HUD, menu, map or collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board") &&
+          _bSign!=="GARAGE" && _bSign!=="SHED" && _bSign!=="TRACK SHED" && wallH > 44) {
+        var _hwSeed = Math.abs(hitBld.x1*59 + hitBld.y1*23) % 10;
+        if (_hwSeed < 7) {
+          var _hwC = 0.515;                         // between bins and meter box
+          var _hwU = (_facT - _hwC) / 0.028;        // -1..1 across the tank
+          if (_hwU > -1.7 && _hwU < 2.2) {
+            var _hwGround = _wt2 + wallH;
+            var _hwTop = _hwGround - wallH*0.615;   // shoulder of the tank
+            var _hwBot = _hwGround - wallH*0.022;   // base ring on the slab
+            var _hau2 = Math.abs(_hwU);
+            var _hwCol = ["#e3dcc6","#c9cdc9","#47604e"][_hwSeed % 3];
+            var _hwTone = 1.20 - ((_hwU + 1) / 2) * 0.58;  // round-tank shading
+            // soft shadow thrown along the wall to the right
+            if (_hwU > 1.0 && _hwU < 2.2) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.24*(2.2-_hwU)/1.2*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hwTop + wallH*0.04, rayStep, _hwBot - _hwTop);
+            }
+            // concrete slab the tank stands on, wider than the base
+            if (_hau2 < 1.45) {
+              ctx.fillStyle = shade("#9a9484", Math.max(0.42, bright*0.92));
+              ctx.fillRect(x, _hwGround - wallH*0.022, rayStep, wallH*0.022);
+              ctx.fillStyle = "rgba(255,240,210,"+(0.26*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hwGround - wallH*0.022, rayStep, 1.3);
+              if (_hau2 > 1.32) {
+                ctx.fillStyle = "rgba(24,18,12,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _hwGround - wallH*0.022, rayStep, wallH*0.022);
+              }
+            }
+            // lagged pipes running up the wall beside the tank, with a
+            // darker lagging seam and a sunlit edge
+            if (_hwU > 1.12 && _hwU < 1.42) {
+              ctx.fillStyle = shade("#b8b0a0", Math.max(0.42, bright));
+              ctx.fillRect(x, _wt2 + wallH*0.06, rayStep, _hwTop - _wt2 + wallH*0.02);
+              if (_hwU > 1.30) {
+                ctx.fillStyle = "rgba(40,34,26,"+(0.5*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.06, rayStep, _hwTop - _wt2 + wallH*0.02);
+              }
+              ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.06, rayStep, 1.3);
+              // copper elbow where the pipes turn into the tank top
+              ctx.fillStyle = shade("#a06a42", Math.max(0.45, bright));
+              ctx.fillRect(x, _hwTop - wallH*0.012, rayStep, wallH*0.030);
+            }
+            if (_hau2 < 1) {
+              // domed top cap: the crown rises toward the middle
+              var _hwDome = _hwTop - wallH*0.045*(1 - _hau2*_hau2);
+              ctx.fillStyle = shade(_hwCol, Math.max(0.45, bright) * _hwTone * 1.08);
+              ctx.fillRect(x, _hwDome, rayStep, _hwTop - _hwDome + wallH*0.012);
+              ctx.fillStyle = "rgba(255,244,214,"+(0.34*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hwDome, rayStep, 1.5);
+              // tank body in enamel, shaded round its curve
+              ctx.fillStyle = shade(_hwCol, Math.max(0.42, bright) * _hwTone);
+              ctx.fillRect(x, _hwTop, rayStep, _hwBot - _hwTop);
+              // warm highlight stripe down the sun side of the curve
+              if (_hwU > -0.62 && _hwU < -0.30) {
+                ctx.fillStyle = "rgba(255,238,200,"+(0.20*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _hwTop + wallH*0.02, rayStep, _hwBot - _hwTop - wallH*0.04);
+              }
+              // rolled seam rings top and bottom, shadow under each
+              ctx.fillStyle = shade(_hwCol, Math.max(0.42, bright) * _hwTone * 0.82);
+              ctx.fillRect(x, _hwTop + wallH*0.012, rayStep, wallH*0.010);
+              ctx.fillRect(x, _hwBot - wallH*0.052, rayStep, wallH*0.010);
+              ctx.fillStyle = "rgba(24,18,12,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hwTop + wallH*0.022, rayStep, wallH*0.006);
+              // maker's label plate with rating ticks, mid-tank
+              if (_hau2 < 0.52) {
+                ctx.fillStyle = shade("#ece5d2", Math.max(0.45, bright) * _hwTone);
+                ctx.fillRect(x, _hwTop + wallH*0.16, rayStep, wallH*0.11);
+                if (_hau2 > 0.44) {
+                  ctx.fillStyle = "rgba(60,50,36,"+(0.55*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _hwTop + wallH*0.16, rayStep, wallH*0.11);
+                }
+                ctx.fillStyle = shade("#9c2f26", Math.max(0.45, bright));
+                ctx.fillRect(x, _hwTop + wallH*0.175, rayStep, wallH*0.018);
+                for (var _hwi = 0; _hwi < 3; _hwi++) {
+                  ctx.fillStyle = "rgba(60,54,44,"+(0.65*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _hwTop + wallH*(0.208 + _hwi*0.020), rayStep, wallH*0.007);
+                }
+              }
+              // brass pressure-relief valve on the upper side, with its
+              // drain pipe dropping straight to the slab
+              if (_hwU > 0.62 && _hwU < 0.86) {
+                ctx.fillStyle = shade("#b08a4a", Math.max(0.5, bright));
+                ctx.fillRect(x, _hwTop + wallH*0.055, rayStep, wallH*0.028);
+                ctx.fillStyle = "rgba(255,240,200,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _hwTop + wallH*0.055, rayStep, 1.3);
+                ctx.fillStyle = shade("#8a6a3e", Math.max(0.42, bright));
+                ctx.fillRect(x, _hwTop + wallH*0.083, rayStep, _hwBot - _hwTop - wallH*0.083);
+              }
+              // rust-stained base ring and dust low on the enamel
+              ctx.fillStyle = shade("#6e4a34", Math.max(0.40, bright) * _hwTone);
+              ctx.fillRect(x, _hwBot - wallH*0.034, rayStep, wallH*0.034);
+              var _hwRust = Math.sin(_hwU*11 + _hwSeed*4.7);
+              if (_hwRust > 0.3) {
+                ctx.fillStyle = "rgba(122,66,36,"+(0.30*_wallA*(_hwRust-0.3)/0.7).toFixed(3)+")";
+                ctx.fillRect(x, _hwBot - wallH*0.10, rayStep, wallH*0.07);
+              }
+              ctx.fillStyle = "rgba(206,182,146,"+(0.16*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _hwBot - wallH*0.13, rayStep, wallH*0.05);
+              // dark edge lines where the curve turns away at each side
+              if (_hau2 > 0.90) {
+                ctx.fillStyle = "rgba(20,16,12,"+(0.38*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _hwTop, rayStep, _hwBot - _hwTop);
+              }
+            }
+          }
+        }
+      }
       // Realistic wall-mounted letterbox
       // (ned-kelly-letterbox-20270102-1522): the house and beach huts
       // now have a powder-coated Aussie letterbox screwed to the wall
