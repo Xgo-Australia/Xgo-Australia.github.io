@@ -7273,6 +7273,99 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillStyle = "rgba(24,14,8,"+(0.55*_wallA).toFixed(3)+")";
           ctx.fillRect(x, _wt2 + wallH*0.994, rayStep, Math.max(1.4, wallH*0.006));
         }
+        // Realistic framed timber wainscot panelling
+        // (ned-kelly-wainscot-panels-20270102-2037): the lower interior
+        // wall between the skirting and waist height becomes proper
+        // tongue-and-groove wainscot like an old Aussie pub or homestead
+        // - a profiled dado rail with a rounded top bead and shadow
+        // groove under it, framed recessed panels (two per wall cell)
+        // with bevelled inner edges catching lamplight on one side and
+        // falling into shadow on the other, vertical stiles between
+        // panels, fine vertical grain in the panel faces, nail heads
+        // along the stiles, and scuffs low down where chairs and boots
+        // knock it. Seeded per wall cell, column-based at true
+        // distance, interiors only; no gameplay, HUD, menu, map or
+        // collision changes.
+        if (wallH > 40) {
+          var _wnB = Math.max(0.3, Math.min(1.05, bright));
+          var _wnSeed = ((Math.abs(gx*53+gy*31)) % 10) / 10;
+          var _wnTop = 0.615, _wnBot = 0.894;
+          // panel face ground: warm varnished timber, darker low down
+          ctx.fillStyle = shade("#6e4f36", _wnB * (0.92 + 0.12*_wnSeed));
+          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, wallH*(_wnBot-_wnTop));
+          ctx.fillStyle = "rgba(34,20,10,"+(0.20*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.83, rayStep, wallH*0.064);
+          // two framed panels per wall cell
+          var _wnU = (wallX*2 + _wnSeed*0.0) % 1;   // 0..1 across one panel
+          var _wnIn = _wnU > 0.16 && _wnU < 0.84;   // inside the frame
+          if (_wnIn) {
+            // recessed panel face, slightly paler than the frame
+            ctx.fillStyle = shade("#7d5c3e", _wnB * (0.96 + 0.08*_wnSeed));
+            ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
+            // bevels: lamplight on the left/top inner edge, shadow right
+            if (_wnU < 0.24) {
+              ctx.fillStyle = "rgba(255,220,175,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
+            } else if (_wnU > 0.76) {
+              ctx.fillStyle = "rgba(28,16,8,"+(0.38*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, wallH*0.170);
+            }
+            ctx.fillStyle = "rgba(255,220,175,"+(0.22*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _wt2 + wallH*0.672, rayStep, Math.max(1.4, wallH*0.008));
+            ctx.fillStyle = "rgba(28,16,8,"+(0.34*_wallA).toFixed(3)+")";
+            ctx.fillRect(x, _wt2 + wallH*0.834, rayStep, Math.max(1.4, wallH*0.008));
+            if (_detail > 0.2) {
+              // fine vertical grain in the panel face
+              var _wnGr = 0.5 + 0.5 * _aa138 * Math.sin(wallX*212.6 + _wnSeed*23.0 + Math.sin(wallX*31.4)*1.4);
+              ctx.fillStyle = "rgba(40,24,12,"+(0.16*_wallA*_detail*_wnGr).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.680, rayStep, wallH*0.154);
+              ctx.fillStyle = "rgba(255,214,165,"+(0.10*_wallA*_detail*(1-_wnGr)).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.680, rayStep, wallH*0.154);
+            }
+          } else {
+            // stile between panels: raised, light on its left arris,
+            // shadow gap where it meets each panel frame
+            ctx.fillStyle = shade("#77563c", _wnB * 1.02);
+            ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
+            if (_wnU < 0.05 || _wnU > 0.95) {
+              ctx.fillStyle = "rgba(255,220,175,"+(0.26*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
+            }
+            if ((_wnU > 0.12 && _wnU < 0.16) || (_wnU > 0.84 && _wnU < 0.88)) {
+              ctx.fillStyle = "rgba(28,16,8,"+(0.42*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.222);
+            }
+            if (_detail > 0.2 && _wnU > 0.44 && _wnU < 0.56) {
+              // nail heads up the stile centre
+              ctx.fillStyle = "rgba(26,16,8,"+(0.55*_wallA*_detail).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.700, rayStep, Math.max(2, wallH*0.009));
+              ctx.fillRect(x, _wt2 + wallH*0.812, rayStep, Math.max(2, wallH*0.009));
+            }
+          }
+          // bottom rail shadow line just above the skirting bead
+          ctx.fillStyle = "rgba(28,16,8,"+(0.40*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.870, rayStep, Math.max(1.4, wallH*0.006));
+          // chair-height scuffs along the lower panels
+          if (_detail > 0.2) {
+            var _wnSc = Math.pow(0.5 + 0.5*Math.sin(wallX*53.9 + _wnSeed*37.0), 7);
+            if (_wnSc > 0.4) {
+              ctx.fillStyle = "rgba(30,18,10,"+(0.24*_wallA*_detail*_wnSc).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.848, rayStep, wallH*0.014);
+            }
+          }
+          // dado rail: shadow groove under, rounded bead, bright crest
+          ctx.fillStyle = "rgba(34,20,10,"+(0.48*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.640, rayStep, Math.max(1.4, wallH*0.007));
+          ctx.fillStyle = shade("#66452c", _wnB * 0.92);
+          ctx.fillRect(x, _wt2 + wallH*0.628, rayStep, wallH*0.012);
+          ctx.fillStyle = shade("#8a6544", _wnB * 1.10);
+          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, wallH*0.013);
+          ctx.fillStyle = "rgba(255,228,190,"+(0.40*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*_wnTop, rayStep, 1.6);
+          // soft shadow the rail throws on the lining above it
+          ctx.fillStyle = "rgba(40,26,14,"+(0.14*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _wt2 + wallH*0.593, rayStep, wallH*0.022);
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
