@@ -10,6 +10,7 @@
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
 <!-- ned-kelly-corrugated-iron-20270101-0025 -->
 <!-- ned-kelly-smooth-walls-3d-furniture-20270102-1442 -->
+<!-- ned-kelly-crate-small-solid-20270102-1522: supply crate smaller, static solid props, ground-anchored fine-detail scale pass -->
 <!-- ned-kelly-dirt-ground-20270101-0035 -->
 <!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
 <!-- ned-kelly-muzzle-flash-20270101-0055 -->
@@ -1425,7 +1426,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function toggleDoor(){ var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
     if(ds.target>0.5){ // closing — never shut it on the player in the doorway
-      if(Math.floor(state.px)===nd.b.door.x&&Math.floor(state.py)===nd.b.door.y){
+      if(Math.hypot(state.px-(nd.b.door.x+0.5),state.py-(nd.b.door.y+0.5))<0.9){ // body overlap guard: closing here trapped Ned in the doorway cell
         showGameMsg("Step clear of the doorway first, then close the "+nd.b.sign+" door."); return true; }
       ds.target=0; showGameMsg("Closing the "+nd.b.sign+" door…");
     } else { ds.target=1; showGameMsg("Opening the "+nd.b.sign+" door — walk on in!"); }
@@ -1576,15 +1577,35 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     {x:17.5,y:16.5,r:0.34,kind:"barrel"},
     {x:16.6,y:17.3,r:0.32,kind:"crate"}
   ];
+  // Solid world props (ned-kelly-crate-small-solid-20270102-1522): crates,
+  // furniture, barrels, trees and rocks are static solid objects on every
+  // map — Ned/NPCs/vehicle slide around them, never walk inside a crate so
+  // it looks stuck to Ned. Radii are a touch under the visible sprite.
+  var SOLID_PROP_R = {crate:0.26,barrel:0.23,table:0.30,chair:0.17,shelf:0.32,
+    counter:0.36,workbench:0.34,tyre:0.27,bottles:0.18,watertank:0.44,
+    campfire:0.40,logseat:0.32,signpost:0.20,umbrella:0.22,surfboard:0.18,post:0.18};
+  var _solidCache={key:"",list:[]};
+  function solidPropHit(x,y,r){
+    var key=(state.mapId||"")+":"+(state.props||[]).length+":"+(state.trees||[]).length+":"+(state.rocks||[]).length;
+    if (_solidCache.key!==key){ _solidCache.key=key; _solidCache.list=[];
+      var lists=[state.props,state.trees,state.rocks];
+      for (var li=0;li<lists.length;li++){ var arr=lists[li]||[];
+        for (var i=0;i<arr.length;i++){ var pr=arr[i];
+          var prr = li===0 ? SOLID_PROP_R[pr.kind] : Math.min(pr.r||0.3,0.36);
+          if (prr!=null) _solidCache.list.push({x:pr.x,y:pr.y,r:prr,kind:pr.kind,ref:pr});
+        } } }
+    for (var j=0;j<_solidCache.list.length;j++){ var sp=_solidCache.list[j];
+      var dx=x-sp.x; if (dx>1||dx<-1) continue;
+      var dy=y-sp.y; if (dy>1||dy<-1) continue;
+      var rr=r+sp.r;
+      if (dx*dx+dy*dy < rr*rr) return sp.ref;
+    }
+    return null;
+  }
   function canStand(x,y,r){
     r = r || 0.22;
     if (isWall(x-r,y-r)||isWall(x+r,y-r)||isWall(x-r,y+r)||isWall(x+r,y+r)) return false;
-    if (state.mapId === "town") {
-      for (var pi=0;pi<PLAZA_SOLID.length;pi++){
-        var pp=PLAZA_SOLID[pi], dx=x-pp.x, dy=y-pp.y, rr=r+pp.r;
-        if (dx*dx+dy*dy < rr*rr) return false;
-      }
-    }
+    if (solidPropHit(x,y,r)) return false;
     return true;
   }
   function randomOpen(){
@@ -1631,9 +1652,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         _ip("shelf",_ix+1.9,_iy+1.4,"#6a5a44"); _ip("crate",_ix+1.9,_jy-1.3,"#8a6238");
         _ip("barrel",_jx-0.7,_iy+2.3,"#4a6a8a");
       }else{
-        _ip("table",_ix+1.5,_iy+1.5); _ip("chair",_ix+1.5,_iy+2.4,"#6d4c41");
-        _ip("crate",_jx-1.4,_jy-1.4,"#8a6238"); _ip("barrel",_jx-0.6,_jy-0.6,"#6d4c41");
-        _ip("shelf",_jx-1.5,_iy+1.4,"#7a5636");
+        // Furniture along north/south walls, centre + doorway lane clear
+        // now that props are solid (lifeguard/beach hut were blocked).
+        _ip("table",_ix+1.4,_iy+0.85); _ip("chair",_ix+2.3,_iy+0.85,"#6d4c41");
+        _ip("crate",_jx-1.3,_jy-0.85,"#8a6238"); _ip("barrel",_jx-2.2,_jy-0.85,"#6d4c41");
+        _ip("shelf",_jx-1.4,_iy+0.85,"#7a5636");
       }
     }
     if (bush) {
@@ -1865,10 +1888,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                [x-NPC_R,y],[x+NPC_R,y],[x,y-NPC_R],[x,y+NPC_R]];
     for (var i=0;i<pts.length;i++){ var c = cellAt(pts[i][0], pts[i][1]);
       if (c === "i" || c === "D" || c === "B" || c === "W" || c === "#" || c === "~" || c === "R") return false; }
-    var solids = (state.trees||[]).concat(state.rocks||[]).concat(state.traffic||[]);
-    var props = state.props||[];
-    for (var pi=0;pi<props.length;pi++){ var pr=props[pi];
-      if (/^(watertank|campfire|logseat|signpost|barrel|crate|umbrella|post)$/.test(pr.kind)) solids.push(pr); }
+    var solids = (state.traffic||[]); // props/trees/rocks already checked via canStand
     for (var si=0;si<solids.length;si++){ var so=solids[si];
       var sdx=x-so.x, sdy=y-so.y, sr=NPC_R+Math.min(so.r||0.3,0.42);
       if (sdx*sdx+sdy*sdy < sr*sr) return false; }
@@ -3029,6 +3049,15 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                      aimForward:0.13, aimStrafe:0.09, accel:0.74, brake:0.72, decel:0.70 }; // ned-kelly-movement-20270101-1709: ~40% faster + snappier accel (1 Jan 2027, moelzy: movement too slow)
   function slideMove(dx, dy, radius){
     // Try full move, then each axis, then tangential slide + corner assist.
+    // If Ned somehow starts inside a solid prop, let him walk out (walls
+    // still block) instead of trapping him in the crate.
+    var _escHit = solidPropHit(state.px,state.py,radius);
+    if (_escHit && !isWall(state.px+dx,state.py+dy)){
+      var _d0=(state.px-_escHit.x)*(state.px-_escHit.x)+(state.py-_escHit.y)*(state.py-_escHit.y);
+      var _d1=(state.px+dx-_escHit.x)*(state.px+dx-_escHit.x)+(state.py+dy-_escHit.y)*(state.py+dy-_escHit.y);
+      var _destHit = solidPropHit(state.px+dx,state.py+dy,radius);
+      if (_d1>_d0 && (!_destHit || _destHit===_escHit)){ state.px+=dx; state.py+=dy; return {x:dx,y:dy}; }
+    }
     var steps = 4, movedX = 0, movedY = 0;
     for (var i = 0; i < steps; i++){
       var sx = dx / steps, sy = dy / steps, ox = state.px, oy = state.py;
@@ -6255,13 +6284,32 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var diffAng = t._pa;
       var sx = W/2 + (diffAng/(0.5 - 0.22 * (state.aimBlend || 0)))*(W/2);
       var size = Math.max(18, 420/dist); var rawSize = size;
-      if (/^(pickup|bonus|crypto|marker)/.test(t.kind||"")) size = Math.min(size, 90);
-      else if (t.kind==="rock") size = Math.min(size, 170);
-      else if (t.kind==="tree"||t.kind==="palm") size = Math.min(size, 330);
+      // Fine-detail scale (ned-kelly-crate-small-solid-20270102-1522):
+      // crate/table/barrel/umbrella etc. were missing the furniture cap
+      // and used the generic 420/dist up to 300, so a supply crate at
+      // arm's length filled the screen and looked stuck to Ned. Each prop
+      // now has a realistic size vs Ned/doorway, still readable.
+      if (/^(pickup|bonus|crypto|marker)/.test(t.kind||"")) size = Math.min(64, Math.max(13, 160/dist));
+      else if (t.kind==="crate") size = Math.min(105, Math.max(16, 230/dist));
+      else if (t.kind==="table") size = Math.min(125, Math.max(18, 260/dist));
+      else if (t.kind==="barrel") size = Math.min(95, Math.max(15, 200/dist));
+      else if (t.kind==="umbrella") size = Math.min(165, Math.max(24, 340/dist));
+      else if (t.kind==="surfboard") size = Math.min(110, Math.max(18, 250/dist));
+      else if (t.kind==="post") size = Math.min(90, Math.max(14, 210/dist));
+      else if (t.kind==="grass") size = Math.min(70, Math.max(12, 160/dist));
+      else if (t.kind==="watertank") size = Math.min(190, Math.max(28, 420/dist));
+      else if (t.kind==="campfire") size = Math.min(100, Math.max(16, 230/dist));
+      else if (t.kind==="signpost") size = Math.min(130, Math.max(20, 300/dist));
+      else if (t.kind==="logseat") size = Math.min(82, Math.max(14, 190/dist));
+      else if (t.kind==="rock") size = Math.min(125, Math.max(18, 300/dist));
+      else if (t.kind==="tree"||t.kind==="palm") size = Math.min(260, Math.max(30, 500/dist));
       else if (t.kind==="robot"||t.kind==="civilian"||t.kind==="peer") size = Math.min(100, Math.max(11, 172/Math.max(dist,0.9))); // realistic human scale (1 Jan 2027, moelzy: Rangers towered)
       else if (t.kind==="traffic") size = Math.min(92, Math.max(10, 148/Math.max(dist,0.9))); // car scale v2 (moelzy 20:38: giant purple car filled screen) — width 2.24u max ~206px vs human cap 100
       else if (t.kind==="sign"||t.kind==="doorframe"||t.kind==="building") size = Math.min(300, Math.max(16, 330/Math.max(dist,0.9))); // sit on downsized walls
-      else if (/^(shelf|counter|bottles|workbench|tyre|chair)$/.test(t.kind||"")) size = Math.min(size, 135);
+      else if (t.kind==="chair") size = Math.min(92, Math.max(14, 200/dist));
+      else if (t.kind==="tyre") size = Math.min(86, Math.max(14, 210/dist));
+      else if (t.kind==="bottles") size = Math.min(105, Math.max(16, 230/dist));
+      else if (/^(shelf|counter|workbench)$/.test(t.kind||"")) size = Math.min(130, Math.max(18, 300/dist));
       else size = Math.min(size, 300);
       size *= H/450; // sprite visual size constant across Auto/High/2K render resolutions
       var fogB = Math.max(0.25, 1 - dist / 12);
@@ -6315,6 +6363,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         ctx.clip();
       }
       ctx.globalAlpha = 1;
+      // Ground-anchor resized props: sprite bottoms were drawn at
+      // H/2+0.52*size, so shrinking a prop would float it. Shift the
+      // whole sprite so its base sits on the true ground plane at its
+      // distance (same plane as wall bases), at every resolution.
+      if (/^(crate|table|barrel|shelf|counter|bottles|workbench|tyre|chair|umbrella|surfboard|post|grass|watertank|campfire|signpost|logseat|pickup-health|pickup-ammo|pickup-gun)$/.test(t.kind||"")) {
+        var _gOff = Math.min(H*0.46, 335*(H/576)/Math.max(dist,0.35));
+        ctx.translate(0, _gOff - size*0.52);
+      }
       if (t.kind === "peer") {
         // Realistic co-op teammate (ned-kelly-peer-mate-20270101-1642):
         // no longer a flat green rectangle with a dome — your mate is a
@@ -8009,9 +8065,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.stroke();
           // faded stencilled mark on the upper boards, worn by dust
           ctx.save();
-          ctx.globalAlpha = 0.34;
+          ctx.globalAlpha = 0.52;
           ctx.fillStyle = shade("#3a2a18", fogB);
-          ctx.font = "bold " + Math.max(6, Math.round(size*0.085)) + "px sans-serif";
+          ctx.font = "bold " + Math.max(7, Math.round(size*0.115)) + "px sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("SUPPLIES", sx + cw*0.16, fTop + fH*0.20);
           ctx.restore();
