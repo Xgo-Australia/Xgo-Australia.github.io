@@ -7891,7 +7891,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         // map or collision changes.
         if (wallH > 40 && hitCell === "B") {
           var _waHash = Math.abs(gx*29 + gy*83) % 10;
-          if (_waHash < 4) {
+          if (_waHash < 4 && Math.abs(gx*29 + gy*83) % 20 !== 13) { // hash20 13 is the rocking chair (ned-kelly-rocking-chair-20270102-2217)
             var _waB = Math.max(0.3, Math.min(1.05, bright));
             var _waU = wallX;                    // 0..1 across the wall cell
             // soft drop shadow behind the stand on the wainscot
@@ -8573,6 +8573,165 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                   ctx.fillRect(x, _wt2 + wallH*0.890, rayStep, wallH*0.040);
                 }
               }
+            }
+          }
+        }
+        // Realistic timber rocking chair with cushion and throw
+        // (ned-kelly-rocking-chair-20270102-2217): seeded solid
+        // interior walls now stand a homestead rocking chair against
+        // the wainscot - a tall ladder back with a curved top rail
+        // and shaped slats, scrolled arms on turned supports, a
+        // woven cane seat with a faded floral cushion, a knitted
+        // throw draped over one arm, turned front legs and long
+        // curved rockers resting on the floorboards, all with a
+        // soft drop shadow on the panelling. Seeded per wall cell
+        // on hash20 value 13, split out of the washstand's range
+        // (washstand now excludes it) and disjoint from dresser
+        // 4-5, bedstead 6 and fireplace 7+, so the chair never
+        // shares a wall with other furniture; column-based at true
+        // distance, interiors only; no gameplay, HUD, menu, map or
+        // collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _rcHash = Math.abs(gx*29 + gy*83) % 20;
+          if (_rcHash === 13) {
+            var _rcB = Math.max(0.3, Math.min(1.05, bright));
+            var _rcU = wallX;                    // 0..1 across the wall cell
+            var _rcWood = "#6b4a2e", _rcDark = "#4c331e";
+            // soft drop shadow behind the chair on the panelling
+            if (_rcU > 0.255 && _rcU < 0.765) {
+              ctx.fillStyle = "rgba(30,18,8,"+(0.20*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.300, rayStep, wallH*0.660);
+            }
+            // back posts, slightly raked, with rounded finials
+            for (var _rcP = 0; _rcP < 2; _rcP++) {
+              var _rcPX = (_rcU - (_rcP ? 0.655 : 0.345)) / 0.017;
+              if (Math.abs(_rcPX) < 1) {
+                ctx.fillStyle = shade(_rcDark, _rcB * (0.88 + 0.30*(1-Math.abs(_rcPX))));
+                ctx.fillRect(x, _wt2 + wallH*0.305, rayStep, wallH*0.470);
+                var _rcFH = 0.026 * Math.sqrt(Math.max(0, 1-_rcPX*_rcPX));
+                ctx.fillStyle = shade(_rcWood, _rcB * (0.90 + 0.35*(1-Math.abs(_rcPX))));
+                ctx.fillRect(x, _wt2 + wallH*(0.305-_rcFH), rayStep, wallH*(_rcFH+0.010));
+                if (_detail > 0.2 && Math.abs(_rcPX+0.35) < 0.25) {
+                  ctx.fillStyle = "rgba(255,232,190,"+(0.40*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.292, rayStep, wallH*0.012);
+                }
+              }
+            }
+            // curved top rail, dipping gently in the middle
+            if (_rcU > 0.332 && _rcU < 0.668) {
+              var _rcDip = 0.020 * (1 - Math.pow((_rcU-0.5)/0.168, 2));
+              ctx.fillStyle = shade(_rcWood, _rcB * (0.92 + 0.10*Math.sin(_rcU*40.0)));
+              ctx.fillRect(x, _wt2 + wallH*(0.318+_rcDip), rayStep, wallH*0.042);
+              ctx.fillStyle = "rgba(255,236,200,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*(0.318+_rcDip), rayStep, Math.max(1.2, wallH*0.007));
+              // carved centre motif on the top rail
+              var _rcMX = (_rcU - 0.5) / 0.045;
+              if (_detail > 0.18 && Math.abs(_rcMX) < 1) {
+                ctx.fillStyle = shade(_rcDark, _rcB * 0.85);
+                ctx.fillRect(x, _wt2 + wallH*(0.330+_rcDip), rayStep, wallH*0.018);
+              }
+            }
+            // shaped horizontal back slats with grain and sunlit edges
+            for (var _rcS = 0; _rcS < 3; _rcS++) {
+              var _rcSY = 0.405 + _rcS*0.085;
+              if (_rcU > 0.358 && _rcU < 0.642) {
+                var _rcBow = 0.010 * (1 - Math.pow((_rcU-0.5)/0.142, 2));
+                ctx.fillStyle = shade(_rcWood, _rcB * (0.90 + 0.12*Math.sin(_rcU*55.0 + _rcS*2.1)));
+                ctx.fillRect(x, _wt2 + wallH*(_rcSY+_rcBow), rayStep, wallH*0.040);
+                ctx.fillStyle = "rgba(255,236,200,"+(0.26*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(_rcSY+_rcBow), rayStep, Math.max(1.2, wallH*0.006));
+                ctx.fillStyle = "rgba(35,22,12,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(_rcSY+_rcBow+0.034), rayStep, Math.max(1.2, wallH*0.006));
+              }
+            }
+            // scrolled arms on turned front supports
+            for (var _rcA = 0; _rcA < 2; _rcA++) {
+              var _rcAX0 = _rcA ? 0.625 : 0.295, _rcAX1 = _rcA ? 0.705 : 0.375;
+              if (_rcU > _rcAX0 && _rcU < _rcAX1) {
+                ctx.fillStyle = shade(_rcWood, _rcB * 1.02);
+                ctx.fillRect(x, _wt2 + wallH*0.615, rayStep, wallH*0.034);
+                ctx.fillStyle = "rgba(255,240,205,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.615, rayStep, Math.max(1.2, wallH*0.007));
+              }
+              var _rcSX = (_rcU - (_rcA ? 0.680 : 0.320)) / 0.015;
+              if (Math.abs(_rcSX) < 1) {
+                ctx.fillStyle = shade(_rcDark, _rcB * (0.88 + 0.28*(1-Math.abs(_rcSX))));
+                ctx.fillRect(x, _wt2 + wallH*0.649, rayStep, wallH*0.125);
+                // turning bead on the support
+                ctx.fillStyle = shade(_rcWood, _rcB * 1.05);
+                ctx.fillRect(x, _wt2 + wallH*0.700, rayStep, wallH*0.016);
+              }
+            }
+            // woven cane seat, front rail and faded floral cushion
+            if (_rcU > 0.330 && _rcU < 0.670) {
+              var _rcWeave = Math.abs(Math.sin(_rcU*190.0)) > 0.55;
+              ctx.fillStyle = shade(_rcWeave ? "#b99a68" : "#9a7c4e", _rcB * 0.96);
+              ctx.fillRect(x, _wt2 + wallH*0.715, rayStep, wallH*0.038);
+              ctx.fillStyle = shade(_rcDark, _rcB);
+              ctx.fillRect(x, _wt2 + wallH*0.753, rayStep, wallH*0.030);
+              ctx.fillStyle = "rgba(255,236,200,"+(0.24*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.753, rayStep, Math.max(1.2, wallH*0.006));
+            }
+            var _rcCW = (_rcU - 0.5) / 0.155;
+            if (Math.abs(_rcCW) < 1) {
+              var _rcCH = 0.040 * Math.sqrt(Math.max(0, 1-_rcCW*_rcCW));
+              ctx.fillStyle = shade("#a85d52", _rcB * (0.88 + 0.18*(1-Math.abs(_rcCW))));
+              ctx.fillRect(x, _wt2 + wallH*(0.715-_rcCH), rayStep, wallH*(_rcCH+0.012));
+              // faded floral sprigs and piping on the cushion
+              if (_detail > 0.18 && Math.sin(_rcU*150.0) > 0.72) {
+                ctx.fillStyle = shade("#e3cfa8", _rcB);
+                ctx.fillRect(x, _wt2 + wallH*(0.700-_rcCH*0.5), rayStep, Math.max(1.4, wallH*0.010));
+              }
+              if (_detail > 0.18 && Math.abs(_rcCW) > 0.82) {
+                ctx.fillStyle = shade("#7e4238", _rcB);
+                ctx.fillRect(x, _wt2 + wallH*(0.715-_rcCH), rayStep, wallH*(_rcCH+0.012));
+              }
+            }
+            // knitted throw draped over the left arm, stripes + fringe
+            if (_rcU > 0.282 && _rcU < 0.388) {
+              var _rcStripe = Math.floor((_rcU-0.282)/0.018) % 3;
+              ctx.fillStyle = shade(["#7d8a5a","#e3d7ba","#a34a34"][_rcStripe],
+                                    _rcB * (0.92 + 0.08*Math.sin(_rcU*130.0)));
+              ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, wallH*0.185);
+              ctx.fillStyle = "rgba(255,244,215,"+(0.28*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, Math.max(1.2, wallH*0.008));
+              if (_detail > 0.15 && Math.sin(_rcU*320.0) > 0.1) {
+                ctx.fillStyle = shade("#e3d7ba", _rcB * 0.95);
+                ctx.fillRect(x, _wt2 + wallH*0.785, rayStep, wallH*0.028);
+              }
+            }
+            // turned front legs with stretchers between them
+            for (var _rcL = 0; _rcL < 2; _rcL++) {
+              var _rcLX = (_rcU - (_rcL ? 0.645 : 0.355)) / 0.016;
+              if (Math.abs(_rcLX) < 1) {
+                ctx.fillStyle = shade(_rcDark, _rcB * (0.88 + 0.28*(1-Math.abs(_rcLX))));
+                ctx.fillRect(x, _wt2 + wallH*0.783, rayStep, wallH*0.140);
+                ctx.fillStyle = shade(_rcWood, _rcB * 1.05);
+                ctx.fillRect(x, _wt2 + wallH*0.830, rayStep, wallH*0.015);
+                ctx.fillRect(x, _wt2 + wallH*0.895, rayStep, wallH*0.015);
+              }
+            }
+            if (_rcU > 0.360 && _rcU < 0.640) {
+              ctx.fillStyle = shade(_rcWood, _rcB * 0.92);
+              ctx.fillRect(x, _wt2 + wallH*0.862, rayStep, wallH*0.020);
+              ctx.fillStyle = "rgba(255,236,200,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.862, rayStep, Math.max(1.1, wallH*0.005));
+            }
+            // long curved rockers resting on the floorboards
+            for (var _rcR = 0; _rcR < 2; _rcR++) {
+              var _rcRX = (_rcU - (_rcR ? 0.645 : 0.355)) / 0.185;
+              if (Math.abs(_rcRX) < 1) {
+                var _rcRY = 0.958 - 0.030*_rcRX*_rcRX;
+                ctx.fillStyle = shade(_rcDark, _rcB * (0.90 + 0.20*(1-Math.abs(_rcRX))));
+                ctx.fillRect(x, _wt2 + wallH*_rcRY, rayStep, wallH*0.024);
+                ctx.fillStyle = "rgba(255,232,190,"+(0.26*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_rcRY, rayStep, Math.max(1.1, wallH*0.005));
+              }
+            }
+            // soft contact shadow under the rockers
+            if (_rcU > 0.240 && _rcU < 0.760) {
+              ctx.fillStyle = "rgba(28,18,9,"+(0.24*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.978, rayStep, wallH*0.018);
             }
           }
         }
