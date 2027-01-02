@@ -6477,6 +6477,145 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic porch wall lantern (ned-kelly-porchlight-20270102-1727):
+      // brick/board/log buildings now have a warm-glowing coach lantern
+      // mounted on the wall beside the actual front door, like a real
+      // Aussie home at dusk - a dark bronze back plate screwed to the
+      // wall with a scrolled bracket arm and hanging ring, a pitched
+      // metal cap with a ball finial, tapered glass panes in a framed
+      // cage with a bright warm bulb at the centre, a bottom tray with
+      // a drop finial, and a soft steady pool of lamplight washing the
+      // wall and the ground below (no flicker). It only appears on the
+      // door facade, offset to whichever side of the door is clear of
+      // the letterbox/hose reel, meter box and downpipe, and seeded per
+      // building so some have none. Column-based at true distance,
+      // skipped on far/small facades; no gameplay, HUD, menu, map or
+      // collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board" || _bKind==="log") && wallH > 44) {
+        var _plSeed = Math.abs(hitBld.x1*31 + hitBld.y1*57) % 10;
+        var _plLen = side===0 ? (hitBld.y2 - hitBld.y1 + 1) : (hitBld.x2 - hitBld.x1 + 1);
+        var _plDoorWall = side===0 ? (hitBld.door.x === gx)
+                                   : (hitBld.door.y === gy);
+        if (_plSeed < 8 && _plDoorWall) {
+          var _plDoorT = side===0 ? (hitBld.door.y + 0.5 - hitBld.y1) / _plLen
+                                  : (hitBld.door.x + 0.5 - hitBld.x1) / _plLen;
+          var _plOff = 0.74 / _plLen;                 // beside the door frame
+          var _plHalf = 0.205 / _plLen;               // lantern half-width
+          var _plC = -1;
+          for (var _plTry = 0; _plTry < 2 && _plC < 0; _plTry++) {
+            var _plCand = _plDoorT + (_plTry === 0 ? _plOff : -_plOff);
+            var _plLo = _plCand - _plHalf, _plHi = _plCand + _plHalf;
+            // clear of letterbox/hose reel, meter box and downpipe zones
+            if (_plLo > 0.185 && _plHi < 0.93 &&
+                !(_plHi > 0.555 && _plLo < 0.705)) _plC = _plCand;
+          }
+          if (_plC > 0) {
+            var _plU = (_facT - _plC) / _plHalf;      // -1..1 across lantern
+            var _pau = Math.abs(_plU);
+            if (_plU > -3.4 && _plU < 3.4) {
+              var _plGround = _wt2 + wallH;
+              var _plGlassY = _wt2 + wallH*0.375;     // bulb centre height
+              // soft steady lamplight pool on the wall, fading sideways
+              // and down to a warmer pool at the foot of the wall
+              var _plGlow = Math.max(0, 1 - _pau/3.4);
+              _plGlow = _plGlow*_plGlow;
+              if (_plGlow > 0.01) {
+                ctx.fillStyle = "rgba(255,186,92,"+(0.30*_plGlow*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plGlassY - wallH*0.20, rayStep, wallH*0.42);
+                ctx.fillStyle = "rgba(255,176,80,"+(0.19*_plGlow*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plGlassY + wallH*0.22, rayStep, _plGround - _plGlassY - wallH*0.22);
+                ctx.fillStyle = "rgba(255,190,100,"+(0.33*_plGlow*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plGround - wallH*0.045, rayStep, wallH*0.045);
+              }
+              // soft shadow thrown along the wall to the right
+              if (_plU > 1.15 && _plU < 2.0) {
+                ctx.fillStyle = "rgba(18,10,6,"+(0.22*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.26, rayStep, wallH*0.30);
+              }
+              var _plMetal = "#4a3b28", _plTone = 1.16 - ((_plU + 1) / 2) * 0.42;
+              // bronze back plate peeking out behind the lantern body
+              if (_pau < 1.04) {
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone * 0.92);
+                ctx.fillRect(x, _wt2 + wallH*0.205, rayStep, wallH*0.305);
+                if (_pau > 0.96) {                    // plate edge shadow
+                  ctx.fillStyle = "rgba(12,9,6,"+(0.5*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.205, rayStep, wallH*0.305);
+                }
+                if (_pau > 0.88 && _pau < 1.04) {     // mounting screws
+                  ctx.fillStyle = shade("#c8b98e", Math.max(0.5, bright));
+                  ctx.fillRect(x, _wt2 + wallH*0.228, rayStep, wallH*0.016);
+                  ctx.fillRect(x, _wt2 + wallH*0.466, rayStep, wallH*0.016);
+                }
+              }
+              // scrolled bracket arm across the top of the plate
+              if (_pau < 0.92) {
+                var _plArmY = _wt2 + wallH*(0.222 + 0.020*Math.sin(_pau*3.6));
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone);
+                ctx.fillRect(x, _plArmY, rayStep, wallH*0.020);
+                ctx.fillStyle = "rgba(255,220,160,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plArmY, rayStep, 1.4);   // sunlit arm edge
+              }
+              // hanging ring and ball finial above the cap
+              if (_pau < 0.30) {
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone);
+                if (_pau > 0.16) ctx.fillRect(x, _wt2 + wallH*0.232, rayStep, wallH*0.030);
+                if (_pau < 0.17) ctx.fillRect(x, _wt2 + wallH*0.244, rayStep, wallH*0.026);
+              }
+              // pitched metal cap, wider at its eaves than at the crown
+              if (_pau < 1.10) {
+                var _plCapTop = _wt2 + wallH*(0.262 + _pau*0.040);
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone * 1.04);
+                ctx.fillRect(x, _plCapTop, rayStep, _wt2 + wallH*0.312 - _plCapTop);
+                ctx.fillStyle = "rgba(255,214,150,"+(0.38*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plCapTop, rayStep, 1.5); // sunlit cap slope
+                ctx.fillStyle = "rgba(255,190,100,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.300, rayStep, wallH*0.012); // lit eaves rim
+              }
+              // tapered glass panes, warm and bright at the bulb
+              if (_pau < 0.92) {
+                var _plBot = _wt2 + wallH*(0.462 - Math.max(0, _pau - 0.72)*0.14);
+                ctx.fillStyle = shade("#ffcf7a", Math.max(0.88, bright) * (1.16 - _pau*0.26));
+                ctx.fillRect(x, _wt2 + wallH*0.312, rayStep, _plBot - _wt2 - wallH*0.312);
+                ctx.fillStyle = "rgba(255,170,64,"+(0.34*(1-_pau)*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.312, rayStep, _plBot - _wt2 - wallH*0.312);
+                if (_pau < 0.34) {                    // the glowing bulb
+                  ctx.fillStyle = "rgba(255,246,205,"+(0.92*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.338, rayStep, wallH*0.082);
+                  if (_pau < 0.15) {
+                    ctx.fillStyle = "rgba(255,255,240,"+(0.95*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _wt2 + wallH*0.352, rayStep, wallH*0.054);
+                  }
+                }
+                // frame cage: corner posts, centre mullion, mid rail
+                if (_pau > 0.80 || _pau < 0.075) {
+                  ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone);
+                  ctx.fillRect(x, _wt2 + wallH*0.308, rayStep, _plBot - _wt2 - wallH*0.304);
+                }
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone);
+                ctx.fillRect(x, _wt2 + wallH*0.380, rayStep, wallH*0.015);
+                if (_plU > 0.62 && _plU < 0.80) {     // shade-side glass edge
+                  ctx.fillStyle = "rgba(120,70,26,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.312, rayStep, _plBot - _wt2 - wallH*0.312);
+                }
+              }
+              // bottom tray and drop finial under the glass
+              if (_pau < 0.98) {
+                var _plTrayY = _wt2 + wallH*(0.458 - Math.max(0, _pau - 0.72)*0.14);
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone * 0.96);
+                ctx.fillRect(x, _plTrayY, rayStep, wallH*0.026);
+                ctx.fillStyle = "rgba(255,190,100,"+(0.34*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _plTrayY, rayStep, 1.4);  // lamplit tray rim
+              }
+              if (_pau < 0.16) {
+                ctx.fillStyle = shade(_plMetal, Math.max(0.42, bright) * _plTone);
+                ctx.fillRect(x, _wt2 + wallH*0.484, rayStep, wallH*0.034);
+                if (_pau < 0.07) ctx.fillRect(x, _wt2 + wallH*0.518, rayStep, wallH*0.020);
+              }
+            }
+          }
+        }
+      }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
