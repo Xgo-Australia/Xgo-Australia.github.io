@@ -6898,6 +6898,125 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic rooftop satellite dish
+        // (ned-kelly-satellite-dish-20270102-1942): outback homes get
+        // their TV off a dish, so seeded brick/board houses now carry
+        // an offset satellite dish on the clear stretch of roof
+        // clear of the aerial, solar array, whirlybird and chimney -
+        // a pale weathered reflector tilted up at the sky with a
+        // sunlit rim, concave centre shading, faint panel seams and
+        // dust streaks, a feed arm rising from the lower rim to the
+        // LNB at the focal point with two thin support struts, a
+        // galvanised mount pole bolted through a flashing foot on the
+        // roof slope, a black coax cable drooping away to the eave,
+        // and a soft shadow thrown on the iron below. Column-based at
+        // true distance, skipped on far/small facades and shops; no
+        // gameplay, HUD, menu, map or collision changes.
+        if ((_bKind==="brick" || _bKind==="board") &&
+            _bSign!=="SHOP" && _bSign!=="SURF SHOP" && _bSign!=="GARAGE" &&
+            wallH > 44) {
+          var _sdSeed = Math.abs((hitBld ? hitBld.x1*47 + hitBld.y1*67 : gx*47 + gy*67)) % 10;
+          if (_sdSeed < 7) {
+            var _sdC = 0.686 + (_sdSeed % 2) * 0.012;   // between whirlybird and chimney
+            var _sdU = (_facT - _sdC) / 0.037;          // -1..1 across the dish
+            if (_sdU > -1.35 && _sdU < 1.9) {
+              var _sdCy = _wt2 - wallH*0.315;           // reflector centre
+              var _sdR = wallH*0.135;                   // reflector radius (tall)
+              // soft shadow on the roof iron, thrown right and down
+              if (_sdU > 0.15 && _sdU < 1.9) {
+                var _sdSh = Math.sqrt(Math.max(0, 1 - Math.pow((_sdU-0.55)/1.05, 2)));
+                if (_sdSh > 0.05) {
+                  ctx.fillStyle = "rgba(18,10,6,"+(0.16*_sdSh*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _sdCy + _sdR*0.55 - _sdR*_sdSh*0.5, rayStep, _sdR*_sdSh);
+                }
+              }
+              // coax cable drooping from the mount down to the eave
+              if (_sdU > 0.05 && _sdU < 1.55) {
+                var _sdCabY = _sdCy + _sdR*0.85 + _sdU*_sdU*wallH*0.055 +
+                  Math.sin(_sdU*4.2 + _sdSeed) * wallH*0.006;
+                ctx.fillStyle = "rgba(22,22,26,"+(0.72*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _sdCabY, rayStep, Math.max(1.2, wallH*0.007));
+              }
+              // galvanised mount pole + flashing foot on the roof slope
+              if (Math.abs(_sdU + 0.10) < 0.075) {
+                ctx.fillStyle = shade("#9aa2a8", Math.max(0.4, bright) * (_sdU < -0.10 ? 1.08 : 0.82));
+                ctx.fillRect(x, _sdCy + _sdR*0.25, rayStep, (_wt2 - wallH*0.045) - (_sdCy + _sdR*0.25));
+                ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _sdCy + _sdR*0.25, rayStep, (_wt2 - wallH*0.045) - (_sdCy + _sdR*0.25));
+              }
+              if (Math.abs(_sdU + 0.10) < 0.30) {
+                ctx.fillStyle = shade("#7e878e", Math.max(0.4, bright));
+                ctx.fillRect(x, _wt2 - wallH*0.058, rayStep, Math.max(2, wallH*0.020));
+                ctx.fillStyle = "rgba(255,240,210,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 - wallH*0.058, rayStep, 1.3);
+              }
+              // reflector: offset dish tilted up, drawn in soft bands
+              if (Math.abs(_sdU) < 1) {
+                var _sdHalf = _sdR * Math.sqrt(Math.max(0, 1 - _sdU*_sdU));
+                var _sdTop = _sdCy - _sdHalf + _sdU*wallH*0.012;  // slight tilt
+                var _sdBot = _sdCy + _sdHalf + _sdU*wallH*0.012;
+                var _sdBands = 12;
+                for (var _sdK = 0; _sdK < _sdBands; _sdK++) {
+                  var _sdF = (_sdK + 0.5) / _sdBands;   // 0 top rim, 1 bottom rim
+                  var _sdY = _sdTop + (_sdBot - _sdTop) * _sdK / _sdBands;
+                  var _sdH = (_sdBot - _sdTop) / _sdBands + 1;
+                  // concave shading: bright upper-left, shaded lower-right,
+                  // darker towards the focal centre
+                  var _sdConc = Math.sqrt(_sdU*_sdU + Math.pow((_sdF-0.5)*2, 2));
+                  var _sdTone = 1.04 - 0.20*_sdF - 0.10*Math.max(0, _sdU) -
+                    0.13*Math.max(0, 1 - _sdConc*1.6);
+                  ctx.fillStyle = shade("#e4e1d8", Math.max(0.42, bright) * _sdTone);
+                  ctx.fillRect(x, _sdY, rayStep, _sdH);
+                  // faint pressed panel seams radiating from the centre
+                  if (_detail > 0.3 && Math.abs(Math.sin(Math.atan2((_sdF-0.5)*2, _sdU + 0.001)*4)) < 0.16 && _sdConc > 0.25) {
+                    ctx.fillStyle = "rgba(120,124,128,"+(0.28*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _sdY, rayStep, _sdH);
+                  }
+                  // red-dust streaks washed down the face
+                  if (_sdF > 0.45 && Math.sin(_sdU*17 + _sdSeed*2.7) > 0.72) {
+                    ctx.fillStyle = "rgba(150,96,58,"+(0.20*_wallA*(_sdF-0.45)).toFixed(3)+")";
+                    ctx.fillRect(x, _sdY, rayStep, _sdH);
+                  }
+                }
+                // rolled rim: sunlit top edge, shaded underside
+                ctx.fillStyle = "rgba(255,244,216,"+(0.55*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _sdTop, rayStep, Math.max(1.4, wallH*0.010));
+                ctx.fillStyle = "rgba(40,42,48,"+(0.38*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _sdBot - Math.max(1.4, wallH*0.010), rayStep, Math.max(1.4, wallH*0.010));
+                if (Math.abs(_sdU) > 0.93) {
+                  ctx.fillStyle = "rgba(70,74,80,"+(0.45*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _sdTop, rayStep, _sdBot - _sdTop);
+                }
+                // support struts from the side rims to the focal point
+                var _sdStrutY = _sdCy + Math.abs(_sdU)*_sdR*0.82;
+                if (Math.abs(_sdU) > 0.12) {
+                  ctx.fillStyle = "rgba(52,56,62,"+(0.80*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _sdStrutY, rayStep, Math.max(1.3, wallH*0.009));
+                  ctx.fillStyle = "rgba(255,240,210,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _sdStrutY, rayStep, 1.1);
+                }
+              }
+              // feed arm from the lower rim up to the LNB, centre-front
+              if (Math.abs(_sdU - 0.02) < 0.085) {
+                ctx.fillStyle = shade("#565c62", Math.max(0.4, bright) * (_sdU < 0.02 ? 1.1 : 0.8));
+                ctx.fillRect(x, _sdCy - _sdR*0.06, rayStep, _sdR*0.98);
+                ctx.fillStyle = "rgba(255,240,210,"+(0.32*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _sdCy - _sdR*0.06, rayStep, _sdR*0.98);
+              }
+              // LNB block at the focal point with a pale cap facing the dish
+              if (Math.abs(_sdU - 0.02) < 0.20) {
+                ctx.fillStyle = shade("#3a3f45", Math.max(0.4, bright));
+                ctx.fillRect(x, _sdCy - _sdR*0.20, rayStep, _sdR*0.30);
+                ctx.fillStyle = shade("#cfd4d6", Math.max(0.42, bright));
+                ctx.fillRect(x, _sdCy - _sdR*0.20, rayStep, Math.max(1.6, wallH*0.012));
+                if (Math.abs(_sdU - 0.02) < 0.09) {
+                  ctx.fillStyle = "rgba(255,244,216,"+(0.40*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _sdCy - _sdR*0.20, rayStep, _sdR*0.30);
+                }
+              }
+            }
+          }
+        }
         // Realistic rooftop TV aerial (ned-kelly-roof-aerial-20270102-1327):
         // the town roofs no longer end in a bare ridge against the dusk
         // sky - most houses and brick/board buildings carry a proper
