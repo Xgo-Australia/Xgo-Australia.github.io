@@ -8422,6 +8422,160 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic iron bedstead with patchwork quilt
+        // (ned-kelly-bedstead-20270102-2157): seeded solid interior
+        // walls now stand a homestead iron bedstead along the
+        // wainscot - a tall spindle headboard and lower footboard
+        // with brass ball finials, a striped ticking mattress, a
+        // plump white pillow, a patchwork quilt of rust, cream,
+        // sage, denim and mustard squares with stitching hanging
+        // over the side rail, a folded blanket at the foot, iron
+        // legs on brass casters and a pair of worn boots tucked
+        // underneath, all with a soft drop shadow on the panelling.
+        // Seeded per wall cell on the one unused hash value (6 of
+        // 10, between dresser 4-5 and fireplace 7+) so a bedstead
+        // never shares a wall with the washstand, dresser or
+        // fireplace, column-based at true distance, interiors only;
+        // no gameplay, HUD, menu, map or collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _bdHash = Math.abs(gx*29 + gy*83) % 10;
+          if (_bdHash === 6) {
+            var _bdB = Math.max(0.3, Math.min(1.05, bright));
+            var _bdU = wallX;                    // 0..1 across the wall cell
+            // soft drop shadow behind the bed on the panelling
+            if (_bdU > 0.075 && _bdU < 0.945) {
+              ctx.fillStyle = "rgba(30,18,8,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.300, rayStep, wallH*0.665);
+            }
+            // headboard (left, tall) and footboard (right, lower):
+            // iron top/bottom rails with vertical spindles between
+            for (var _bdE = 0; _bdE < 2; _bdE++) {
+              var _bdX0 = _bdE ? 0.820 : 0.095, _bdX1 = _bdE ? 0.905 : 0.195;
+              var _bdTop = _bdE ? 0.470 : 0.285, _bdBot = 0.760;
+              if (_bdU > _bdX0 && _bdU < _bdX1) {
+                // spindles
+                if (_detail > 0.12 && Math.abs(Math.sin((_bdU-_bdX0)*210.0)) > 0.90) {
+                  ctx.fillStyle = shade("#33373b", _bdB * 0.95);
+                  ctx.fillRect(x, _wt2 + wallH*(_bdTop+0.045), rayStep,
+                               wallH*(_bdBot-_bdTop-0.075));
+                  ctx.fillStyle = "rgba(220,230,240,"+(0.28*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(_bdTop+0.045), rayStep,
+                               wallH*(_bdBot-_bdTop-0.075));
+                }
+                // top and bottom rails
+                ctx.fillStyle = shade("#2b2f33", _bdB);
+                ctx.fillRect(x, _wt2 + wallH*_bdTop, rayStep, wallH*0.045);
+                ctx.fillRect(x, _wt2 + wallH*(_bdBot-0.035), rayStep, wallH*0.035);
+                ctx.fillStyle = "rgba(225,235,245,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*_bdTop, rayStep, Math.max(1.2, wallH*0.007));
+              }
+              // corner posts with brass ball finials
+              for (var _bdP = 0; _bdP < 2; _bdP++) {
+                var _bdPX = (_bdU - (_bdP ? _bdX1 : _bdX0)) / 0.016;
+                if (Math.abs(_bdPX) < 1) {
+                  ctx.fillStyle = shade("#24282c", _bdB * (0.9 + 0.25*(1-Math.abs(_bdPX))));
+                  ctx.fillRect(x, _wt2 + wallH*_bdTop, rayStep, wallH*(0.955-_bdTop));
+                  var _bdFH = 0.034 * Math.sqrt(Math.max(0, 1-_bdPX*_bdPX));
+                  ctx.fillStyle = shade("#c9a24d", _bdB * (0.85 + 0.40*(1-Math.abs(_bdPX))));
+                  ctx.fillRect(x, _wt2 + wallH*(_bdTop-0.012-_bdFH), rayStep, wallH*(_bdFH+0.012));
+                  if (_detail > 0.2 && Math.abs(_bdPX+0.35) < 0.25) {
+                    ctx.fillStyle = "rgba(255,244,205,"+(0.55*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _wt2 + wallH*(_bdTop-0.030), rayStep, wallH*0.014);
+                  }
+                }
+              }
+            }
+            // side rail under the mattress
+            if (_bdU > 0.120 && _bdU < 0.885) {
+              ctx.fillStyle = shade("#2b2f33", _bdB * 0.92);
+              ctx.fillRect(x, _wt2 + wallH*0.715, rayStep, wallH*0.030);
+            }
+            // striped ticking mattress
+            if (_bdU > 0.165 && _bdU < 0.855) {
+              var _bdTick = Math.abs(Math.sin(_bdU*150.0)) > 0.82;
+              ctx.fillStyle = shade(_bdTick ? "#8fa3b8" : "#ddd5c2", _bdB * 0.96);
+              ctx.fillRect(x, _wt2 + wallH*0.575, rayStep, wallH*0.085);
+              ctx.fillStyle = "rgba(255,252,240,"+(0.35*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.575, rayStep, Math.max(1.2, wallH*0.008));
+              ctx.fillStyle = "rgba(40,32,20,"+(0.30*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.650, rayStep, Math.max(1.2, wallH*0.008));
+            }
+            // plump white pillow at the head, seam and soft shading
+            var _bdPW = (_bdU - 0.275) / 0.105;
+            if (Math.abs(_bdPW) < 1) {
+              var _bdPH = 0.058 * Math.sqrt(Math.max(0, 1-_bdPW*_bdPW));
+              ctx.fillStyle = shade("#f4efe2", _bdB * (0.88 + 0.16*(1-Math.abs(_bdPW))));
+              ctx.fillRect(x, _wt2 + wallH*(0.575-_bdPH), rayStep, wallH*(_bdPH+0.020));
+              if (_detail > 0.18 && Math.abs(_bdPW) > 0.78) {
+                ctx.fillStyle = "rgba(120,105,80,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(0.575-_bdPH), rayStep, wallH*(_bdPH+0.020));
+              }
+              if (_detail > 0.18 && Math.abs(_bdPW) < 0.30) {
+                ctx.fillStyle = "rgba(255,255,250,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.528, rayStep, wallH*0.020);
+              }
+            }
+            // patchwork quilt hanging over the side: stitched squares
+            if (_bdU > 0.330 && _bdU < 0.850) {
+              var _bdCol = Math.floor((_bdU-0.330)/0.065);
+              var _bdCols = ["#a34a34","#e3d7ba","#7d8a5a","#46586e","#c08a3e",
+                             "#8a5a6e","#e3d7ba","#a34a34"];
+              var _bdFold = 0.92 + 0.08*Math.sin(_bdU*95.0);
+              for (var _bdR = 0; _bdR < 3; _bdR++) {
+                var _bdRY = 0.600 + _bdR*0.078;
+                ctx.fillStyle = shade(_bdCols[(_bdCol+_bdR*3) % 8], _bdB * _bdFold);
+                ctx.fillRect(x, _wt2 + wallH*_bdRY, rayStep, wallH*0.078);
+                // stitching along each row seam
+                if (_detail > 0.15 && Math.sin(_bdU*260.0) > 0.25) {
+                  ctx.fillStyle = "rgba(45,32,20,"+(0.45*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(_bdRY+0.072), rayStep, Math.max(1.1, wallH*0.005));
+                }
+              }
+              // square seams and the quilt's bottom hem
+              if (_detail > 0.15 && Math.abs(((_bdU-0.330)/0.065) % 1) < 0.07) {
+                ctx.fillStyle = "rgba(45,32,20,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, wallH*0.234);
+              }
+              ctx.fillStyle = "rgba(35,24,14,"+(0.42*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.828, rayStep, Math.max(1.4, wallH*0.010));
+              // sunlit top fold of the quilt
+              ctx.fillStyle = "rgba(255,240,210,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, Math.max(1.2, wallH*0.010));
+            }
+            // folded woollen blanket across the foot
+            if (_bdU > 0.735 && _bdU < 0.845) {
+              ctx.fillStyle = shade("#6e4a3a", _bdB * (0.92 + 0.08*Math.sin(_bdU*120.0)));
+              ctx.fillRect(x, _wt2 + wallH*0.545, rayStep, wallH*0.055);
+              ctx.fillStyle = shade("#c8b088", _bdB);
+              ctx.fillRect(x, _wt2 + wallH*0.545, rayStep, Math.max(1.4, wallH*0.009));
+              ctx.fillRect(x, _wt2 + wallH*0.586, rayStep, Math.max(1.4, wallH*0.009));
+            }
+            // iron legs on brass casters
+            for (var _bdL = 0; _bdL < 2; _bdL++) {
+              var _bdLX = (_bdU - (_bdL ? 0.862 : 0.145)) / 0.015;
+              if (Math.abs(_bdLX) < 1) {
+                ctx.fillStyle = shade("#24282c", _bdB);
+                ctx.fillRect(x, _wt2 + wallH*0.830, rayStep, wallH*0.115);
+                ctx.fillStyle = shade("#b08d3e", _bdB * (0.85 + 0.35*(1-Math.abs(_bdLX))));
+                ctx.fillRect(x, _wt2 + wallH*0.945, rayStep, wallH*0.026);
+              }
+            }
+            // worn boots tucked under the bed
+            for (var _bdBt = 0; _bdBt < 2; _bdBt++) {
+              var _bdBX = (_bdU - (0.470 + _bdBt*0.085)) / 0.034;
+              if (Math.abs(_bdBX) < 1) {
+                ctx.fillStyle = shade("#4a3421", _bdB * (0.88 + 0.22*(1-Math.abs(_bdBX))));
+                ctx.fillRect(x, _wt2 + wallH*0.880, rayStep, wallH*0.075);
+                ctx.fillStyle = shade("#33241a", _bdB);
+                ctx.fillRect(x, _wt2 + wallH*0.948, rayStep, wallH*0.014);
+                if (_detail > 0.2 && Math.abs(_bdBX+0.3) < 0.25) {
+                  ctx.fillStyle = "rgba(255,225,180,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.890, rayStep, wallH*0.040);
+                }
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
