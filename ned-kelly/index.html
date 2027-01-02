@@ -5272,6 +5272,80 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic rooftop solar panels (ned-kelly-solar-20270102-1352):
+        // half the brick/board town roofs now carry a proper solar array
+        // like a real Aussie house - two framed panels side by side on
+        // mounting feet, sitting on the roof slope clear of the aerial,
+        // whirlybird and chimney. Each panel is dark navy photovoltaic
+        // cells in a grid with pale busbar lines between them, a silver
+        // aluminium frame, and a warm dusk-sky sheen sweeping diagonally
+        // across the glass so it reads as glass, not a black rectangle.
+        // A conduit cable drops from the lower corner to the eave.
+        // Seeded per building, column-based at true distance, skipped on
+        // far/small facades; no gameplay/HUD/menu/map changes.
+        if ((_bKind==="brick" || _bKind==="board") && _bSign!=="SHOP" && _bSign!=="SURF SHOP" && wallH > 44) {
+          var _spSeed = Math.abs((hitBld ? hitBld.x1*53 + hitBld.y1*29 : gx*53 + gy*29)) % 10;
+          if (_spSeed < 5) {
+            var _spU = (_facT - 0.42) / 0.105;          // -1..1 across the array
+            if (_spU > -1.08 && _spU < 1.08) {
+              var _spTopY = _wt2 - wallH*(0.318 - (_spU+1)*0.010);
+              var _spBotY = _wt2 - wallH*(0.062 - (_spU+1)*0.010);
+              var _spH = _spBotY - _spTopY;
+              if (Math.abs(_spU) < 1) {
+                // cell field: navy glass, tone varying cell to cell
+                var _spCol = Math.floor((_spU+1)*6);     // 12 cell columns
+                var _spTone = ((_spCol*7 + _spSeed*3) % 5) * 0.05;
+                ctx.fillStyle = shade("#2e4d7d", Math.max(0.35, bright) + _spTone);
+                ctx.fillRect(x, _spTopY, rayStep, _spH);
+                // three cell rows with pale gaps between them
+                for (var _spR = 1; _spR < 3; _spR++) {
+                  ctx.fillStyle = "rgba(196,208,220,0.55)";
+                  ctx.fillRect(x, _spTopY + _spH*_spR/3 - 1, rayStep, 2);
+                }
+                // vertical busbar gaps between cell columns
+                var _spPh = ((_spU+1)*6) % 1;
+                if (_spPh < 0.10) {
+                  ctx.fillStyle = "rgba(196,208,220,0.5)";
+                  ctx.fillRect(x, _spTopY, rayStep, _spH);
+                }
+                // centre join where the two panels meet, wider and darker
+                if (Math.abs(_spU) < 0.022) {
+                  ctx.fillStyle = shade("#9aa4ae", Math.max(0.3, bright));
+                  ctx.fillRect(x, _spTopY, rayStep, _spH);
+                }
+                // dusk sheen: warm diagonal band of reflected sky on glass
+                var _spSheen = 1 - Math.abs((_spU+1)/2 - 0.38);
+                if (_spSheen > 0.55) {
+                  ctx.fillStyle = "rgba(255,176,116," + ((_spSheen-0.55)*0.55).toFixed(2) + ")";
+                  ctx.fillRect(x, _spTopY, rayStep, _spH*0.62);
+                }
+                // silver frame: top and bottom rails with a lit top edge
+                ctx.fillStyle = shade("#b9c1c9", Math.max(0.32, bright));
+                ctx.fillRect(x, _spTopY, rayStep, Math.max(2, wallH*0.014));
+                ctx.fillRect(x, _spBotY - Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.014));
+                ctx.fillStyle = "rgba(255,228,192,0.5)";
+                ctx.fillRect(x, _spTopY, rayStep, 1.4);
+                // side frame uprights
+                if (Math.abs(_spU) > 0.955) {
+                  ctx.fillStyle = shade("#a7b0b9", Math.max(0.3, bright));
+                  ctx.fillRect(x, _spTopY, rayStep, _spH);
+                }
+                // mounting feet + soft shadow cast on the roof below
+                ctx.fillStyle = "rgba(18,12,8,0.35)";
+                ctx.fillRect(x, _spBotY, rayStep, Math.max(2, wallH*0.018));
+                if (Math.abs(Math.abs(_spU) - 0.68) < 0.045) {
+                  ctx.fillStyle = shade("#565d64", Math.max(0.3, bright));
+                  ctx.fillRect(x, _spBotY, rayStep, wallH*0.035);
+                }
+              }
+              // conduit cable from the lower right corner down to the eave
+              if (_spU > 0.88 && _spU < 0.97) {
+                ctx.fillStyle = "rgba(22,24,28,0.65)";
+                ctx.fillRect(x, _spBotY, rayStep, _wt2 - _spBotY);
+              }
+            }
+          }
+        }
         // Eave shadow where roof meets wall.
         ctx.fillStyle = "rgba(15,8,4,0.42)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.02));
         ctx.fillStyle = "rgba(255,222,178,0.42)"; ctx.fillRect(x, _wt2 - wallH*0.004, rayStep, Math.max(1.5, wallH*0.008));
