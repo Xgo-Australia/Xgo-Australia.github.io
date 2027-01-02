@@ -14283,12 +14283,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function mpLog(msg){ var el = $("mpStatus"); if (el) el.textContent = msg; }
   function mpNotice(msg){
     var log = $("mpChatLog"); if (!log) return;
-    var p = document.createElement("p"); p.textContent = msg; log.appendChild(p);
+    var p = document.createElement("p"); p.textContent = msg; log.appendChild(p); while (log.children.length > 50) log.removeChild(log.firstChild);
   }
   function mpMyName(){ return String(($("mpName") ? $("mpName").value : "Player 1") || "Player 1").slice(0,24); }
   function mpRenderPlayers(){
     var ul = $("mpPlayers"); if (!ul) return;
-    // Names are peer-controlled text: build with textContent, never innerHTML.
+    // Names are peer-controlled text: build with textContent, never innerHTML. Peer flood caps: ned-kelly-security-20270102-1755.
     ul.innerHTML = "";
     var li0 = document.createElement("li");
     li0.textContent = mpMyName() + " (you)" + (state.mp.isHost ? " — host" : "");
@@ -14307,7 +14307,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var msg; try { msg = JSON.parse(raw); } catch (e) { return; }
     if (msg.type === "hello") {
       var _hn = String(msg.name || "Friend").slice(0,24);
-      if (state.mp.players.indexOf(_hn) < 0) state.mp.players.push(_hn);
+      if (state.mp.players.indexOf(_hn) < 0 && state.mp.players.length < 8) state.mp.players.push(_hn);
       mpNotice(_hn + " joined the lobby.");
       mpRenderPlayers();
       if (!msg.reply) mpSend({ type:"hello", reply:true, name:mpMyName() }); // no hello ping-pong loop
@@ -14318,11 +14318,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var _pn = String(msg.name || "Friend").slice(0,24);
       var found = null;
       for (var i=0;i<(state.mp.peers||[]).length;i++) if (state.mp.peers[i].name === _pn) found = state.mp.peers[i];
-      if (!found) { found = { kind:"peer", name:_pn, x:_px, y:_py, r:0.4 }; state.mp.peers.push(found); }
+      if (!found) { if ((state.mp.peers||[]).length >= 8) return; found = { kind:"peer", name:_pn, x:_px, y:_py, r:0.4 }; state.mp.peers.push(found); }
       found.x = _px; found.y = _py;
       if (isFinite(Number(msg.health))) found.health = Math.max(0,Math.min(100,Number(msg.health)));
     } else if (msg.type === "tag") {
-      state.mp.sharedScore = msg.score; showGameMsg("Teammate tagged a robot! Shared score: " + msg.score);
+      var _ts = Number(msg.score); if (!isFinite(_ts)) return; _ts = Math.max(0, Math.min(999999, Math.floor(_ts))); state.mp.sharedScore = _ts; showGameMsg("Teammate tagged a robot! Shared score: " + _ts);
     } else if (msg.type === "down") {
       state._peerDown = true;
       mpNotice(String(msg.name||"Teammate").slice(0,24) + " is DOWN — press Revive teammate to help!");
@@ -14334,9 +14334,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     } else if (msg.type === "chat") {
       mpNotice(String(msg.name||"Friend").slice(0,24) + ": " + String(msg.text||"").slice(0,200));
     } else if (msg.type === "bye") {
-      state.mp.players = state.mp.players.filter(function(n){ return n !== msg.name; });
-      state.mp.peers = (state.mp.peers||[]).filter(function(p2){ return p2.name !== msg.name; });
-      mpNotice(msg.name + " left the lobby."); mpRenderPlayers();
+      var _bn = String(msg.name||"Friend").slice(0,24); state.mp.players = state.mp.players.filter(function(n){ return n !== _bn; });
+      state.mp.peers = (state.mp.peers||[]).filter(function(p2){ return p2.name !== _bn; });
+      mpNotice(_bn + " left the lobby."); mpRenderPlayers();
     }
   }
   function mpSetupChannel(dc){
