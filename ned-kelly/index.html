@@ -1622,7 +1622,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // . ground/sand, , dune grass, s wet sand, ~ ocean (cannot walk in),
   // P pier planks (walkable), R rocks (solid, low).
   var TOWN_MAP = ["############################", "#..........................#", "#..BBBWBB..BBBWBB....BWBBBW#", "#..BiiiiB..BiiiiB....WiiiiB#", "#..BiiiiW..BiiiiW....DiiiiB#", "#..WiiiiB..WiiiiB....BiiiiB#", "#..BBDWBB..BBDWBB....BWBBBW#", "#..........................#", "#::::::::::::::::::::::::::#", "#........:.........:.......#", "#........:.........:.......#", "#.BBBWBB.:.........:BWBBBW.#", "#.BiiiiB.:.........:WiiiiB.#", "#.BiiiiD.:.........:DiiiiB.#", "#.WiiiiB.:.........:BiiiiB.#", "#.BBBWBB.:.........:BWBBBW.#", "#........:.........:.......#", "#........:.........:.......#", "#::::::::::::::::::::::::::#", "#..........................#", "#..BWDBB..........BBDBBB...#", "#..WiiiW..........BiiiiW...#", "#..BiiiB..........WiiiiB...#", "#..BiiiB..........BiiiiB...#", "#..BWBBB..........BBWBBB...#", "#..........................#", "#..........................#", "############################"];
-  var BEACH_MAP = ["############################", "#...................s~~~~~~#", "#.,BBBWB...BBBWBB...s~~~~~~#", "#,.BiiiB...BiiiiB...s~~~~~~#", "#..BiiiD...BiiiiW...s~~~~~~#", "#..WBBBW...WBDBWB...s~~~~~~#", "#.,..................~~~~~~#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#............BBWBB..s~~~~~~#", "#.,..........DiiiB..s~~~~~~#", "#,...........WiiiW..s~~~~~~#", "#............BBBWB..s~~~~~~#", "#..................PPPPPPPP#", "#.,................PPPPPPPP#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#...................s~~~~~~#", "#.,..................~~~~~~#", "#,.BBWBB............s~~~~~~#", "#..BiiiD...BWDBBW...s~~~~~~#", "#..WiiiW...WiiiiB...s~~~~~~#", "#.,BBBWB...BiiiiB...s~~~~~~#", "#,.........BiiiiB...s~~~~~~#", "#..........BWBBBW...s~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "############################"];
+  var BEACH_MAP = ["############################", "#...................s~~~~~~#", "#.,BBBWB...BBBWBB...s~~~~~~#", "#,.BiiiB...BiiiiB...s~~~~~~#", "#..BiiiD...BiiiiW...s~~~~~~#", "#..WBBBW...WBDBWB...s~~~~~~#", "#.,.................s~~~~~~#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#............BBWBB..s~~~~~~#", "#.,..........DiiiB..s~~~~~~#", "#,...........WiiiW..s~~~~~~#", "#............BBBWB..s~~~~~~#", "#..................PPPPPPPP#", "#.,................PPPPPPPP#", "#,..................s~~~~~~#", "#...................s~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "#,.BBWBB............s~~~~~~#", "#..BiiiD...BWDBBW...s~~~~~~#", "#..WiiiW...WiiiiB...s~~~~~~#", "#.,BBBWB...BiiiiB...s~~~~~~#", "#,.........BiiiiB...s~~~~~~#", "#..........BWBBBW...s~~~~~~#", "#...................s~~~~~~#", "#.,.................s~~~~~~#", "############################"];
 
   // Bush/forest map (1 Jan 2027, moelzy chose): dense gum forest, ferns,
   // creek with log bridge, dirt track, enterable log cabin + huts.
@@ -1635,16 +1635,23 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if(x===0||y===0||x===W2-1||y===H2-1)c="#";
       else if((x*7+y*13)%5===0||(x*3+y*11)%7===0)c=","; // fern undergrowth
       row.push(c);}g.push(row);}
-    // winding creek down the middle-east
-    for(y=1;y<H2-1;y++){var cx=14+Math.round(Math.sin(y/3.2)*1.6);g[y][cx]="~";g[y][cx+1]="~";}
-    // dirt track west-east with log bridge over creek
+    // winding creek down the middle-east; straightened through the
+    // bridge reach (rows 10-17, x13-14) so the water flows squarely
+    // under the deck between parallel banks (allmaps-bridge-2034)
+    for(y=1;y<H2-1;y++){var cx=(y>=10&&y<=17)?13:14+Math.round(Math.sin(y/3.2)*1.6);g[y][cx]="~";g[y][cx+1]="~";}
+    // dirt track west-east; timber bridge deck bank-to-bank over the
+    // creek: P x12-15 (abutments on both banks, water under x13-14)
     for(x=1;x<W2-1;x++){g[13][x]=":";g[14][x]=":";}
-    g[13][13]="P";g[13][14]="P";g[13][15]="P";g[13][16]="P";
-    g[14][13]="P";g[14][14]="P";g[14][15]="P";g[14][16]="P";
-    // north-south track spur
-    for(y=1;y<H2-1;y++){if(g[y][7]!=="~")g[y][7]=":";}
+    g[13][12]="P";g[13][13]="P";g[13][14]="P";g[13][15]="P";
+    g[14][12]="P";g[14][13]="P";g[14][14]="P";g[14][15]="P";
+    // north-south track spur: main leg x7 between the cabin/shed rows,
+    // branches west to the LOG CABIN door (3,5) and TRACK SHED door
+    // (6,19); no orphan stubs ending at blank walls
+    for(y=8;y<=18;y++){g[y][7]=":";}
+    for(x=2;x<=7;x++){g[5][x]=":";}
+    for(x=6;x<=7;x++){g[18][x]=":";}
     // rocks scattered
-    [[3,10],[11,5],[19,10],[24,8],[10,22],[22,25],[5,25],[25,15]].forEach(function(r){g[r[1]][r[0]]="R";});
+    [[3,10],[11,5],[19,10],[23,9],[10,22],[22,25],[5,25],[25,15]].forEach(function(r){g[r[1]][r[0]]="R";});
     function cabin(x1,y1,x2,y2,doorX,doorY){
       for(var yy=y1;yy<=y2;yy++)for(var xx=x1;xx<=x2;xx++){
         var edge=(xx===x1||xx===x2||yy===y1||yy===y2);
@@ -1680,14 +1687,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       buildings:[
         {sign:"BEACH HUT", colour:"#c9a86a", x1:3,y1:2,x2:7,y2:5, door:{x:7,y:4}, out:{x:8.4,y:4.5}},
         {sign:"SURF SHOP", colour:"#2e7d8a", x1:11,y1:2,x2:16,y2:5, door:{x:13,y:5}, out:{x:13.5,y:6.4}},
-        {sign:"LIFEGUARD", colour:"#c62828", x1:13,y1:9,x2:17,y2:12, door:{x:13,y:10}, out:{x:12.4,y:10.5}},
+        {sign:"LIFEGUARD", hideout:true, colour:"#c62828", x1:13,y1:9,x2:17,y2:12, door:{x:13,y:10}, out:{x:12.4,y:10.5}},
         {sign:"BEACH HUT", colour:"#b98d5a", x1:3,y1:19,x2:7,y2:22, door:{x:7,y:20}, out:{x:8.4,y:20.5}},
         {sign:"CAFE", colour:"#7a5a8a", x1:11,y1:20,x2:16,y2:24, door:{x:13,y:20}, out:{x:13.5,y:19.4}}
       ] },
     bush: { id:"bush", name:"Bush Forest", grid:BUSH_MAP, spawn:{x:2.5,y:13.5,angle:0},
       hideout:{x:22.5,y:20.5}, rescue:{x:3.5,y:25.5}, escape:{x:25.5,y:13.5},
       vehicle:{x:2.5,y:9.5}, vehicle2:{x:25.5,y:10.5},
-      route:[{x:2.5,y:13.5},{x:12.5,y:13.5},{x:18.5,y:13.5},{x:25.5,y:13.5}],
+      route:[{x:2.5,y:13.5},{x:12.5,y:13.5},{x:18.5,y:13.5},{x:25.5,y:13.5},{x:25.5,y:14.5},{x:18.5,y:14.5},{x:12.5,y:14.5},{x:2.5,y:14.5}],
       route2:[{x:2.5,y:8.5},{x:10.5,y:8.5},{x:10.5,y:17.5},{x:2.5,y:17.5}],
       buildings:[
         {sign:"LOG CABIN", colour:"#5d4037", x1:3,y1:3,x2:8,y2:7, door:{x:3,y:5}, out:{x:2.4,y:5.5}},
@@ -1725,7 +1732,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function doorOpenAmt(gx,gy){ var b=doorAtCell(gx,gy); return b?doorState(b).amt:1; }
   function nearestDoor(){ var bs=mapDef().buildings,best=null,bd=1e9;
     for(var i=0;i<bs.length;i++){ var dx=bs[i].door.x+0.5-state.px, dy=bs[i].door.y+0.5-state.py;
-      var d=Math.sqrt(dx*dx+dy*dy); if(d<bd){bd=d;best=bs[i];} }
+      var d=Math.sqrt(dx*dx+dy*dy);
+      var _insideB = buildingAt(Math.floor(state.px),Math.floor(state.py))===bs[i];
+      if(d<bd && (d<0.95 || _insideB || hasLOS(state.px,state.py,bs[i].door.x+0.5,bs[i].door.y+0.5))){bd=d;best=bs[i];} }
     return (best&&bd<2.1)?{b:best,d:bd}:null; }
   function toggleDoor(){ if ((state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
@@ -2028,7 +2037,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // it looks stuck to Ned. Radii are a touch under the visible sprite.
   var SOLID_PROP_R = {crate:0.24,barrel:0.21,table:0.26,chair:0.15,shelf:0.27,
     counter:0.30,workbench:0.29,tyre:0.25,bottles:0.16,watertank:0.44,
-    campfire:0.40,logseat:0.32,signpost:0.20,umbrella:0.22,surfboard:0.18,post:0.18};
+    campfire:0.40,logseat:0.32,signpost:0.20,umbrella:0.22,surfboard:0.18,post:0.18,bridgepost:0.09};
   var _solidCache={key:"",list:[]};
   function solidPropHit(x,y,r){
     var key=(state.mapId||"")+":"+(state.props||[]).length+":"+(state.trees||[]).length+":"+(state.rocks||[]).length;
@@ -2057,6 +2066,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (state.inVehicle && "iD".indexOf(cellAt(state.px,state.py)) < 0 && "iD".indexOf(cellAt(x,y)) >= 0) return false; // ned-kelly-car-no-interior
     if (isWall(x-r,y-r)||isWall(x+r,y-r)||isWall(x-r,y+r)||isWall(x+r,y+r)) return false;
     if (solidPropHit(x,y,r)) return false;
+    // Cars are solid: traffic + parked utes (not the one Ned is driving)
+    var _cars=(state.traffic||[]).concat([state.vehicle,state.vehicle2]);
+    for (var _ci=0;_ci<_cars.length;_ci++){ var _car=_cars[_ci];
+      if (!_car || _car===state.vehicleActive) continue;
+      var _cdx=x-_car.x,_cdy=y-_car.y,_cr=r+0.36;
+      if (_cdx*_cdx+_cdy*_cdy<_cr*_cr) return false; }
     return true;
   }
   function randomOpen(){
@@ -2099,7 +2114,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var _px=-_vy/_vl,_py=_vx/_vl,_sgn=((x-_lx)*_px+(y-_ly)*_py)>=0?1:-1;
           if (_ld<0.1) _sgn=-1;
           x+=_px*_sgn*(0.95-_ld); y+=_py*_sgn*(0.95-_ld);
-          x=Math.max(_ix+0.75,Math.min(_jx+0.25,x)); y=Math.max(_iy+0.75,Math.min(_jy+0.25,y));
+          x=Math.max(_ix+1.12,Math.min(_jx-0.12,x)); y=Math.max(_iy+1.12,Math.min(_jy-0.12,y)); // clamp inside room cells, never into wall row/col
         }
         state.props.push({x:x,y:y,r:0.32,kind:kind,colour:colour||"#8d6e63"}); }
       if(bd.sign==="SHOP"||bd.sign==="SURF SHOP"){
@@ -2110,7 +2125,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         _ip("counter",(_ix+_jx)/2,_iy+1.3,"#5d3a26"); _ip("bottles",_jx-1.4,_iy+1.3,"#7a4a3a");
         _ip("table",_ix+1.6,_jy-1.5); _ip("table",_jx-1.6,_jy-1.5);
         _ip("chair",_ix+1.6,_jy-0.7,"#6d4c41"); _ip("chair",_jx-1.6,_jy-0.7,"#6d4c41");
-        _ip("barrel",_ix+0.7,_iy+2.3,"#6d4c41");
+        _ip("barrel",_ix+1.15,_iy+2.3,"#6d4c41");
       }else if(bd.sign==="GARAGE"||bd.sign==="SHED"||bd.sign==="TRACK SHED"){
         _ip("workbench",_ix+1.7,(_iy+_jy)/2,"#5a4632"); _ip("tyre",_jx-1.8,_jy-1.3,"#22262c");
         _ip("shelf",_ix+1.9,_iy+1.4,"#6a5a44"); _ip("crate",_ix+1.9,_jy-1.3,"#8a6238");
@@ -2118,9 +2133,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }else{
         // Furniture along north/south walls, centre + doorway lane clear
         // now that props are solid (lifeguard/beach hut were blocked).
-        _ip("table",_ix+1.4,_iy+0.85); _ip("chair",_ix+2.3,_iy+0.85,"#6d4c41");
+        _ip("table",_ix+1.4,_iy+1.18); _ip("chair",_ix+2.3,_iy+1.18,"#6d4c41");
         _ip("crate",_jx-1.3,_jy-0.85,"#8a6238"); _ip("barrel",_jx-2.2,_jy-0.85,"#6d4c41");
-        _ip("shelf",_jx-0.85,_iy+0.85,"#7a5636"); // NE corner: clear of chair in narrow beach hut/lifeguard rooms
+        _ip("shelf",_jx-0.85,_iy+1.18,"#7a5636"); // NE corner: clear of chair in narrow beach hut/lifeguard rooms; centre inside room, not in north wall
       }
     }
     if (bush) {
@@ -2133,6 +2148,19 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state.props.push({x:5.5,y:16.5,r:0.38,kind:"campfire",colour:"#ff7043"});
       state.props.push({x:4.8,y:15.9,r:0.3,kind:"logseat",colour:"#6d4c41"});
       state.props.push({x:6.2,y:15.9,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      // Timber bridge over the creek (allmaps-bridge-2034): rail posts
+      // along both deck edges (y13.06 / y14.94, deck x12-16) + support
+      // piles in the water at x13.15 / x14.85. Solid, small radius so
+      // the two track lanes (y13.5 / y14.5) stay clear for Ned, Rangers
+      // and traffic; rails drawn in the floor pass match these posts.
+      for (var bx=12.25;bx<=15.76;bx+=0.875){
+        state.props.push({x:bx,y:13.06,r:0.14,kind:"bridgepost",colour:"#5d4037"});
+        state.props.push({x:bx,y:14.94,r:0.14,kind:"bridgepost",colour:"#5d4037"});
+      }
+      state.props.push({x:13.15,y:13.06,r:0.16,kind:"bridgepile",colour:"#4e342e"});
+      state.props.push({x:13.15,y:14.94,r:0.16,kind:"bridgepile",colour:"#4e342e"});
+      state.props.push({x:14.85,y:13.06,r:0.16,kind:"bridgepile",colour:"#4e342e"});
+      state.props.push({x:14.85,y:14.94,r:0.16,kind:"bridgepile",colour:"#4e342e"});
     }
     if (!beach && !bush) {
       // Tiny outback country centre: tank, gum, campfire, log seats,
@@ -2156,7 +2184,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var umb=[[11.5,10.5],[17.3,16.9],[10.5,20.5],[17.4,7.1]]; // east umbrellas west of the route2 traffic lane (were on its corners, cars drove through them)
       for (var u=0;u<umb.length;u++) state.props.push({x:umb[u][0],y:umb[u][1],r:0.4,kind:"umbrella",colour:u%2?"#ff7043":"#26a69a"});
       state.props.push({x:14.5,y:8.6,r:0.3,kind:"surfboard",colour:"#ffca28"});
-      state.props.push({x:17.55,y:11.7,r:0.3,kind:"surfboard",colour:"#42a5f5"}); // clear of pier entrance lane + route2 traffic lane
+      state.props.push({x:19.45,y:11.7,r:0.3,kind:"surfboard",colour:"#42a5f5"}); // on sand east of lifeguard hut (was embedded in its east wall), clear of pier entrance + route2 lane
       for (var gg=0;gg<12;gg++){ var gp=randomOpen();
         if (cellAt(gp.x,gp.y)===","||gp.x<6) state.props.push({x:gp.x,y:gp.y,r:0.25,kind:"grass",colour:"#7a8a4a"}); }
     }
@@ -2180,6 +2208,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if(state.mapId==="town"&&p.x>8.5&&p.x<19.5&&p.y>8&&p.y<19) return false;
       for(var di=0;di<_doors.length;di++){var ddx=p.x-_doors[di].x,ddy=p.y-_doors[di].y;
         if(ddx*ddx+ddy*ddy<3.24) return false;}
+      if(state.mapId==="bush"&&p.x>10.8&&p.x<17.2&&p.y>11.8&&p.y<16.2) return false; // bridge approaches/exits clear
+      var _lads=(typeof ladderSpots==="function")?ladderSpots():[];
+      for(var li2=0;li2<_lads.length;li2++){var ldx=p.x-_lads[li2].base.x,ldy=p.y-_lads[li2].base.y;
+        if(ldx*ldx+ldy*ldy<1.21) return false;} // ladder bases clear
       var routes=[mapDef().route,mapDef().route2];
       for(var ri=0;ri<2;ri++)for(var si=0;si<routes[ri].length;si++)
         if(_segD(p.x,p.y,routes[ri][si],routes[ri][(si+1)%routes[ri].length])<1.15) return false;
@@ -2191,7 +2223,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var _pc2=cellAt(p.x,p.y);
       if((_pc2==="P"||_pc2===":") && /^(barrel|crate|umbrella|post|surfboard|watertank|campfire|logseat|signpost)$/.test(p.kind)) return false; // no solid clutter on bridge/pier/track
       if (bush && (p.kind==="barrel"||p.kind==="grass") && Math.hypot(p.x-5.5,p.y-16.5)<1.2) return false;
-      return p.kind==="doorframe"||p.kind==="table"||p.kind==="chair"||p.kind==="shelf"||p.kind==="counter"||p.kind==="bottles"||p.kind==="workbench"||p.kind==="tyre"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="logseat"||p.kind==="signpost"||_clearOf(p); });
+      return p.kind==="bridgepost"||p.kind==="bridgepile"||p.kind==="doorframe"||p.kind==="table"||p.kind==="chair"||p.kind==="shelf"||p.kind==="counter"||p.kind==="bottles"||p.kind==="workbench"||p.kind==="tyre"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="logseat"||p.kind==="signpost"||_clearOf(p); });
   }
   function spawnRobot(){
     var d = diff(), p = npcSafeSpot(randomOpen().x, randomOpen().y), bestD = -1;
@@ -2567,7 +2599,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var mem = t.brain.memory;
     if (goal === "surrender") { /* hands up — stands still, does not shoot */ }
     else if (goal === "retreat" || goal === "regroup") {
-      if (goal === "regroup") { var _hb=mapDef().buildings.filter(function(b){return b.sign==="HIDEOUT";})[0]; moveToward(t, _hb?_hb.out.x:HIDEOUT.x, _hb?_hb.out.y:HIDEOUT.y, sp * 1.1); }
+      if (goal === "regroup") { var _hb=mapDef().buildings.filter(function(b){return (b.sign==="HIDEOUT"||b.hideout);})[0]; moveToward(t, _hb?_hb.out.x:HIDEOUT.x, _hb?_hb.out.y:HIDEOUT.y, sp * 1.1); }
       else moveAway(t, sp * 1.4);
     }
     else if (goal === "investigate" && mem.noise) moveToward(t, mem.noise.x, mem.noise.y, sp * 0.8);
@@ -2591,7 +2623,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       moveToward(t, t.x + px2 * 1.1 + (dx/d) * 0.3, t.y + py2 * 1.1 + (dy/d) * 0.3, sp);
     }
     else if (goal === "distract") { var dd2=Math.sqrt((state.px-t.x)*(state.px-t.x)+(state.py-t.y)*(state.py-t.y)); if (dd2>1.4) moveToward(t, state.px, state.py, sp * 0.9); }
-    else if (goal === "protect") { var _hb2=mapDef().buildings.filter(function(b){return b.sign==="HIDEOUT";})[0]; moveToward(t, _hb2?_hb2.out.x:HIDEOUT.x, _hb2?_hb2.out.y:HIDEOUT.y, sp); }
+    else if (goal === "protect") { var _hb2=mapDef().buildings.filter(function(b){return (b.sign==="HIDEOUT"||b.hideout);})[0]; moveToward(t, _hb2?_hb2.out.x:HIDEOUT.x, _hb2?_hb2.out.y:HIDEOUT.y, sp); }
     else if (goal === "hunt") {
       var tgt = mem.lastSeen || { x:state.px, y:state.py };
       var hd=Math.sqrt((tgt.x-t.x)*(tgt.x-t.x)+(tgt.y-t.y)*(tgt.y-t.y));
@@ -2662,11 +2694,16 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var scores = { flee: gunNear ? 85 : 0, yield: pd < 2.5 ? 72 : 0, route: 30 };
       var goal = scores.flee > scores.yield && scores.flee > scores.route ? "flee" : scores.yield > scores.route ? "yield" : "route";
       v.brain.goal = goal;
-      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="~"){v.x=_fx;v.y=_fy;} continue; }
-      if (goal === "yield") {
-        if (!v.lastHonk || now - v.lastHonk > 3000) { v.lastHonk = now; sfx("honk"); }
-        continue;
+      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="~"&&!(state.mapId!=="bush"&&cellAt(_fx,_fy)==="P")&&!solidPropHit(_fx,_fy,0.30)){v.x=_fx;v.y=_fy;} continue; }
+      if (goal === "yield" && !(v._yieldCreep>0)) {
+        v._yieldN=(v._yieldN||0)+1;
+        if (v._yieldN>240) { v._yieldN=0; v._yieldCreep=140; } // timeout: creep past, no indefinite jam
+        else {
+          if (!v.lastHonk || now - v.lastHonk > 3000) { v.lastHonk = now; sfx("honk"); }
+          continue;
+        }
       }
+      if (v._yieldCreep>0) v._yieldCreep--; else v._yieldN=0;
       var dx = wp.x - v.x, dy = wp.y - v.y, d = Math.sqrt(dx*dx+dy*dy) || 1;
       if (d < 0.3) { v.wp = (v.wp + 1) % route.length; continue; }
       v.dir = Math.atan2(dy, dx);
@@ -2688,7 +2725,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var _ps = v._sideSign || 1;
           for (var _try=0;_try<2;_try++){
             var _sx2 = v.x + (-dy/d)*_ps*0.07, _sy2 = v.y + (dx/d)*_ps*0.07;
-            if (!isWall(_sx2,_sy2) && cellAt(_sx2,_sy2)!=="i" && cellAt(_sx2,_sy2)!=="~" && cellAt(_sx2,_sy2)!=="P" && !solidPropHit(_sx2,_sy2,0.30)) { v.x=_sx2; v.y=_sy2; break; }
+            if (!isWall(_sx2,_sy2) && cellAt(_sx2,_sy2)!=="i" && cellAt(_sx2,_sy2)!=="~" && !(cellAt(_sx2,_sy2)==="P"&&state.mapId!=="bush") && _sx2>1.25&&_sx2<26.75&&_sy2>1.25&&_sy2<26.75 && (state.mapId!=="bush"||cellAt(_sx2,_sy2)===":"||cellAt(_sx2,_sy2)==="P") && !solidPropHit(_sx2,_sy2,0.30)) { v.x=_sx2; v.y=_sy2; break; }
             _ps = -_ps; v._sideSign = _ps;
           }
         }
@@ -2696,7 +2733,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
       v._blockN = 0;
       var _nx = v.x + (dx/d) * v.speed * 0.12, _ny = v.y + (dy/d) * v.speed * 0.12;
-      if (isWall(_nx,_ny) || cellAt(_nx,_ny)==="i" || (cellAt(_nx,_ny)==="P" && cellAt(v.x,v.y)!=="P") || (solidPropHit(_nx,_ny,0.30) && !solidPropHit(v.x,v.y,0.30))) { v.wp = (v.wp + 1) % route.length; continue; } // cars never enter walls/buildings/pier or drive through solid props
+      if (isWall(_nx,_ny) || cellAt(_nx,_ny)==="i" || (state.mapId!=="bush" && cellAt(_nx,_ny)==="P" && cellAt(v.x,v.y)!=="P") || (solidPropHit(_nx,_ny,0.30) && !solidPropHit(v.x,v.y,0.30))) { v.wp = (v.wp + 1) % route.length; continue; } // cars never enter walls/buildings/pier or drive through solid props
       v.x = _nx; v.y = _ny;
     }
   }
@@ -2743,6 +2780,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
     for (var i=0;i<state.civilians.length;i++){
       var c = state.civilians[i];
+      if (c.isRescue && !state.rescued) { c.routine="stop"; continue; } // stays at Mission 3 marker
       var goal = civilianThink(c);
       var dx = state.px - c.x, dy = state.py - c.y, d = Math.sqrt(dx*dx+dy*dy) || 1;
       if (goal === "flee") {
@@ -2929,7 +2967,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function randomOpenSpaced(){
     var best=null, bestScore=-1;
     for (var tr=0; tr<70; tr++){
-      var p=randomOpen(), score=99, lists=[state.pickups||[], state.cryptoCoins||[]];
+      var p=randomOpen();
+      if (!canStand(p.x,p.y,0.35)) continue; // never clipped into wall/prop/car
+      var score=99, lists=[state.pickups||[], state.cryptoCoins||[]];
       for (var li=0;li<lists.length;li++) for (var ii=0;ii<lists[li].length;ii++){
         var dx=lists[li][ii].x-p.x, dy=lists[li][ii].y-p.y, d=Math.sqrt(dx*dx+dy*dy);
         if (d<score) score=d; }
@@ -3172,7 +3212,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     initAI(); spawnPickups();
     // The local you rescue is actually standing at the teal marker.
     spawnCivilian(); var _rc=state.civilians[state.civilians.length-1];
-    var _rsp=npcSafeSpot(RESCUE_SPOT.x,RESCUE_SPOT.y); _rc.x=_rsp.x; _rc.y=_rsp.y; _rc.routine="stop";
+    var _rsp=npcSafeSpot(RESCUE_SPOT.x,RESCUE_SPOT.y); _rc.x=_rsp.x; _rc.y=_rsp.y; _rc.routine="stop"; _rc.isRescue=true; _rc.routineUntil=Infinity;
     renderMissions();
     state.timeLeft = 420;
     $("missionNow").textContent = MISSIONS[0];
@@ -3220,7 +3260,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         // defend total to how many actually spawned — the old code counted wall
         // spawns toward the total of 5, so Mission 4 could never finish.
         var spawnedDef = 0, _defSpots = [];
-        var _hb3 = mapDef().buildings.filter(function(b){return b.sign==="HIDEOUT";})[0];
+        var _hb3 = mapDef().buildings.filter(function(b){return (b.sign==="HIDEOUT"||b.hideout);})[0];
         var _hc = _hb3 ? _hb3.out : HIDEOUT; // attackers ring the hideout OUTSIDE, on open ground
         for (var q=0;q<5;q++){
           var placed = false;
@@ -3292,7 +3332,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var cars = [state.vehicle, state.vehicle2].filter(Boolean);
     for (var i=0;i<cars.length;i++){
       var dx = cars[i].x - state.px, dy = cars[i].y - state.py, dd = Math.sqrt(dx*dx+dy*dy);
-      if (dd < bestD) { bestD = dd; best = cars[i]; }
+      if (dd < bestD && (dd < 1.1 || hasLOS(state.px,state.py,cars[i].x,cars[i].y))) { bestD = dd; best = cars[i]; }
     }
     return { car: best, d: bestD };
   }
@@ -6682,6 +6722,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
     })(); }
     // Modern-3D ground + atmosphere end (ned-kelly-modern3d-groundsky-20270102).
+    // ned-kelly-allmaps-bridge-20270102-2034 marker
     // Realistic open-ground detail (ned-kelly-open-ground-20270102-2030):
     // moelzy's screenshot showed the open map reading as one flat green
     // sheet with a few sparse tufts. A second, finer world-anchored
@@ -6852,17 +6893,44 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // Creek + bridge + pier floor: ~ and P cells drawn on the ground
     // plane (water / timber planks) so the creek is not an invisible
     // wall and the bridge is not invisible to cross.
-    if (!_inside) {
+    {
       var _floorCells = [];
       for (var _fy=1;_fy<MAP.length-1;_fy++) for (var _fx=1;_fx<MAP[0].length-1;_fx++){
         var _fc = MAP[_fy][_fx];
-        if (_fc !== "P" && !(_fc === "~" && state.mapId === "bush")) continue;
+        var _bushFloor = state.mapId === "bush" && (_fc === "~" || _fc === ":");
+        if (!_bushFloor && !(_fc === "P" && state.mapId !== "bush")) continue;
         var _fdx = _fx+0.5-ox, _fdy = _fy+0.5-oy, _fd = Math.sqrt(_fdx*_fdx+_fdy*_fdy);
-        if (_fd > 13 || _fd < 0.4) continue;
+        if (_fd > 13) continue;
         var _fda = ((Math.atan2(_fdy,_fdx)-state.angle+Math.PI*3)%(Math.PI*2))-Math.PI;
-        if (Math.abs(_fda) > _halfFov+0.25) continue;
-        _floorCells.push({c:_fc,d:_fd,da:_fda});
+        if (Math.abs(_fda) > _halfFov+0.45) continue;
+        _floorCells.push({c:_fc,d:_fd,da:_fda,fx:_fx,fy:_fy});
       }
+      // Ground-quad projection (allmaps-bridge-2034): true world corners,
+      // clipped at fwd>=0.35 in camera space, so creek/track/deck edges
+      // meet at any heading and never swim or stair-step.
+      var _qCos=Math.cos(state.angle), _qSin=Math.sin(state.angle);
+      var _quad=function(x1,y1,x2,y2,style){
+        var pts=[[x1,y1],[x2,y1],[x2,y2],[x1,y2]].map(function(pt){
+          var dx=pt[0]-ox, dy=pt[1]-oy;
+          return {f:dx*_qCos+dy*_qSin, l:-dx*_qSin+dy*_qCos};
+        });
+        var clipped=[];
+        for(var qi=0;qi<pts.length;qi++){
+          var cur=pts[qi], nxt=pts[(qi+1)%pts.length];
+          if(cur.f>=0.35) clipped.push(cur);
+          if((cur.f>=0.35)!==(nxt.f>=0.35)){
+            var tt=(0.35-cur.f)/(nxt.f-cur.f);
+            clipped.push({f:0.35,l:cur.l+(nxt.l-cur.l)*tt});
+          }
+        }
+        if(clipped.length<3) return;
+        ctx.fillStyle=style; ctx.beginPath();
+        clipped.forEach(function(pt,pi){
+          var sx=W/2+(pt.l/pt.f)*(W/2)/_aimFov, sy=H/2+335*_areaS/pt.f;
+          if(pi===0)ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy);
+        });
+        ctx.closePath(); ctx.fill();
+      };
       _floorCells.sort(function(a,b){return b.d-a.d;});
       for (var _fi=0;_fi<_floorCells.length;_fi++){
         var _f=_floorCells[_fi];
@@ -6873,13 +6941,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var _fci = Math.max(0,Math.min((state._zbuf||[]).length-1,Math.floor(_fsx/Math.max(1,rayStep))));
         // (zbuf is from last frame here; walls drawn later cover correctly anyway)
         if (_f.c === "~") {
-          ctx.fillStyle = "rgba(38,110,140,0.92)";
-          ctx.fillRect(_fsx-_fw/2,_fFar,_fw,Math.max(1,_fNear-_fFar));
-          ctx.fillStyle = "rgba(190,230,240,0.5)";
-          ctx.fillRect(_fsx-_fw/2,_fFar,_fw,Math.max(1,(_fNear-_fFar)*0.16));
-          ctx.fillStyle = "rgba(220,245,250,0.35)";
-          var _spark = ((Math.floor(_f.d*7)+_fi)%3)*0.25;
-          ctx.fillRect(_fsx-_fw*0.3,_fFar+(_fNear-_fFar)*(0.35+_spark),_fw*0.6,Math.max(1,(_fNear-_fFar)*0.08));
+          _quad(_f.fx,_f.fy,_f.fx+1,_f.fy+1,"rgba(34,104,134,0.95)");
+          _quad(_f.fx+0.08,_f.fy+0.42,_f.fx+0.92,_f.fy+0.58,"rgba(190,230,240,0.16)");
+        } else if (_f.c === ":") {
+          _quad(_f.fx,_f.fy,_f.fx+1,_f.fy+1,"rgba(146,110,72,0.78)");
+          _quad(_f.fx+0.12,_f.fy+0.12,_f.fx+0.88,_f.fy+0.88,"rgba(170,132,88,0.55)");
         } else {
           ctx.fillStyle = "#7a5a38";
           ctx.fillRect(_fsx-_fw/2,_fFar,_fw,Math.max(1,_fNear-_fFar));
@@ -6890,6 +6956,55 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillRect(_fsx-_fw/2,_fFar+(_fNear-_fFar)*0.2,_fw,Math.max(1,(_fNear-_fFar)*0.1));
         }
       }
+    }
+    // Bridge rails + edge beams (allmaps-bridge-2034): world-space
+    // timber rails along both deck edges, projected with the floor
+    // maths, matching the solid bridgepost props. Bush only.
+    if (state.mapId === "bush") {
+      var _bCos = Math.cos(state.angle), _bSin = Math.sin(state.angle);
+      var _bProj = function(wx, wy, wz){
+        var dx = wx-ox, dy = wy-oy;
+        var fwd = dx*_bCos + dy*_bSin;
+        if (fwd < 0.45) return null;
+        var lat = -dx*_bSin + dy*_bCos;
+        return { x: W/2 + (lat/fwd)*(W/2)/_aimFov,
+                 y: H/2 + 335*_areaS/fwd - (wz||0)*335*_areaS/fwd, f: fwd };
+      };
+      var _bSeg = function(x1,y1,z1,x2,y2,z2,style,wMul){
+        var a=_bProj(x1,y1,z1), b=_bProj(x2,y2,z2);
+        if (!a || !b) return;
+        if (Math.max(a.x,b.x) < -40 || Math.min(a.x,b.x) > W+40) return;
+        ctx.strokeStyle = style;
+        ctx.lineWidth = Math.max(1.2, _areaS*7/Math.max(1,(a.f+b.f)/2)*(wMul||1));
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      };
+      // single deck polygon bank-to-bank over the water + plank seams
+      var _deckPts=[[12.0,13.08],[16.0,13.08],[16.0,14.92],[12.0,14.92]].map(function(pt){
+        var dx=pt[0]-ox,dy=pt[1]-oy;return{f:dx*_bCos+dy*_bSin,l:-dx*_bSin+dy*_bCos};});
+      var _deckClip=[];
+      for(var _di=0;_di<_deckPts.length;_di++){var _dc=_deckPts[_di],_dn=_deckPts[(_di+1)%_deckPts.length];
+        if(_dc.f>=0.35)_deckClip.push(_dc);
+        if((_dc.f>=0.35)!==(_dn.f>=0.35)){var _dt=(0.35-_dc.f)/(_dn.f-_dc.f);_deckClip.push({f:0.35,l:_dc.l+(_dn.l-_dc.l)*_dt});}}
+      if(_deckClip.length>=3){ctx.fillStyle="#7a5a38";ctx.beginPath();
+        _deckClip.forEach(function(pt,pi){var sx=W/2+(pt.l/pt.f)*(W/2)/_aimFov,sy=H/2+335*_areaS/pt.f;
+          if(pi===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);});
+        ctx.closePath();ctx.fill();}
+      for(var _px2=12.5;_px2<16;_px2+=0.5) _bSeg(_px2,13.1,0.015,_px2,14.9,0.015,"rgba(40,24,12,0.55)",0.7);
+      _bSeg(12.05,13.5,0.015,15.95,13.5,0.015,"rgba(52,34,18,0.35)",1.1);
+      _bSeg(12.05,14.5,0.015,15.95,14.5,0.015,"rgba(52,34,18,0.35)",1.1);
+      // deck edge beams (dark) + top/mid rails (sunlit timber)
+      [13.06,14.94].forEach(function(ey){
+        _bSeg(12.05,ey,0.03,15.95,ey,0.03,"rgba(52,34,18,0.95)",1.5);
+        _bSeg(12.15,ey,0.52,15.85,ey,0.52,"rgba(122,90,56,0.98)",1.15);
+        _bSeg(12.15,ey,0.52,15.85,ey,0.52,"rgba(255,220,170,0.35)",0.45);
+        _bSeg(12.15,ey,0.28,15.85,ey,0.28,"rgba(96,68,40,0.95)",0.8);
+      });
+      // approach ramps: short plank runs onto both banks
+      _bSeg(11.55,13.5,0.01,12.1,13.5,0.03,"rgba(90,64,38,0.9)",2.2);
+      _bSeg(11.55,14.5,0.01,12.1,14.5,0.03,"rgba(90,64,38,0.9)",2.2);
+      _bSeg(15.9,13.5,0.03,16.45,13.5,0.01,"rgba(90,64,38,0.9)",2.2);
+      _bSeg(15.9,14.5,0.03,16.45,14.5,0.01,"rgba(90,64,38,0.9)",2.2);
     }
     // Walls: raycast with texture stripes, per-wall colour, distance shading + fog.
     // v1.8.1 performance: 2px columns (960 rays instead of 1920) — same look, ~2x faster on a phone.
@@ -10267,6 +10382,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       else if (t.kind==="umbrella") size = Math.min(165, Math.max(24, 340/dist));
       else if (t.kind==="surfboard") size = Math.min(110, Math.max(18, 250/dist));
       else if (t.kind==="post") size = Math.min(90, Math.max(14, 210/dist));
+      else if (t.kind==="bridgepost"||t.kind==="bridgepile") size = Math.min(74, Math.max(12, 175/dist));
       else if (t.kind==="grass") size = Math.min(70, Math.max(12, 160/dist));
       else if (t.kind==="watertank") size = Math.min(190, Math.max(28, 420/dist));
       else if (t.kind==="campfire") size = Math.min(100, Math.max(16, 230/dist));
@@ -13361,7 +13477,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillStyle = sp % 3 === 0 ? shade("#8d7a63", fogB) : shade("#b49b72", fogB);
           ctx.beginPath(); ctx.ellipse(spx, spy, size*0.016, size*0.010, sp*0.6, 0, Math.PI*2); ctx.fill();
         }
-      } else if (t.kind === "post") {
+      } else if (t.kind === "post" || t.kind === "bridgepost" || t.kind === "bridgepile") {
         // Realistic weathered pier post (1 Jan 2027, marker
         // ned-kelly-pier-post-20270101-1452): a round sun-bleached
         // timber pile, not a flat brown rectangle — cylindrical
