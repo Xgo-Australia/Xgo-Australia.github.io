@@ -5882,6 +5882,162 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic electricity meter box
+      // (ned-kelly-meter-box-20270102-1502): most brick/board buildings
+      // now have the grey metal meter cabinet mounted on the wall at eye
+      // height like a real Aussie house - a hinged door with a seam and
+      // latch, a small glass window showing the pale meter dials inside,
+      // a yellow warning sticker, rust streaks weeping from the hinges,
+      // the service conduit running up to the eaves and the earth stake
+      // cable dropping to the ground, and a soft dusk shadow. Seeded
+      // per building so some have none and the spot shifts a little;
+      // clear of the wheelie bins and the air-con unit. Column-based at
+      // true distance, skipped on far/small facades; no gameplay, HUD,
+      // menu, map or collision changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board") &&
+          _bSign!=="GARAGE" && _bSign!=="SHED" && _bSign!=="TRACK SHED" && wallH > 44) {
+        var _mbSeed = Math.abs(hitBld.x1*43 + hitBld.y1*31) % 10;
+        if (_mbSeed < 7) {
+          var _mbC = 0.60 + (_mbSeed % 3) * 0.03;   // along the wall, clear of bins/air-con
+          var _mbU = (_facT - _mbC) / 0.023;        // -1..1 across the cabinet
+          if (_mbU > -1.25 && _mbU < 1.55) {
+            var _mbGround = _wt2 + wallH;
+            var _mbTop = _wt2 + wallH*0.335;
+            var _mbBot = _wt2 + wallH*0.615;
+            var _mau = Math.abs(_mbU);
+            // soft shadow thrown along the wall to the right and below
+            if (_mbU > 0.95 && _mbU < 1.55) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.26*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbTop + wallH*0.03, rayStep, _mbBot - _mbTop);
+            }
+            if (_mau < 1.12) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.20*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbBot, rayStep, wallH*0.035);
+            }
+            // service conduit up the wall to the eaves, beside the cabinet
+            if (_mbU > 1.10 && _mbU < 1.30) {
+              ctx.fillStyle = shade("#8f9494", Math.max(0.4, bright));
+              ctx.fillRect(x, _wt2 + wallH*0.02, rayStep, _mbTop - _wt2 + wallH*0.02);
+              if (_mbU > 1.21) {
+                ctx.fillStyle = "rgba(35,38,38,"+(0.5*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.02, rayStep, _mbTop - _wt2 + wallH*0.02);
+              }
+              ctx.fillStyle = "rgba(255,230,195,"+(0.35*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.02, rayStep, 1.6);
+              // conduit saddle clips
+              ctx.fillStyle = "rgba(45,48,48,"+(0.6*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.10, rayStep, Math.max(2, wallH*0.014));
+              ctx.fillRect(x, _wt2 + wallH*0.24, rayStep, Math.max(2, wallH*0.014));
+            }
+            // earth cable dropping from the cabinet base to the ground
+            if (_mbU > -0.72 && _mbU < -0.56) {
+              ctx.fillStyle = shade("#3f5a3a", Math.max(0.35, bright));
+              ctx.fillRect(x, _mbBot, rayStep, _mbGround - _mbBot - wallH*0.01);
+              if (_mbU > -0.63) {
+                ctx.fillStyle = "rgba(20,28,18,"+(0.5*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbBot, rayStep, _mbGround - _mbBot - wallH*0.01);
+              }
+            }
+            if (_mau < 1) {
+              // galvanised grey cabinet, sunlit left, shaded right
+              var _mbTone = 1.08 - (_mbU+1)*0.14;
+              ctx.fillStyle = shade("#a9adaa", Math.max(0.5, bright) * _mbTone);
+              ctx.fillRect(x, _mbTop, rayStep, _mbBot - _mbTop);
+              // faint vertical weathering streaks on the door face
+              var _mbStreak = ((_mbU+1)*7) % 1;
+              if (_mbStreak < 0.16) {
+                ctx.fillStyle = "rgba(90,92,88,"+(0.28*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbTop + wallH*0.02, rayStep, _mbBot - _mbTop - wallH*0.04);
+              }
+              // door seam around the hinged front panel
+              if (_mau > 0.88) {
+                ctx.fillStyle = "rgba(38,42,42,"+(0.65*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbTop + wallH*0.018, rayStep, _mbBot - _mbTop - wallH*0.036);
+              }
+              ctx.fillStyle = "rgba(38,42,42,"+(0.55*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbTop + wallH*0.018, rayStep, Math.max(1.8, wallH*0.008));
+              ctx.fillRect(x, _mbBot - wallH*0.026, rayStep, Math.max(1.8, wallH*0.008));
+              // sloped rain hood over the top with a sunlit edge
+              ctx.fillStyle = shade("#bcc0ba", Math.max(0.5, bright) * _mbTone);
+              ctx.fillRect(x, _mbTop - wallH*0.020, rayStep, wallH*0.022);
+              ctx.fillStyle = "rgba(255,234,198,"+(0.5*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbTop - wallH*0.020, rayStep, 1.6);
+              ctx.fillStyle = "rgba(40,44,44,"+(0.5*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbTop + wallH*0.002, rayStep, Math.max(2, wallH*0.009));
+              // glass meter window: dark glass, pale dial plate inside
+              if (_mau < 0.58) {
+                var _mbWy = _mbTop + wallH*0.045, _mbWh = wallH*0.115;
+                ctx.fillStyle = shade("#2b3134", Math.max(0.5, bright));
+                ctx.fillRect(x, _mbWy, rayStep, _mbWh);
+                if (_mau < 0.48) {
+                  // cream dial plate with two round meter faces hinted
+                  ctx.fillStyle = shade("#ddd6c2", Math.max(0.45, bright));
+                  ctx.fillRect(x, _mbWy + wallH*0.016, rayStep, _mbWh - wallH*0.032);
+                  var _mbDial = Math.abs(_mbU) < 0.13 || (_mbU > 0.24 && _mbU < 0.44) || (_mbU < -0.24 && _mbU > -0.44);
+                  if (_mbDial) {
+                    ctx.fillStyle = shade("#f2ecd8", Math.max(0.5, bright));
+                    ctx.fillRect(x, _mbWy + wallH*0.034, rayStep, wallH*0.048);
+                    ctx.fillStyle = "rgba(50,46,38,"+(0.75*_wallA).toFixed(3)+")";
+                    ctx.fillRect(x, _mbWy + wallH*0.054, rayStep, Math.max(1.6, wallH*0.007)); // needle bar
+                    ctx.fillRect(x, _mbWy + wallH*0.040, rayStep, Math.max(1.4, wallH*0.006)); // dial ticks
+                  }
+                  // red digit drum strip under the dials
+                  ctx.fillStyle = "rgba(150,44,36,"+(0.8*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _mbWy + _mbWh - wallH*0.038, rayStep, wallH*0.014);
+                }
+                // glass glint down the left side of the window
+                if (_mbU > -0.58 && _mbU < -0.44) {
+                  ctx.fillStyle = "rgba(255,238,210,"+(0.45*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _mbWy, rayStep, _mbWh);
+                }
+                // rubber window seal
+                if (_mau > 0.50) {
+                  ctx.fillStyle = "rgba(22,24,24,"+(0.7*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _mbWy, rayStep, _mbWh);
+                }
+              }
+              // hinges on the left edge, rust weeping below each one
+              if (_mbU > -0.97 && _mbU < -0.80) {
+                ctx.fillStyle = shade("#6d7270", Math.max(0.4, bright));
+                ctx.fillRect(x, _mbTop + wallH*0.055, rayStep, wallH*0.038);
+                ctx.fillRect(x, _mbBot - wallH*0.095, rayStep, wallH*0.038);
+                ctx.fillStyle = "rgba(122,70,38,"+(0.42*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbTop + wallH*0.093, rayStep, wallH*0.055);
+                ctx.fillRect(x, _mbBot - wallH*0.057, rayStep, wallH*0.040);
+              }
+              // latch and padlock hasp on the right edge
+              if (_mbU > 0.72 && _mbU < 0.90) {
+                ctx.fillStyle = shade("#7c8180", Math.max(0.4, bright));
+                ctx.fillRect(x, _mbTop + wallH*0.150, rayStep, wallH*0.052);
+                ctx.fillStyle = "rgba(30,32,32,"+(0.7*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbTop + wallH*0.168, rayStep, wallH*0.016);
+              }
+              // yellow electrical warning sticker, low on the door
+              if (_mbU > -0.30 && _mbU < 0.06) {
+                ctx.fillStyle = shade("#e3b93c", Math.max(0.5, bright));
+                ctx.fillRect(x, _mbBot - wallH*0.105, rayStep, wallH*0.058);
+                if (_mbU > -0.17 && _mbU < -0.07) {
+                  ctx.fillStyle = "rgba(40,34,16,"+(0.85*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _mbBot - wallH*0.094, rayStep, wallH*0.036); // lightning bolt hint
+                }
+              }
+              // dust and grime low on the cabinet
+              ctx.fillStyle = "rgba(140,116,84,"+(0.22*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _mbBot - wallH*0.035, rayStep, wallH*0.035);
+              // outer edge shade so the box reads solid against the wall
+              if (_mau > 0.94) {
+                ctx.fillStyle = "rgba(34,38,38,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _mbTop, rayStep, _mbBot - _mbTop);
+              }
+            } else if (_mau < 1.08) {
+              // rain hood overhang past the cabinet sides
+              ctx.fillStyle = shade("#b2b6b0", Math.max(0.4, bright*0.9));
+              ctx.fillRect(x, _mbTop - wallH*0.018, rayStep, wallH*0.018);
+            }
+          }
+        }
+      }
       if (hitCell === "W") {
         var _wx = ((ox + rx*dist) % 1 + 1) % 1, _wy = ((oy + ry*dist) % 1 + 1) % 1;
         var _frac = Math.abs(rx) > Math.abs(ry) ? _wy : _wx;
