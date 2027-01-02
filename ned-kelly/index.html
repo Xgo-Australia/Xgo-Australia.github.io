@@ -1857,6 +1857,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   function canStand(x,y,r){
     r = r || 0.22;
+    if (state.inVehicle && "iD".indexOf(cellAt(state.px,state.py)) < 0 && "iD".indexOf(cellAt(x,y)) >= 0) return false; // ned-kelly-car-no-interior
     if (isWall(x-r,y-r)||isWall(x+r,y-r)||isWall(x-r,y+r)||isWall(x+r,y+r)) return false;
     if (solidPropHit(x,y,r)) return false;
     return true;
@@ -2710,9 +2711,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function loadSavedScores(){
     try {
       var raw = window.localStorage && window.localStorage.getItem("nedKellyBest");
-      if (raw) { var d = JSON.parse(raw); if (d) { state.best = d.best || 0; state.bestWave = d.bestWave || 0; if (d.history) state.history = d.history.slice(0, 10); if (d.coins) state.coins = d.coins; if (d.bestCrypto) state.bestCrypto = d.bestCrypto; if (d.bestStreak) state.bestStreak = d.bestStreak; if (d.dailyDone) state.dailyDone = d.dailyDone; if (d.rankProgress) state.rankProgress = d.rankProgress; if (d.owned) state.owned = d.owned; if (d.passOwned) state.passOwned = d.passOwned; } }
+      if (raw) { var d = JSON.parse(raw); if (d) { state.best = d.best || 0; state.bestWave = d.bestWave || 0; if (Array.isArray(d.history)) state.history = d.history.slice(0, 10); if (d.coins) state.coins = d.coins; if (d.bestCrypto) state.bestCrypto = d.bestCrypto; if (d.bestStreak) state.bestStreak = d.bestStreak; if (d.dailyDone) state.dailyDone = d.dailyDone; if (d.rankProgress) state.rankProgress = d.rankProgress; if (Array.isArray(d.owned)) state.owned = d.owned; if (Array.isArray(d.passOwned)) state.passOwned = d.passOwned; } }
       var rawS = window.localStorage && window.localStorage.getItem("nedKellySettings");
-      if (rawS) { var st = JSON.parse(rawS); if (st) { if (st.sensitivity) state.sensitivity = st.sensitivity; if (st.volume != null) state.volume = st.volume; state.invertLook = !!st.invertLook; state.rain = !!st.rain; state.cameraView = (st.cameraView==="third"||st.cameraView==="first") ? st.cameraView : "first"; state.thirdPerson = state.cameraView==="third"; if (st.aimAssist != null) state.aimAssist = !!st.aimAssist; else state.aimAssist = isTouchDevice(); if (st.aimAssistStrength != null) state.aimAssistStrength = st.aimAssistStrength; if (st.music != null) state.music = !!st.music; if (st.minimap != null) state.minimap = !!st.minimap; if (st.hudSize) state.hudSize = st.hudSize; if (st.graphicsQuality) state.graphicsQuality = st.graphicsQuality; } }
+      if (rawS) { var st = JSON.parse(rawS); if (st) { if (isFinite(st.sensitivity) && st.sensitivity > 0) state.sensitivity = Math.min(3, st.sensitivity); if (st.volume != null && isFinite(st.volume)) state.volume = Math.max(0, Math.min(1, st.volume)); state.invertLook = !!st.invertLook; state.rain = !!st.rain; state.cameraView = (st.cameraView==="third"||st.cameraView==="first") ? st.cameraView : "first"; state.thirdPerson = state.cameraView==="third"; if (st.aimAssist != null) state.aimAssist = !!st.aimAssist; else state.aimAssist = isTouchDevice(); if (st.aimAssistStrength != null) state.aimAssistStrength = st.aimAssistStrength; if (st.music != null) state.music = !!st.music; if (st.minimap != null) state.minimap = !!st.minimap; if (st.hudSize) state.hudSize = st.hudSize; if (st.graphicsQuality) state.graphicsQuality = st.graphicsQuality; } }
     } catch (e) { /* storage unavailable — scores stay in-page only */ }
   }
   function saveScores(){
@@ -5036,6 +5037,27 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state._ctx2d = ctx; state._ctxCanvas = c;
     }
     if (!ctx) return; // no canvas (e.g. headless test) — game logic still runs
+    // Alpha floor (ned-kelly-alpha-floor-20270102-1745): thousands of
+    // per-column detail rects per frame carry alpha < 0.012 (under
+    // 3/255 of a colour level - invisible, but each still costs a
+    // full fillRect paint on the phone, and as columns slide while
+    // moving they toggle on/off as sub-visible shimmer). Skip only
+    // those paints; every visible detail, resolution and sharpness
+    // setting is untouched, so nothing can strobe or blur.
+    if (ctx._nkAlphaFloor !== 1) {
+      ctx._nkAlphaFloor = 1;
+      var _nkFillRect = ctx.fillRect.bind(ctx);
+      ctx.fillRect = function(x, y, w, h) {
+        var ga = this.globalAlpha;
+        if (ga != null && ga < 0.012) return;
+        var fs = this.fillStyle;
+        if (typeof fs === "string" && fs.charCodeAt(3) === 97) { // "rgba("
+          var a = parseFloat(fs.slice(fs.lastIndexOf(",") + 1));
+          if (a * (ga == null ? 1 : ga) < 0.012) return;
+        }
+        _nkFillRect(x, y, w, h);
+      };
+    }
     // Smooth AA edges without blur: canvas vector art is anti-aliased
     // natively; high-quality smoothing covers the cached car-sprite
     // blit, and CSS image-rendering stays auto (never pixelated).
@@ -8274,7 +8296,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var _flush = function(endX){
           if (_runX === null) return;
           if (_runFull) ctx.rect(_runX, 0, endX-_runX+0.5, H);
-          else { ctx.rect(_runX, 0, endX-_runX+0.5, Math.max(0,_runTop));
+          else if (!/^(robot|civilian|peer|traffic)$/.test(t.kind||"")) { ctx.rect(_runX, 0, endX-_runX+0.5, Math.max(0,_runTop));
                  ctx.rect(_runX, _runBot, endX-_runX+0.5, Math.max(0,H-_runBot)); }
           _runX = null;
         };
@@ -14442,12 +14464,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var dots = document.querySelectorAll("#seasonDots button");
     for (var d=0; d<dots.length; d++){ dots[d].classList.toggle("on", d === seasonSlide); }
   }
+  var _bciBound = false; // ned-kelly-codereview-20270102-1750: seasonGo runs every 6s; bind BCI controls once, never stack duplicate listeners
   function seasonGo(n){
     seasonSlide = (n + SEASONS.length) % SEASONS.length;
+    if (!_bciBound) { _bciBound = true;
     var bciSel = $("bciModeSelect"); if (bciSel) bciSel.addEventListener("change", function(){ setBciMode(this.value); });
     var bciV = $("bciVoiceBtn"); if (bciV) bciV.addEventListener("click", function(){ setBciMode("voice"); });
     var bciB = $("bciBtBtn"); if (bciB) bciB.addEventListener("click", bciConnectBluetooth);
-    var bciS = $("bciSerialBtn"); if (bciS) bciS.addEventListener("click", bciConnectSerial);
+    var bciS = $("bciSerialBtn"); if (bciS) bciS.addEventListener("click", bciConnectSerial); }
     drawSeasonBanner();
     if (seasonTimer) clearInterval(seasonTimer);
     seasonTimer = setInterval(function(){ seasonGo(seasonSlide + 1); }, 6000);
@@ -14793,7 +14817,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var wb2 = $("weaponBtn"); if (wb2) wb2.addEventListener("click", cycleWeapon);
     // v1.8.6 hold-to-fire: holding FIRE keeps an automatic weapon firing.
     var fb = $("fireBtn"); if (fb) { fb.addEventListener("mousedown", function(){ state.holdingFire = true; fire(); }); fb.addEventListener("mouseup", function(){ state.holdingFire = false; }); fb.addEventListener("mouseleave", function(){ state.holdingFire = false; }); }
-    var ft2 = $("fireTouch"); if (ft2) { ft2.addEventListener("touchstart", function(){ state.holdingFire = true; fire(); }, {passive:true}); ft2.addEventListener("touchend", function(){ state.holdingFire = false; }); }
+    var ft2 = $("fireTouch"); if (ft2) { ft2.addEventListener("touchstart", function(){ state.holdingFire = true; fire(); }, {passive:true}); ft2.addEventListener("touchend", function(){ state.holdingFire = false; }); ft2.addEventListener("touchcancel", function(){ state.holdingFire = false; }); }
     $("vehicleBtn").addEventListener("click", toggleVehicle);
     var whb = $("wheelBtn"); if (whb) whb.addEventListener("click", toggleWheel);
     var aab2 = $("aimAssistBtn"); if (aab2) aab2.addEventListener("click", toggleAimAssist);
@@ -14911,7 +14935,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       queueLookSwipe(e.touches[0].clientX - state.lastX, true);
       state.lastX = e.touches[0].clientX;
     }, {passive:true});
-    canvas.addEventListener("touchend", function(){ state.dragging = false; });
+    canvas.addEventListener("touchend", function(){ state.dragging = false; }); canvas.addEventListener("touchcancel", function(){ state.dragging = false; });
     document.addEventListener("keydown", function(e){
       var key = (e.key || "").toLowerCase();
       state.keys[key] = true; markActive();
@@ -14931,7 +14955,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
     document.addEventListener("keyup", function(e){ state.keys[(e.key || "").toLowerCase()] = false; });
-    window.addEventListener("blur", function(){ state.keys = {}; state.stickActive = false; state.dashHeld = false; });
+    window.addEventListener("blur", function(){ state.keys = {}; state.stickActive = false; state.dashHeld = false; state.holdingFire = false; state.dragging = false; });
     var _rzT = null;
     window.addEventListener("resize", function(){
       clearTimeout(_rzT);
@@ -15069,3 +15093,4 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
 <!-- ned-kelly-combined-modern3d-fixall-20270102-1723 -->
 </body>
 </html>
+<!-- ned-kelly-sprint-20270102-1745 -->
