@@ -1697,14 +1697,15 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       return p.kind==="doorframe"||p.kind==="table"||p.kind==="chair"||p.kind==="shelf"||p.kind==="counter"||p.kind==="bottles"||p.kind==="workbench"||p.kind==="tyre"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="signpost"||_clearOf(p); });
   }
   function spawnRobot(){
-    var d = diff(), p = randomOpen(), bestD = -1;
+    var d = diff(), p = npcSafeSpot(randomOpen().x, randomOpen().y), bestD = -1;
     for (var si=0; si<14; si++){
       var cand = randomOpen();
       var cdx = cand.x - state.px, cdy = cand.y - state.py;
       var cd = Math.sqrt(cdx*cdx+cdy*cdy);
       if (cd > bestD) { bestD = cd; p = cand; }
-      if (cd >= 6) break;
+      if (cd >= 6 && npcCanStand(cand.x,cand.y)) break;
     }
+    p = npcSafeSpot(p.x,p.y);
     var rob = { x:p.x, y:p.y, r:0.35, speed:d.robotSpeed + 0.1 + Math.random()*0.2,
       dir:Math.random()*Math.PI*2, colour:"#31517d", hp:2, maxHp:2, kind:"robot",
       aiState:"guard", patrolX:p.x, patrolY:p.y, homeX:p.x, homeY:p.y, coverX:p.x, coverY:p.y, coverUntil:0, fleeUntil:0,
@@ -1851,7 +1852,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // (canStand, same as Ned), sub-stepped axis slide, BFS pathfinding around
   // buildings when line of sight is blocked, and an unstick sidestep if an
   // NPC ever makes no progress — they route around corners to the player.
-  var NPC_R = 0.22;
+  var NPC_R = 0.34; // body clearance so sprite never clips wall face (ned-kelly-spread-open-20270102-1327-npc)
   // Priority fix (1 Jan 2027 screenshot): a civilian was inside the pub
   // wall. NPCs wandered through open doors into interiors ('i' cells)
   // and the sprite depth bias then drew them through the wall. Now NPCs
@@ -1859,9 +1860,31 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // inside a wall/interior is pushed out to the nearest street spot.
   function npcCanStand(x, y){
     if (!canStand(x, y, NPC_R)) return false;
-    var pts = [[x,y],[x-NPC_R,y-NPC_R],[x+NPC_R,y-NPC_R],[x-NPC_R,y+NPC_R],[x+NPC_R,y+NPC_R]];
-    for (var i=0;i<pts.length;i++){ var c = cellAt(pts[i][0], pts[i][1]); if (c === "i" || c === "D") return false; }
+    var pts = [[x,y],[x-NPC_R,y-NPC_R],[x+NPC_R,y-NPC_R],[x-NPC_R,y+NPC_R],[x+NPC_R,y+NPC_R],
+               [x-NPC_R,y],[x+NPC_R,y],[x,y-NPC_R],[x,y+NPC_R]];
+    for (var i=0;i<pts.length;i++){ var c = cellAt(pts[i][0], pts[i][1]);
+      if (c === "i" || c === "D" || c === "B" || c === "W" || c === "#" || c === "~" || c === "R") return false; }
+    var solids = (state.trees||[]).concat(state.rocks||[]).concat(state.traffic||[]);
+    var props = state.props||[];
+    for (var pi=0;pi<props.length;pi++){ var pr=props[pi];
+      if (/^(watertank|campfire|logseat|signpost|barrel|crate|umbrella|post)$/.test(pr.kind)) solids.push(pr); }
+    for (var si=0;si<solids.length;si++){ var so=solids[si];
+      var sdx=x-so.x, sdy=y-so.y, sr=NPC_R+Math.min(so.r||0.3,0.42);
+      if (sdx*sdx+sdy*sdy < sr*sr) return false; }
+    var cars=[state.vehicle,state.vehicle2];
+    for (var ci=0;ci<cars.length;ci++){ if(!cars[ci])continue;
+      var cdx=x-cars[ci].x, cdy=y-cars[ci].y;
+      if (cdx*cdx+cdy*cdy < 0.85*0.85) return false; }
     return true;
+  }
+  function npcSafeSpot(cx, cy){
+    if (npcCanStand(cx,cy)) return {x:cx,y:cy};
+    for (var r=0.4;r<=5;r+=0.4) for (var a=0;a<20;a++){
+      var nx=cx+Math.cos(a/20*Math.PI*2)*r, ny=cy+Math.sin(a/20*Math.PI*2)*r;
+      if (npcCanStand(nx,ny)) return {x:nx,y:ny};
+    }
+    for (var t2=0;t2<80;t2++){ var p2=randomOpen(); if (npcCanStand(p2.x,p2.y)) return p2; }
+    var sp=mapDef().spawn; return {x:sp.x,y:sp.y};
   }
   function npcPushOut(t){
     if (npcCanStand(t.x, t.y)) return false;
@@ -1871,7 +1894,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         if (npcCanStand(nx,ny)){ t.x=nx; t.y=ny; t._path=null; return true; }
       }
     }
-    var p=randomOpen(); t.x=p.x; t.y=p.y; t._path=null; return true;
+    var p=npcSafeSpot(t.x,t.y); t.x=p.x; t.y=p.y; t._path=null; return true;
   }
   function npcStep(t, dx, dy){
     npcPushOut(t);
@@ -2008,9 +2031,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function randomOpenNear(cx, cy, r){
     for (var i=0;i<30;i++){
       var x = cx + (Math.random()*2 - 1) * r, y = cy + (Math.random()*2 - 1) * r;
-      if (!isWall(x, y)) return { x:x, y:y };
+      if (npcCanStand(x, y)) return { x:x, y:y };
     }
-    return { x:cx, y:cy };
+    return npcSafeSpot(cx,cy);
   }
   function nearestRealCover(t){
     // Best real cover: a rock / building / tree whose far side (away from the
@@ -2033,7 +2056,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var mem = t.brain.memory;
     if (goal === "surrender") { /* hands up — stands still, does not shoot */ }
     else if (goal === "retreat" || goal === "regroup") {
-      if (goal === "regroup") moveToward(t, HIDEOUT.x, HIDEOUT.y, sp * 1.1);
+      if (goal === "regroup") { var _hb=mapDef().buildings.filter(function(b){return b.sign==="HIDEOUT";})[0]; moveToward(t, _hb?_hb.out.x:HIDEOUT.x, _hb?_hb.out.y:HIDEOUT.y, sp * 1.1); }
       else moveAway(t, sp * 1.4);
     }
     else if (goal === "investigate" && mem.noise) moveToward(t, mem.noise.x, mem.noise.y, sp * 0.8);
@@ -2057,7 +2080,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       moveToward(t, t.x + px2 * 1.1 + (dx/d) * 0.3, t.y + py2 * 1.1 + (dy/d) * 0.3, sp);
     }
     else if (goal === "distract") { var dd2=Math.sqrt((state.px-t.x)*(state.px-t.x)+(state.py-t.y)*(state.py-t.y)); if (dd2>1.4) moveToward(t, state.px, state.py, sp * 0.9); }
-    else if (goal === "protect") moveToward(t, HIDEOUT.x, HIDEOUT.y, sp);
+    else if (goal === "protect") { var _hb2=mapDef().buildings.filter(function(b){return b.sign==="HIDEOUT";})[0]; moveToward(t, _hb2?_hb2.out.x:HIDEOUT.x, _hb2?_hb2.out.y:HIDEOUT.y, sp); }
     else if (goal === "hunt") {
       var tgt = mem.lastSeen || { x:state.px, y:state.py };
       var hd=Math.sqrt((tgt.x-t.x)*(tgt.x-t.x)+(tgt.y-t.y)*(tgt.y-t.y));
@@ -2147,7 +2170,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   // --- Civilian brain: routine / flee / warn / help, with memory + trust. ---
   function spawnCivilian(){
-    var p = randomOpen();
+    var p = npcSafeSpot(randomOpen().x, randomOpen().y);
     var c = { x:p.x, y:p.y, r:0.3, speed:0.4, dir:Math.random()*Math.PI*2,
       colour:"#4db6ac", hp:1, kind:"civilian", fleeUntil:0,
       routine:"walk", routineUntil:Date.now() + 4000 + Math.random()*3000, calling:false };
@@ -2627,7 +2650,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var placed = false;
           for (var att=0; att<30 && !placed; att++){
             var rp = { x:HIDEOUT.x - 2 + Math.random()*4, y:HIDEOUT.y + 1 + Math.random()*3 };
-            if (!isWall(rp.x, rp.y)) { spawnRobotAt(rp.x, rp.y); spawnedDef++; placed = true; }
+            if (npcCanStand(rp.x, rp.y)) { spawnRobotAt(rp.x, rp.y); spawnedDef++; placed = true; }
           }
         }
         state.missionDefendTotal = Math.max(1, spawnedDef);
@@ -2653,6 +2676,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
   }
   function spawnRobotAt(x, y){
+    var _safe = npcSafeSpot(x,y); x=_safe.x; y=_safe.y;
     var d = diff();
     var rob2 = { x:x, y:y, r:0.35, speed:d.robotSpeed + 0.1, dir:Math.random()*Math.PI*2, colour:"#31517d", hp:(d.robotHp || 2), maxHp:(d.robotHp || 2), kind:"robot",
       aiState:"hunt", patrolX:x, patrolY:y, homeX:x, homeY:y, coverX:x, coverY:y, coverUntil:0, fleeUntil:0, surrenderUntil:0, flankSide:1, investigateX:x, investigateY:y };
@@ -5003,6 +5027,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           // Shop parapet: flat facade band rising above the roofline with
           // a cream cornice cap; the roof itself hides behind it.
           _roofH = wallH*0.11;
+          var _shopProf = _edge >= 0.22 ? 1 : Math.sin(_edge/0.22 * Math.PI/2);
+          var _shopRoofH = wallH*0.30*_shopProf;
+          ctx.fillStyle = shade(_corr < 0.5 ? "#8a6a4a" : "#66503a", Math.max(0.35, bright*1.18));
+          ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, _shopRoofH + 2);
+          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.36)";
+            ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, _shopRoofH + 2); }
+          if (_shopProf > 0.97) { ctx.fillStyle = "rgba(255,226,180,0.55)";
+            ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, Math.max(2, wallH*0.018)); }
           ctx.fillStyle = shade(base, Math.max(0.25, bright*0.94));
           ctx.fillRect(x, _wt2 - _roofH, rayStep, _roofH + 2);
           ctx.fillStyle = shade("#e8dfc8", Math.max(0.3, bright));
@@ -5021,11 +5053,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             // Hip roof: slopes up from both ends to a flat ridge run.
             _prof = _edge >= 0.24 ? 1 : Math.sin(_edge/0.24 * Math.PI/2);
           }
-          _roofH = wallH*0.21*_prof;
+          _roofH = wallH*0.34*_prof; // proper pitched roof height (ned-kelly-spread-open-20270102-1327-roof)
           var _roofTop = _wt2 - _roofH;
-          ctx.fillStyle = shade(_corr < 0.5 ? _roofBase : "#54402e", Math.max(0.3, bright*1.08));
+          ctx.fillStyle = shade(_corr < 0.5 ? _roofBase : "#6a5138", Math.max(0.35, bright*1.22));
           ctx.fillRect(x, _roofTop, rayStep, _roofH + 2);
-          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.24)"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); }
+          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,0.38)"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); }
           var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
           if (_rust < 3 && _detail > 0.2) { ctx.fillStyle = "rgba(122,66,32,0.4)"; ctx.fillRect(x, _roofTop + _roofH*0.35, rayStep, Math.max(2, _roofH*0.4)); }
           // Sunlit ridge cap where the roof reaches full height.
@@ -5039,7 +5071,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           // Brick chimney with cream cap and dark pot (house/pub/bakery/
           // cafe/cabin), rising through the roof near one end.
           if ((_bKind==="brick" || _bSign==="HOUSE" || _bSign==="LOG CABIN") && _facT > 0.74 && _facT < 0.815) {
-            var _chTop = _wt2 - wallH*0.27;
+            var _chTop = _wt2 - wallH*0.40;
             ctx.fillStyle = shade("#8a4a34", Math.max(0.25, bright));
             ctx.fillRect(x, _chTop, rayStep, _wt2 - _chTop);
             if (_detail > 0.3 && ((wallX*10) % 1) < 0.4) {
@@ -5066,7 +5098,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           if ((_bKind==="brick" || _bSign==="HOUSE" || _bSign==="LOG CABIN") &&
               _facT > 0.68 && _facT < 0.90 && wallH > 36) {
             var _smU = (_facT - 0.68) / 0.22;      // 0..1 across the plume span
-            var _smPotY = _wt2 - wallH*0.305;      // top of the chimney pot
+            var _smPotY = _wt2 - wallH*0.435;      // top of the chimney pot
             var _smSeed = ((hitBld ? hitBld.x1*31 + hitBld.y1*17 : gx*31 + gy*17) % 10) / 10;
             var _smNow = Date.now();
             var _smN = wallH > 110 ? 14 : 9;       // segments, capped far away
@@ -5099,6 +5131,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         }
         // Eave shadow where roof meets wall.
         ctx.fillStyle = "rgba(15,8,4,0.42)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.02));
+        ctx.fillStyle = "rgba(255,222,178,0.42)"; ctx.fillRect(x, _wt2 - wallH*0.004, rayStep, Math.max(1.5, wallH*0.008));
+        if (_edge < 0.035) { ctx.fillStyle = "rgba(255,205,150,0.34)";
+          ctx.fillRect(x, _wt2, rayStep, wallH); } // warm corner rim highlight
         // Gutter, downpipe + footing (1 Jan scale pass): half-round eave
         // gutter under the roof cap, a downpipe with strap brackets at
         // each cell seam, rust weep below it, concrete footing strip.
@@ -10832,7 +10867,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   window.__nedKellyTest = { state: state, startGame: startGame, fire: fire,
     toggleVehicle: toggleVehicle, checkMission: checkMission, updateWanted: updateWanted,
     updateAI: updateAI, initAI: initAI, aiDirectorTick: aiDirectorTick, moveTraffic: moveTraffic, moveCivilians: moveCivilians,
-    spawnRobot: spawnRobot, enemyShoot: enemyShoot, loseLife: loseLife, respawnSafe: respawnSafe, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, moveToward: moveToward, npcStep: npcStep, npcPath: npcPath, moveEnemies: moveEnemies, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
+    spawnRobot: spawnRobot, enemyShoot: enemyShoot, loseLife: loseLife, respawnSafe: respawnSafe, MAP: MAP, MAP_DEFS: MAP_DEFS, setMap: setMap, isWall: isWall, isRayWall: isRayWall, canStand: canStand, cellAt: cellAt, movePlayer: movePlayer, moveToward: moveToward, npcStep: npcStep, npcPath: npcPath, npcCanStand: npcCanStand, npcSafeSpot: npcSafeSpot, spawnCivilian: spawnCivilian, moveEnemies: moveEnemies, separateNPCs: separateNPCs, draw: draw, MOVE_SPEED: MOVE_SPEED, playerInside: playerInside, drawViewmodel: drawViewmodel, sfx: sfx, spawnTrees: spawnTrees, noise: noise,
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, toggleCameraView: function(){ if(window.__nedToggleCamera) window.__nedToggleCamera(); }, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
