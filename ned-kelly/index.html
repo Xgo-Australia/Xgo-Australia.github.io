@@ -6682,6 +6682,173 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
     })(); }
     // Modern-3D ground + atmosphere end (ned-kelly-modern3d-groundsky-20270102).
+    // Realistic open-ground detail (ned-kelly-open-ground-20270102-2030):
+    // moelzy's screenshot showed the open map reading as one flat green
+    // sheet with a few sparse tufts. A second, finer world-anchored
+    // layer now breaks that sheet up everywhere you can walk: seeded
+    // leaf-litter / dirt-clod / sand-grain clusters, twigs and cracks,
+    // and denser grass blades, all projected with the raycaster's own
+    // floor maths (horizon H/2, y = H/2 + 350*_areaS/forward) so the
+    // detail flows and foreshortens with the 3D world and never swims.
+    // Bush: olive/brown/straw litter, twigs, fern-green blades.
+    // Town: red-dirt clods, pebbles, hairline cracks, dry grass.
+    // Beach: damp/dry sand grains, ripple crests, shell specks.
+    // Deterministic hashes (no flicker), continuous near/far/edge
+    // fades (no pop), far-first draw, counts capped on small screens.
+    // Ground only; no gameplay, HUD, menu, map or collision changes.
+    if (!_inside) { (function(){
+      var _oMap = state.mapId;
+      var _oHash = function(a, b, s){ var v = Math.sin(a*157.3 + b*269.5 + s*91.7) * 28001.8384; return v - Math.floor(v); };
+      var _oSin = Math.sin(state.angle), _oCos = Math.cos(state.angle);
+      var _oCell = 0.72, _oRad = H <= 360 ? 10 : 11;
+      var _oCx = Math.floor(ox / _oCell), _oCy = Math.floor(oy / _oCell);
+      var _oItems = [];
+      for (var _ogx = _oCx - _oRad; _ogx <= _oCx + _oRad; _ogx++) {
+        for (var _ogy = _oCy - _oRad; _ogy <= _oCy + _oRad; _ogy++) {
+          var _owx = (_ogx + 0.5) * _oCell, _owy = (_ogy + 0.5) * _oCell;
+          var _odx = _owx - ox, _ody = _owy - oy;
+          var _ofwd = _odx*_oCos + _ody*_oSin;
+          if (_ofwd < 0.85 || _ofwd > 7.4) continue;
+          var _olat = -_odx*_oSin + _ody*_oCos;
+          if (Math.abs(_olat) > _ofwd * 0.85 + 0.6) continue;
+          var _oh1 = _oHash(_ogx, _ogy, 1), _oh2 = _oHash(_ogx, _ogy, 2);
+          var _oh3 = _oHash(_ogx, _ogy, 3);
+          if (_oh3 > (_oMap === "bush" ? 0.66 : 0.58)) continue;
+          _owx = (_ogx + 0.12 + _oh1*0.76) * _oCell;
+          _owy = (_ogy + 0.12 + _oh2*0.76) * _oCell;
+          _odx = _owx - ox; _ody = _owy - oy;
+          _ofwd = _odx*_oCos + _ody*_oSin;
+          if (_ofwd < 0.85 || _ofwd > 7.4) continue;
+          var _orel = _rel(Math.atan2(_ody, _odx));
+          if (Math.abs(_orel) > _fov + 0.22) continue;
+          var _ofade = Math.min(1, (_ofwd - 0.85) / 0.5) *
+                       Math.min(1, (7.4 - _ofwd) / 2.6) *
+                       Math.min(1, (_fov + 0.22 - Math.abs(_orel)) / 0.22);
+          if (_ofade < 0.03) continue;
+          _oItems.push({ f:_ofwd, x:_projX(Math.atan2(_ody, _odx)),
+                         y:H/2 + 350*_areaS/_ofwd, a:_ofade, h:_oh3,
+                         h4:_oHash(_ogx, _ogy, 4), h5:_oHash(_ogx, _ogy, 5) });
+        }
+      }
+      _oItems.sort(function(p2, q2){ return q2.f - p2.f; }); // far first
+      ctx.lineCap = "round";
+      for (var _oi = 0; _oi < _oItems.length; _oi++) {
+        var _ot = _oItems[_oi];
+        var _opx = (W/2) / (_fov * _ot.f);            // screen px per world unit
+        var _orx = Math.min(W*0.075, (0.13 + _ot.h4*0.20) * _opx);
+        var _ory = Math.max(0.7, _orx * 0.24);
+        var _oa = _ot.a, _near = _ot.f < 5.2;
+        if (_ot.h4 > 0.80) {
+          // Broad tonal patch so open ground is never one flat sheet.
+          ctx.fillStyle = _oMap === "bush" ? "rgba(24,36,18," + (0.16*_oa).toFixed(3) + ")"
+                        : _oMap === "beach" ? "rgba(150,112,66," + (0.13*_oa).toFixed(3) + ")"
+                                            : "rgba(70,40,20," + (0.15*_oa).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(_ot.x, _ot.y, _orx*2.1, _ory*1.9, (_ot.h5-0.5)*0.5, 0, Math.PI*2);
+          ctx.fill();
+        }
+        if (_oMap === "bush") {
+          // Leaf-litter cluster: three overlapping leaves in shadow
+          // olive, bark brown and dry straw, each turned its own way.
+          var _leaf = ["38,52,28", "96,74,40", "132,118,62"];
+          for (var _ol = 0; _ol < 3; _ol++) {
+            ctx.fillStyle = "rgba(" + _leaf[(_ol + (_ot.h4*3|0)) % 3] + "," +
+                            ((0.44 - _ol*0.08)*_oa).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.ellipse(_ot.x + (_ol-1)*_orx*0.42, _ot.y + (_ol%2 ? -_ory*0.35 : _ory*0.3),
+                        _orx*(0.62 - _ol*0.10), _ory*(0.85 - _ol*0.12),
+                        (_ot.h5 - 0.5)*0.9 + _ol*0.35, 0, Math.PI*2);
+            ctx.fill();
+          }
+          if (_near && _ot.h < 0.20) {
+            // Fallen twig: dark bark line with a pale broken end.
+            ctx.strokeStyle = "rgba(52,38,24," + (0.65*_oa).toFixed(3) + ")";
+            ctx.lineWidth = Math.min(2.4, Math.max(0.8, _ory*0.4));
+            ctx.beginPath();
+            ctx.moveTo(_ot.x - _orx*0.45, _ot.y + _ory*0.3);
+            ctx.quadraticCurveTo(_ot.x, _ot.y - _ory*0.35, _ot.x + _orx*0.48, _ot.y - _ory*0.1);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(216,196,160," + (0.7*_oa).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.ellipse(_ot.x + _orx*0.48, _ot.y - _ory*0.1,
+                        Math.max(0.7, _orx*0.05), Math.max(0.5, _ory*0.16), 0, 0, Math.PI*2);
+            ctx.fill();
+          } else if (_near && _ot.h >= 0.20) {
+            // Grass blades rising from the litter, sunlit tips.
+            var _obh = Math.min(26, _areaS * 21 / _ot.f);
+            for (var _ob = 0; _ob < 3; _ob++) {
+              var _olean = ((_ob*43 + _ot.h5*40) % 21 - 10) / 10;
+              ctx.strokeStyle = _ob === 1 ? "rgba(148,164,84," + (0.85*_oa).toFixed(3) + ")"
+                                          : "rgba(84,116,58," + (0.85*_oa).toFixed(3) + ")";
+              ctx.lineWidth = Math.max(0.8, _areaS * 1.4 / _ot.f);
+              ctx.beginPath(); ctx.moveTo(_ot.x + (_ob-1)*_orx*0.22, _ot.y);
+              ctx.quadraticCurveTo(_ot.x + (_ob-1)*_orx*0.22 + _olean*_obh*0.35, _ot.y - _obh*0.62,
+                                   _ot.x + (_ob-1)*_orx*0.22 + _olean*_obh*0.75, _ot.y - _obh);
+              ctx.stroke();
+            }
+          }
+        } else if (_oMap === "beach") {
+          // Sand grains: damp shadow specks beside dry lit specks.
+          for (var _og2 = 0; _og2 < 3; _og2++) {
+            ctx.fillStyle = _og2 === 1 ? "rgba(255,240,210," + (0.34*_oa).toFixed(3) + ")"
+                                       : "rgba(128,96,58," + (0.30*_oa).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.ellipse(_ot.x + (_og2-1)*_orx*0.45, _ot.y + (_og2%2 ? -_ory*0.3 : _ory*0.35),
+                        _orx*0.42, _ory*0.62, (_ot.h5-0.5)*0.7, 0, Math.PI*2);
+            ctx.fill();
+          }
+          if (_near && _ot.h < 0.26) {
+            // Wind-ripple crest catching the dusk light.
+            ctx.strokeStyle = "rgba(255,242,214," + (0.36*_oa).toFixed(3) + ")";
+            ctx.lineWidth = Math.max(0.8, _ory*0.5);
+            ctx.beginPath();
+            ctx.moveTo(_ot.x - _orx*0.85, _ot.y + _ory*0.3);
+            ctx.quadraticCurveTo(_ot.x, _ot.y - _ory*0.75, _ot.x + _orx*0.85, _ot.y + _ory*0.3);
+            ctx.stroke();
+          }
+        } else {
+          // Red-dirt clods: shadowed base, sun-warmed top, pale dust rim.
+          ctx.fillStyle = "rgba(56,34,18," + (0.34*_oa).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(_ot.x, _ot.y + _ory*0.35, _orx*0.72, _ory*0.8, 0, 0, Math.PI*2);
+          ctx.fill();
+          ctx.fillStyle = _ot.h < 0.3 ? "rgba(150,84,46," + (0.42*_oa).toFixed(3) + ")"
+                                      : "rgba(196,124,72," + (0.36*_oa).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(_ot.x - _orx*0.10, _ot.y - _ory*0.18, _orx*0.58, _ory*0.72,
+                      (_ot.h5-0.5)*0.6, 0, Math.PI*2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,216,168," + (0.20*_oa).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(_ot.x - _orx*0.28, _ot.y - _ory*0.45, _orx*0.30, _ory*0.34, -0.3, 0, Math.PI*2);
+          ctx.fill();
+          if (_near && _ot.h < 0.22) {
+            // Hairline crack wandering through the baked earth.
+            ctx.strokeStyle = "rgba(42,26,14," + (0.55*_oa).toFixed(3) + ")";
+            ctx.lineWidth = Math.max(0.7, _ory*0.4);
+            ctx.beginPath();
+            ctx.moveTo(_ot.x - _orx*0.9, _ot.y + _ory*0.55);
+            ctx.lineTo(_ot.x - _orx*0.25, _ot.y + _ory*0.1);
+            ctx.lineTo(_ot.x + _orx*0.3, _ot.y + _ory*0.5);
+            ctx.lineTo(_ot.x + _orx*0.9, _ot.y + _ory*0.05);
+            ctx.stroke();
+          } else if (_near && _ot.h >= 0.22) {
+            // Dry grass blades, straw over olive shadow.
+            var _oth = Math.min(26, _areaS * 21 / _ot.f);
+            for (var _otb = 0; _otb < 3; _otb++) {
+              var _otlean = ((_otb*39 + _ot.h4*40) % 21 - 10) / 10;
+              ctx.strokeStyle = _otb === 1 ? "rgba(206,174,98," + (0.88*_oa).toFixed(3) + ")"
+                                           : "rgba(154,128,70," + (0.85*_oa).toFixed(3) + ")";
+              ctx.lineWidth = Math.max(0.8, _areaS * 1.4 / _ot.f);
+              ctx.beginPath(); ctx.moveTo(_ot.x + (_otb-1)*_orx*0.22, _ot.y);
+              ctx.quadraticCurveTo(_ot.x + (_otb-1)*_orx*0.22 + _otlean*_oth*0.35, _ot.y - _oth*0.62,
+                                   _ot.x + (_otb-1)*_orx*0.22 + _otlean*_oth*0.75, _ot.y - _oth);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    })(); }
     // Creek + bridge + pier floor: ~ and P cells drawn on the ground
     // plane (water / timber planks) so the creek is not an invisible
     // wall and the bridge is not invisible to cross.
