@@ -27,6 +27,7 @@
 <!-- ned-kelly-dry-grass-tufts-20270101-1312 -->
 <!-- ned-kelly-feather-palm-20270101-1327 -->
 <!-- ned-kelly-beach-umbrella-20270101-1352 -->
+<!-- ned-kelly-devplay-integrator-20270102-1838: beach traffic lane/props/pier guard + adjacent-lane fix, surf-shop crate + narrow-room shelf, shore palm filter, wave spawn after traffic; bush campfire, wave pellet soft-lock, wanted reset + director guard in waves; held creek waypoint, Mission4 keep defenders, traffic flee direct step (revive already live via fair-bots); fast rgba alpha parse (zero-skip + anti-oscillation already live via perf1750) -->
 <!-- ned-kelly-surfboard-20270101-1422 -->
 <!-- ned-kelly-scale-cars-walls-20270101-1452 -->
 <!-- ned-kelly-granite-boulder-20270101-1437 -->
@@ -1955,7 +1956,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         state.props.push({x:x,y:y,r:0.32,kind:kind,colour:colour||"#8d6e63"}); }
       if(bd.sign==="SHOP"||bd.sign==="SURF SHOP"){
         _ip("shelf",_ix+1.6,_iy+1.4,"#7a5636"); _ip("shelf",_jx-1.6,_iy+1.4,"#7a5636");
-        _ip("counter",(_ix+_jx)/2,_iy+1.7,"#6d4c41"); _ip("crate",_jx-2.0,_jy-1.4,"#8a6238");
+        _ip("counter",(_ix+_jx)/2,_iy+1.7,"#6d4c41"); _ip("crate",_jx-0.65,_iy+1.55,"#8a6238"); // east wall, not clustered on counter/shelf in the narrow surf shop
         _ip("barrel",_jx-1.2,_iy+2.4,"#6d4c41"); _ip("bottles",_ix+1.2,_iy+2.4,"#4a7a6a");
       }else if(bd.sign==="PUB"||bd.sign==="CAFE"){
         _ip("counter",(_ix+_jx)/2,_iy+1.3,"#5d3a26"); _ip("bottles",_jx-1.4,_iy+1.3,"#7a4a3a");
@@ -1971,7 +1972,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         // now that props are solid (lifeguard/beach hut were blocked).
         _ip("table",_ix+1.4,_iy+0.85); _ip("chair",_ix+2.3,_iy+0.85,"#6d4c41");
         _ip("crate",_jx-1.3,_jy-0.85,"#8a6238"); _ip("barrel",_jx-2.2,_jy-0.85,"#6d4c41");
-        _ip("shelf",_jx-1.4,_iy+0.85,"#7a5636");
+        _ip("shelf",_jx-0.85,_iy+0.85,"#7a5636"); // NE corner: clear of chair in narrow beach hut/lifeguard rooms
       }
     }
     if (bush) {
@@ -1980,6 +1981,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         state.props.push({x:fp.x,y:fp.y,r:0.3,kind:"grass",colour:"#3f6b35"}); }
       for (var lg=0;lg<6;lg++){ var lp=randomOpen();
         state.props.push({x:lp.x,y:lp.y,r:0.4,kind:"barrel",colour:"#5d4037"}); }
+      // Bush campfire clearing west of the creek, clear of track/spur/routes/doors.
+      state.props.push({x:5.5,y:16.5,r:0.38,kind:"campfire",colour:"#ff7043"});
+      state.props.push({x:4.8,y:15.9,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      state.props.push({x:6.2,y:15.9,r:0.3,kind:"logseat",colour:"#6d4c41"});
     }
     if (!beach && !bush) {
       // Tiny outback country centre: tank, gum, campfire, log seats,
@@ -2000,16 +2005,16 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       // Pier posts, umbrellas, surfboards, beach grass tufts.
       for (var px=20;px<=26;px+=2){ state.props.push({x:px+0.15,y:12.85,r:0.2,kind:"post",colour:"#5d4037"});
         state.props.push({x:px+0.15,y:15.15,r:0.2,kind:"post",colour:"#5d4037"}); }
-      var umb=[[11.5,10.5],[18.5,16.5],[10.5,20.5],[18.5,7.5]];
+      var umb=[[11.5,10.5],[17.3,16.9],[10.5,20.5],[17.4,7.1]]; // east umbrellas west of the route2 traffic lane (were on its corners, cars drove through them)
       for (var u=0;u<umb.length;u++) state.props.push({x:umb[u][0],y:umb[u][1],r:0.4,kind:"umbrella",colour:u%2?"#ff7043":"#26a69a"});
       state.props.push({x:14.5,y:8.6,r:0.3,kind:"surfboard",colour:"#ffca28"});
-      state.props.push({x:18.6,y:11.6,r:0.3,kind:"surfboard",colour:"#42a5f5"}); // clear of the pier entrance lane
+      state.props.push({x:17.55,y:11.7,r:0.3,kind:"surfboard",colour:"#42a5f5"}); // clear of pier entrance lane + route2 traffic lane
       for (var gg=0;gg<12;gg++){ var gp=randomOpen();
         if (cellAt(gp.x,gp.y)===","||gp.x<6) state.props.push({x:gp.x,y:gp.y,r:0.25,kind:"grass",colour:"#7a8a4a"}); }
     }
     // All-maps fix: random props/trees/rocks keep clear of spawn + both
     // vehicle spots so entry (small E) and start are never blocked visually.
-    var _keepClear = [mapDef().spawn, mapDef().vehicle, mapDef().vehicle2];
+    var _keepClear = [mapDef().spawn, mapDef().vehicle, mapDef().vehicle2]; if (bush) _keepClear.push({x:5.5,y:16.5});
     var _clearOf = function(p){ for (var kc=0;kc<_keepClear.length;kc++){
       var kdx=p.x-_keepClear[kc].x, kdy=p.y-_keepClear[kc].y;
       if (kdx*kdx+kdy*kdy < 1.44) return false; } return true; };
@@ -2023,6 +2028,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var dx=px-(a.x+vx*s),dy=py-(a.y+vy*s);return Math.sqrt(dx*dx+dy*dy);};
     var _spread=function(list,kept){return list.filter(function(p){
       var _pc=cellAt(p.x,p.y); if(_pc==="P"||_pc===":"||_pc==="s"||_pc==="~") return false; // pier/bridge/track stay clear
+      if(state.mapId==="beach"&&p.x>19.2) return false; // wet-sand shore lane stays walkable, no palm/rock narrowing it against the ocean
       if(state.mapId==="town"&&p.x>8.5&&p.x<19.5&&p.y>8&&p.y<19) return false;
       for(var di=0;di<_doors.length;di++){var ddx=p.x-_doors[di].x,ddy=p.y-_doors[di].y;
         if(ddx*ddx+ddy*ddy<3.24) return false;}
@@ -2036,7 +2042,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.props = state.props.filter(function(p){
       var _pc2=cellAt(p.x,p.y);
       if((_pc2==="P"||_pc2===":") && /^(barrel|crate|umbrella|post|surfboard|watertank|campfire|logseat|signpost)$/.test(p.kind)) return false; // no solid clutter on bridge/pier/track
-      return p.kind==="doorframe"||p.kind==="table"||p.kind==="chair"||p.kind==="shelf"||p.kind==="counter"||p.kind==="bottles"||p.kind==="workbench"||p.kind==="tyre"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="signpost"||_clearOf(p); });
+      if (bush && (p.kind==="barrel"||p.kind==="grass") && Math.hypot(p.x-5.5,p.y-16.5)<1.2) return false;
+      return p.kind==="doorframe"||p.kind==="table"||p.kind==="chair"||p.kind==="shelf"||p.kind==="counter"||p.kind==="bottles"||p.kind==="workbench"||p.kind==="tyre"||p.kind==="watertank"||p.kind==="campfire"||p.kind==="logseat"||p.kind==="signpost"||_clearOf(p); });
   }
   function spawnRobot(){
     var d = diff(), p = npcSafeSpot(randomOpen().x, randomOpen().y), bestD = -1;
@@ -2324,7 +2331,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       while (t._path && t._path.length){
         var wp = t._path[0];
         var wdx = wp.x - t.x, wdy = wp.y - t.y, wd = Math.sqrt(wdx*wdx + wdy*wdy);
-        if (wd < 0.28) { t._path.shift(); continue; }
+        if (wd < 0.18) { t._path.shift(); continue; }
         moved = npcStep(t, (wdx/wd) * sp, (wdy/wd) * sp);
         break;
       }
@@ -2507,7 +2514,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var scores = { flee: gunNear ? 85 : 0, yield: pd < 2.5 ? 72 : 0, route: 30 };
       var goal = scores.flee > scores.yield && scores.flee > scores.route ? "flee" : scores.yield > scores.route ? "yield" : "route";
       v.brain.goal = goal;
-      if (goal === "flee") { moveAway(v, v.speed * 0.15); continue; }
+      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="~"){v.x=_fx;v.y=_fy;} continue; }
       if (goal === "yield") {
         if (!v.lastHonk || now - v.lastHonk > 3000) { v.lastHonk = now; sfx("honk"); }
         continue;
@@ -2522,7 +2529,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var odx = o.x-v.x, ody = o.y-v.y, od = Math.sqrt(odx*odx+ody*ody);
         // Only a car AHEAD blocks us (a car behind/beside used to deadlock
         // head-on pairs on the shared bush track / bridge).
-        if (od < 2.4 && od > 0.01 && (odx*dx + ody*dy) / (od*d) > 0.35) { blocked = true; break; }
+        var _lat = Math.abs(odx*dy - ody*dx) / d; // lateral offset: adjacent-lane head-on cars (beach x9.5/x10.5) are not blocking us
+        if (od < 2.4 && od > 0.01 && _lat < 0.55 && (odx*dx + ody*dy) / (od*d) > 0.35) { blocked = true; break; }
       }
       if (blocked) {
         v._blockN = (v._blockN || 0) + 1;
@@ -2532,7 +2540,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var _ps = v._sideSign || 1;
           for (var _try=0;_try<2;_try++){
             var _sx2 = v.x + (-dy/d)*_ps*0.07, _sy2 = v.y + (dx/d)*_ps*0.07;
-            if (!isWall(_sx2,_sy2) && cellAt(_sx2,_sy2)!=="i" && cellAt(_sx2,_sy2)!=="~") { v.x=_sx2; v.y=_sy2; break; }
+            if (!isWall(_sx2,_sy2) && cellAt(_sx2,_sy2)!=="i" && cellAt(_sx2,_sy2)!=="~" && cellAt(_sx2,_sy2)!=="P" && !solidPropHit(_sx2,_sy2,0.30)) { v.x=_sx2; v.y=_sy2; break; }
             _ps = -_ps; v._sideSign = _ps;
           }
         }
@@ -2540,7 +2548,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
       v._blockN = 0;
       var _nx = v.x + (dx/d) * v.speed * 0.12, _ny = v.y + (dy/d) * v.speed * 0.12;
-      if (isWall(_nx,_ny) || cellAt(_nx,_ny)==="i") { v.wp = (v.wp + 1) % route.length; continue; } // cars never enter walls/buildings
+      if (isWall(_nx,_ny) || cellAt(_nx,_ny)==="i" || (cellAt(_nx,_ny)==="P" && cellAt(v.x,v.y)!=="P") || (solidPropHit(_nx,_ny,0.30) && !solidPropHit(v.x,v.y,0.30))) { v.wp = (v.wp + 1) % route.length; continue; } // cars never enter walls/buildings/pier or drive through solid props
       v.x = _nx; v.y = _ny;
     }
   }
@@ -2655,7 +2663,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.worldBrain.threat = state.wanted + nightBonus;
     ensureAI();
     var target = Math.min(7, 3 + state.wanted + nightBonus); // global cap: no 13-15 Ranger stacks
-    if (state.wanted >= 2 && state.enemies.length < target) {
+    if (state.mode !== "waves" && state.wanted >= 2 && state.enemies.length < target) { // wave count is fixed; director extras can make a wave unclearable
       spawnRobot();
       showGameMsg("AI director: wanted level " + state.wanted + " — more Outback Ranger police are coming!");
     }
@@ -3346,7 +3354,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     renderMissions();
     if (state.mode === "story") { startStory(); }
     else if (state.mode === "freeroam") { startFreeRoam(); }
-    else { setMarkers([]); $("missionNow").textContent = "Wave Arena — clear all Outback Ranger police in each wave. Clear Wave 5 to win."; spawnWave(); initAI(); }
+    else { state.wanted = 0; state.alert = 0; state.mission = 0; state.missionTags = 0; setMarkers([]); $("missionNow").textContent = "Wave Arena — clear all Outback Ranger police in each wave. Clear Wave 5 to win."; initAI(); spawnWave(); } // wanted reset (director must not refill waves); traffic first so wave Rangers never spawn inside a car
     $("pauseBtn").textContent = "Pause";
     spawnCryptoCoins(); renderDaily();
     startMusic();
@@ -3409,7 +3417,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     respawnSafe();
     if (state.mode === "story") {
       showGameMsg("Down! Back at the start, safe for 5 seconds. " + state.lives + " lives left — mission progress kept.");
-      state.enemies = []; for (var i=0;i<4;i++) spawnRobot();
+      if (state.mission !== 3) { state.enemies = []; for (var i=0;i<4;i++) spawnRobot(); } // Mission 4: keep flagged defenders, else soft-lock
     } else if (state.mode === "freeroam") {
       showGameMsg("Down! Back at the start, safe for 5 seconds. " + state.lives + " lives left.");
       state.enemies = []; for (var j=0;j<6;j++) spawnRobot();
@@ -3912,6 +3920,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       }
     } else {
       showGameMsg("Missed — put the + on a Ranger (walls block shots) and fire again.");
+    }
+    if (state.mode === "waves" && state.playing && !state.enemies.length) { // shotgun pellets can tag the final Ranger while centre target is a bonus
+      state.score += 50; tone(784, 0.2, "triangle", 0.06);
+      if (state.wave >= MAX_WAVE) { updateHud(); finishGame("You win — all 5 waves cleared!"); return; }
+      state.wave++; showGameMsg("Wave cleared! +50 bonus. Wave " + state.wave + " starts."); spawnWave();
     }
     updateHud();
     draw();
@@ -5131,8 +5144,18 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         if (ga != null && ga < 0.012) return;
         var fs = this.fillStyle;
         if (typeof fs === "string" && fs.charCodeAt(3) === 97) { // "rgba("
-          var a = parseFloat(fs.slice(fs.lastIndexOf(",") + 1));
-          if (a * (ga == null ? 1 : ga) < 0.012) return;
+          // Fast manual alpha parse: no slice/parseFloat allocation on
+          // ~17-26k fillRects/frame (ned-kelly-devplay-integrator-20270102-1838).
+          var _ai = fs.lastIndexOf(","), a = 0, _div = 1, _seen = false;
+          for (_ai = _ai + 1; _ai < fs.length; _ai++) {
+            var _ch = fs.charCodeAt(_ai);
+            if (_ch >= 48 && _ch <= 57) { _seen = true;
+              if (_div === 1) a = a * 10 + (_ch - 48);
+              else { a += (_ch - 48) / _div; _div *= 10; }
+            } else if (_ch === 46) _div = 10; // "."
+            else if (_seen) break;
+          }
+          if (_seen && a * (ga == null ? 1 : ga) < 0.012) return;
         }
         _nkFillRect(x, y, w, h);
       };
