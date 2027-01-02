@@ -7978,6 +7978,125 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           }
         }
       }
+      // Realistic stacked firewood pile
+      // (ned-kelly-firewood-20270102-1912): brick/board/log buildings
+      // now keep a proper Aussie firewood stack against the wall like a
+      // real outback home - three rows of cut log ends showing pale
+      // end grain with growth rings, a dark heart and a drying crack
+      // inside rough bark rims, dark gaps between the logs, timber
+      // bearer rails and end posts, a rusty corrugated iron sheet
+      // sloping over the top to shed rain, split wedges and bark chips
+      // at the foot, dust and a soft dusk shadow. Seeded per building
+      // so some have none; in the clear gap between the meter box and
+      // the air-con unit, clear of the bins, hot-water tank, letterbox,
+      // hose reel and downpipe. Column-based at true distance, skipped
+      // on far/small facades; no gameplay, HUD, menu, map or collision
+      // changes.
+      if ((hitCell==="B"||hitCell==="W") && !_inside && hitBld &&
+          (_bKind==="brick" || _bKind==="board" || _bKind==="log") &&
+          _bSign!=="SHOP" && _bSign!=="SURF SHOP" && _bSign!=="GARAGE" &&
+          _bSign!=="SHED" && _bSign!=="TRACK SHED" && wallH > 44 && _detail > 0.05) {
+        var _fwSeed = Math.abs(hitBld.x1*67 + hitBld.y1*41) % 10;
+        if (_fwSeed < 7) {
+          var _fwC = 0.72;                          // between meter box and air-con
+          var _fwU = (_facT - _fwC) / 0.034;        // -1..1 across the stack
+          if (_fwU > -1.25 && _fwU < 1.75) {
+            var _fwGround = _wt2 + wallH;
+            var _fwTop = _fwGround - wallH*0.365;   // top row of logs
+            var _fau = Math.abs(_fwU);
+            // soft shadow thrown along the wall to the right
+            if (_fwU > 1.0 && _fwU < 1.75) {
+              ctx.fillStyle = "rgba(18,10,6,"+(0.24*(1.75-_fwU)/0.75*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwTop - wallH*0.03, rayStep, _fwGround - _fwTop + wallH*0.03);
+            }
+            if (_fau < 1.08) {
+              // dark recess behind the logs so the gaps read deep
+              ctx.fillStyle = shade("#2c2016", Math.max(0.40, bright));
+              ctx.fillRect(x, _fwTop - wallH*0.01, rayStep, _fwGround - _fwTop + wallH*0.01);
+              // bearer rails the stack sits on, with a sunlit top edge
+              ctx.fillStyle = shade("#5d4630", Math.max(0.42, bright));
+              ctx.fillRect(x, _fwGround - wallH*0.030, rayStep, wallH*0.030);
+              ctx.fillStyle = "rgba(255,232,190,"+(0.28*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwGround - wallH*0.030, rayStep, 1.3);
+              ctx.fillStyle = "rgba(24,16,10,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwGround - wallH*0.008, rayStep, wallH*0.008);
+            }
+            if (_fau < 1) {
+              // three rows of cut log ends, four across
+              var _fwCol = Math.max(0, Math.min(3, Math.floor((_fwU + 1) / 0.5)));
+              var _fwUc = -0.75 + _fwCol*0.5;
+              for (var _fwRow = 0; _fwRow < 3; _fwRow++) {
+                var _fwHash = Math.sin((_fwCol*3 + _fwRow*7 + _fwSeed*13) * 12.9898) * 0.5 + 0.5;
+                var _fwRu = 0.225 + _fwHash*0.035;  // log radius across
+                var _fwDu = (_fwU - _fwUc) / _fwRu;
+                if (Math.abs(_fwDu) >= 1) continue;
+                var _fwCy = _fwGround - wallH*(0.088 + _fwRow*0.108);
+                var _fwRy = wallH*(0.050 + _fwHash*0.006);
+                var _fwChord = _fwRy * Math.sqrt(1 - _fwDu*_fwDu);
+                // rough bark rim, darker low on the log
+                ctx.fillStyle = shade(_fwHash > 0.5 ? "#4c3826" : "#5a4230",
+                                      Math.max(0.42, bright) * (1.08 - _fwRow*0.07));
+                ctx.fillRect(x, _fwCy - _fwChord, rayStep, _fwChord*2);
+                // pale end grain, then growth rings stepping to the heart
+                var _fwScales = [0.80, 0.62, 0.50, 0.34, 0.20];
+                var _fwTones = ["#cfa873", "#b98d58", "#d8b57e", "#a87c4c", "#7c5a38"];
+                for (var _fwRi = 0; _fwRi < _fwScales.length; _fwRi++) {
+                  var _fwS = _fwScales[_fwRi];
+                  if (Math.abs(_fwDu) >= _fwS) continue;
+                  var _fwRc = _fwRy * _fwS * Math.sqrt(1 - (_fwDu/_fwS)*(_fwDu/_fwS));
+                  ctx.fillStyle = shade(_fwTones[_fwRi],
+                                        Math.max(0.45, bright) * (1.10 - _fwRow*0.06));
+                  ctx.fillRect(x, _fwCy - _fwRc, rayStep, _fwRc*2);
+                }
+                // sunlit top edge of the bark and shade under the log
+                ctx.fillStyle = "rgba(255,232,190,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fwCy - _fwChord, rayStep, 1.4);
+                ctx.fillStyle = "rgba(16,10,6,"+(0.38*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _fwCy + _fwChord - wallH*0.008, rayStep, wallH*0.008);
+                // drying crack running out from the heart of some logs
+                if (_fwHash > 0.45 && Math.abs(_fwDu) < 0.045) {
+                  ctx.fillStyle = "rgba(52,36,22,"+(0.75*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _fwCy - _fwChord*0.72, rayStep, _fwChord*0.72);
+                }
+              }
+              // split wedges and bark chips scattered at the foot
+              var _fwChip = Math.sin(_fwU*23 + _fwSeed*6.3);
+              if (_fwChip > 0.25) {
+                ctx.fillStyle = shade("#c8a06a", Math.max(0.42, bright));
+                ctx.fillRect(x, _fwGround - wallH*0.016, rayStep, wallH*0.016);
+              }
+              ctx.fillStyle = "rgba(214,188,150,"+(0.15*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwGround - wallH*0.045, rayStep, wallH*0.02);
+            }
+            // timber end posts holding the stack, with a bolt head
+            if (_fau > 0.94 && _fau < 1.08) {
+              ctx.fillStyle = shade("#6b4f34", Math.max(0.42, bright) * (_fwU < 0 ? 1.08 : 0.88));
+              ctx.fillRect(x, _fwTop - wallH*0.035, rayStep, _fwGround - _fwTop + wallH*0.035);
+              ctx.fillStyle = "rgba(255,232,190,"+(0.26*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwTop - wallH*0.035, rayStep, 1.4);
+              ctx.fillStyle = shade("#3c3f42", Math.max(0.45, bright));
+              ctx.fillRect(x, _fwTop + wallH*0.05, rayStep, wallH*0.014);
+            }
+            // rusty corrugated iron sheet sloping over the top
+            if (_fau < 1.16) {
+              var _fwSheetY = _fwGround - wallH*(0.415 - 0.028*(_fwU + 1)/2);
+              var _fwCorr = 0.5 + 0.5*Math.sin(_fwU*44 + _fwSeed);
+              ctx.fillStyle = shade(_fwCorr > 0.5 ? "#8d9296" : "#6e7478",
+                                    Math.max(0.45, bright) * 1.05);
+              ctx.fillRect(x, _fwSheetY, rayStep, wallH*0.020);
+              ctx.fillStyle = "rgba(255,240,210,"+(0.38*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwSheetY, rayStep, 1.5);
+              ctx.fillStyle = "rgba(20,16,12,"+(0.45*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _fwSheetY + wallH*0.020, rayStep, wallH*0.010);
+              var _fwRust = Math.sin(_fwU*9 + _fwSeed*3.7);
+              if (_fwRust > 0.35) {
+                ctx.fillStyle = "rgba(140,78,40,"+(0.42*_wallA*(_fwRust-0.35)/0.65).toFixed(3)+")";
+                ctx.fillRect(x, _fwSheetY + wallH*0.004, rayStep, wallH*0.016);
+              }
+            }
+          }
+        }
+      }
       // Realistic wall-mounted letterbox
       // (ned-kelly-letterbox-20270102-1522): the house and beach huts
       // now have a powder-coated Aussie letterbox screwed to the wall
