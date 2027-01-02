@@ -7490,6 +7490,107 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic round timber wall clock
+        // (ned-kelly-wall-clock-20270102-2053): seeded solid interior
+        // walls that do not carry the framed picture now hang a proper
+        // round station-style wall clock - a polished walnut rim with
+        // a bright top crest and shadowed lower edge, an aged cream
+        // dial darkening toward the bottom, twelve hour ticks (the
+        // quarters longer and heavier), black hour and minute hands
+        // at ten past ten, a thin brass second hand, a brass centre
+        // pin, a diagonal glass glint, a hanging nail above and the
+        // soft drop shadow the case throws on the lining boards.
+        // Seeded per wall cell, column-based at true distance,
+        // interiors only; no gameplay, HUD, menu, map or collision
+        // changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _ckHash = Math.abs(gx*71 + gy*37) % 10;
+          if (_ckHash === 4 || _ckHash === 5) {
+            var _ckB = Math.max(0.3, Math.min(1.05, bright));
+            var _ckU = wallX;                    // 0..1 across the wall cell
+            var _ckX = (_ckU - 0.5) / 0.19;      // -1..1 across the case
+            if (_ckX > -1.12 && _ckX < 1.12) {
+              // hanging nail just above the case
+              if (Math.abs(_ckU - 0.5) < 0.014) {
+                ctx.fillStyle = shade("#8a6a34", _ckB);
+                ctx.fillRect(x, _wt2 + wallH*0.268, rayStep, wallH*0.016);
+              }
+              // drop shadow, offset down-right from the case
+              var _ckSX = (_ckU - 0.518) / 0.19;
+              if (Math.abs(_ckSX) < 1) {
+                var _ckSH = 0.086 * Math.sqrt(1 - _ckSX*_ckSX);
+                ctx.fillStyle = "rgba(34,20,10,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(0.384 - _ckSH), rayStep, wallH*_ckSH*2);
+              }
+              if (Math.abs(_ckX) < 1) {
+                var _ckHalf = 0.086 * Math.sqrt(1 - _ckX*_ckX);
+                // polished walnut rim, grain-darkened toward the base
+                ctx.fillStyle = shade("#5d3d22", _ckB * (0.94 + 0.08*_ckHash/10));
+                ctx.fillRect(x, _wt2 + wallH*(0.37 - _ckHalf), rayStep, wallH*_ckHalf*2);
+                ctx.fillStyle = shade("#4a2f18", _ckB * 0.9);
+                ctx.fillRect(x, _wt2 + wallH*(0.37 + _ckHalf*0.55), rayStep, wallH*_ckHalf*0.45);
+                // bright crest where lamplight catches the top of the rim
+                ctx.fillStyle = "rgba(255,224,170,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(0.37 - _ckHalf), rayStep, Math.max(1.4, wallH*0.006));
+                // aged cream dial inside the rim
+                var _ckDX = _ckX / 0.86;
+                if (Math.abs(_ckDX) < 1) {
+                  var _ckDH = 0.074 * Math.sqrt(1 - _ckDX*_ckDX);
+                  ctx.fillStyle = shade("#efe3c2", _ckB * 0.99);
+                  ctx.fillRect(x, _wt2 + wallH*(0.37 - _ckDH), rayStep, wallH*_ckDH*2);
+                  // age stain settling in the lower dial
+                  ctx.fillStyle = "rgba(150,110,60,"+(0.16*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(0.37 + _ckDH*0.35), rayStep, wallH*_ckDH*0.65);
+                  // inner shadow where dial meets rim
+                  ctx.fillStyle = "rgba(46,30,16,"+(0.35*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*(0.37 - _ckDH), rayStep, Math.max(1.2, wallH*0.004));
+                  // twelve hour ticks, quarters longer and heavier
+                  if (_detail > 0.15) {
+                    for (var _ckK = 0; _ckK < 12; _ckK++) {
+                      var _ckAng = _ckK * Math.PI / 6;
+                      var _ckTx = 0.5 + Math.sin(_ckAng) * 0.148;
+                      var _ckTy = 0.37 - Math.cos(_ckAng) * 0.067;
+                      var _ckQ = (_ckK % 3 === 0);
+                      if (Math.abs(_ckU - _ckTx) < (_ckQ ? 0.013 : 0.008)) {
+                        ctx.fillStyle = shade("#2e2418", _ckB);
+                        var _ckTH = _ckQ ? 0.026 : 0.017;
+                        ctx.fillRect(x, _wt2 + wallH*(_ckTy - _ckTH/2), rayStep, wallH*_ckTH);
+                      }
+                    }
+                  }
+                  // hands at ten past ten, drawn column by column:
+                  // hour hand up-left, minute hand up-right
+                  ctx.fillStyle = shade("#1f1810", _ckB);
+                  if (_ckX < 0.02 && _ckX > -0.48) {
+                    var _ckHY = 0.37 + 0.577 * _ckX * 0.086;
+                    ctx.fillRect(x, _wt2 + wallH*_ckHY - wallH*0.007, rayStep, wallH*0.014);
+                  }
+                  if (_ckX > -0.02 && _ckX < 0.70) {
+                    var _ckMY = 0.37 - 0.577 * _ckX * 0.086;
+                    ctx.fillRect(x, _wt2 + wallH*_ckMY - wallH*0.006, rayStep, wallH*0.012);
+                  }
+                  // thin brass second hand sweeping down-left
+                  if (_ckX < 0.01 && _ckX > -0.43) {
+                    var _ckSY = 0.37 - 1.732 * _ckX * 0.086;
+                    ctx.fillStyle = shade("#b08a3e", _ckB * 1.05);
+                    ctx.fillRect(x, _wt2 + wallH*_ckSY - wallH*0.0035, rayStep, wallH*0.007);
+                  }
+                  // brass centre pin
+                  if (Math.abs(_ckU - 0.5) < 0.018) {
+                    ctx.fillStyle = shade("#c9a24d", _ckB * 1.08);
+                    ctx.fillRect(x, _wt2 + wallH*0.361, rayStep, wallH*0.018);
+                  }
+                  // diagonal glass glint across the dial
+                  var _ckGlint = Math.abs(_ckX + 0.38);
+                  if (_ckGlint < 0.20) {
+                    ctx.fillStyle = "rgba(255,246,220,"+(0.15*_wallA*(1 - _ckGlint/0.20)).toFixed(3)+")";
+                    ctx.fillRect(x, _wt2 + wallH*(0.37 - _ckDH), rayStep, wallH*_ckDH*2);
+                  }
+                }
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
