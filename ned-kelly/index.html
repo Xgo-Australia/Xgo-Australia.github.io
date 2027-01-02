@@ -5194,6 +5194,84 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic whirlybird roof vent (ned-kelly-whirlybird-20270102-1342):
+        // the town roofs that already carry a chimney, woodsmoke and a TV
+        // aerial now finish the Aussie skyline with a galvanised whirlybird
+        // - the spinning turbine vent every hot-country house has. A square
+        // flashing plate sits on the roof slope, a short round neck rises
+        // from it, and the turbine head is a proper domed drum of curved
+        // vanes: the vane stripes shear as they climb the dome and travel
+        // slowly across the face, so the head visibly turns in the evening
+        // breeze without ever flickering. Sun catches the left rim, the
+        // right side falls into shade, and a small cap button crowns it.
+        // Seeded per building (some roofs have none, centre varies, clear
+        // of the aerial and chimney) and column-based at the building's
+        // true distance; only a few thin rects per column in the head
+        // span, skipped on far/small facades.
+        if ((_bKind==="brick" || _bKind==="board") && wallH > 44) {
+          var _wbSeed = Math.abs((hitBld ? hitBld.x1*41 + hitBld.y1*31 : gx*41 + gy*31)) % 10;
+          if (_wbSeed < 6) {
+            var _wbC = 0.54 + (_wbSeed % 3) * 0.04;       // head centre, facade fraction
+            var _wbU = (_facT - _wbC) / 0.031;             // -1..1 across the head
+            if (_wbU > -1.3 && _wbU < 1.3) {
+              var _wbBaseY = _wt2 - wallH*0.24;           // flashing on the roof slope
+              var _wbNeckTop = _wbBaseY - wallH*0.07;
+              var _wbGalv = shade("#c9d2da", Math.max(0.32, bright));
+              // flashing plate straddling the slope, dusk-lit top edge
+              if (Math.abs(_wbU) < 0.55) {
+                ctx.fillStyle = shade("#7d858d", Math.max(0.3, bright));
+                ctx.fillRect(x, _wbBaseY, rayStep, Math.max(2, wallH*0.022));
+                ctx.fillStyle = "rgba(255,222,178,0.4)";
+                ctx.fillRect(x, _wbBaseY, rayStep, 1.2);
+              }
+              // round neck with a shaded right side
+              if (Math.abs(_wbU) < 0.42) {
+                ctx.fillStyle = _wbGalv;
+                ctx.fillRect(x, _wbNeckTop, rayStep, _wbBaseY - _wbNeckTop);
+                if (_wbU > 0.12) {
+                  ctx.fillStyle = "rgba(24,28,36,0.35)";
+                  ctx.fillRect(x, _wbNeckTop, rayStep, _wbBaseY - _wbNeckTop);
+                }
+              }
+              // turbine head: domed drum, top curving down at the edges
+              if (Math.abs(_wbU) < 1) {
+                var _wbDome = Math.sqrt(Math.max(0, 1 - _wbU*_wbU*0.88));
+                var _wbHeadH = wallH*0.175;
+                var _wbTopY = _wbNeckTop - _wbHeadH*_wbDome;
+                ctx.fillStyle = _wbGalv;
+                ctx.fillRect(x, _wbTopY, rayStep, _wbNeckTop - _wbTopY);
+                // curved vanes in four bands, phase shearing up the dome
+                // and travelling slowly = the head turning in the breeze
+                var _wbSpin = Date.now()/2300 + _wbSeed*0.37;
+                for (var _wbK = 0; _wbK < 4; _wbK++) {
+                  var _wbBandTop = _wbNeckTop - _wbHeadH*_wbDome*(_wbK+1)/4;
+                  var _wbBandH = _wbHeadH*_wbDome/4;
+                  var _wbPh = ((_wbU+1)*4.5 + _wbSpin + _wbK*0.16) % 1;
+                  if (_wbPh < 0) _wbPh += 1;
+                  if (_wbPh < 0.42) {
+                    ctx.fillStyle = "rgba(28,32,40," + (0.34 + _wbK*0.05).toFixed(2) + ")";
+                    ctx.fillRect(x, _wbBandTop, rayStep, _wbBandH);
+                  } else if (_wbPh > 0.86) {
+                    ctx.fillStyle = "rgba(255,228,190,0.38)";
+                    ctx.fillRect(x, _wbBandTop, rayStep, _wbBandH);
+                  }
+                }
+                // sunlit left rim, shaded right edge, cap button on top
+                if (_wbU < -0.78) {
+                  ctx.fillStyle = "rgba(255,214,170,0.5)";
+                  ctx.fillRect(x, _wbTopY, rayStep, _wbNeckTop - _wbTopY);
+                } else if (_wbU > 0.72) {
+                  ctx.fillStyle = "rgba(20,24,32,0.32)";
+                  ctx.fillRect(x, _wbTopY, rayStep, _wbNeckTop - _wbTopY);
+                }
+                if (Math.abs(_wbU) < 0.16) {
+                  ctx.fillStyle = shade("#8d959d", Math.max(0.3, bright));
+                  ctx.fillRect(x, _wbTopY - wallH*0.016, rayStep, wallH*0.02);
+                }
+              }
+            }
+          }
+        }
         // Eave shadow where roof meets wall.
         ctx.fillStyle = "rgba(15,8,4,0.42)"; ctx.fillRect(x, _wt2 + wallH*0.005, rayStep, Math.max(2, wallH*0.02));
         ctx.fillStyle = "rgba(255,222,178,0.42)"; ctx.fillRect(x, _wt2 - wallH*0.004, rayStep, Math.max(1.5, wallH*0.008));
