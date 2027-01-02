@@ -9,6 +9,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- ned-kelly-beach-solid-buildings-20261231-1450 -->
 <!-- ned-kelly-corrugated-iron-20270101-0025 -->
+<!-- ned-kelly-smooth-walls-3d-furniture-20270102-1442 -->
 <!-- ned-kelly-dirt-ground-20270101-0035 -->
 <!-- ned-kelly-dusk-sun-horizon-20270101-0045 -->
 <!-- ned-kelly-muzzle-flash-20270101-0055 -->
@@ -1569,8 +1570,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     {x:10.6,y:10.4,r:0.42,kind:"watertank"},
     {x:17.4,y:10.4,r:0.30,kind:"tree"},
     {x:11.5,y:16.5,r:0.38,kind:"campfire"},
-    {x:10.6,y:17.2,r:0.30,kind:"logseat"},
-    {x:12.4,y:17.2,r:0.30,kind:"logseat"},
+    {x:10.7,y:15.7,r:0.30,kind:"logseat"},
+    {x:12.3,y:15.7,r:0.30,kind:"logseat"},
     {x:14.0,y:13.5,r:0.20,kind:"signpost"},    // PUB/SHOP/GARAGE/BEACH sign, exact town centre
     {x:17.5,y:16.5,r:0.34,kind:"barrel"},
     {x:16.6,y:17.3,r:0.32,kind:"crate"}
@@ -1649,8 +1650,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state.props.push({x:10.6,y:10.4,r:0.42,kind:"watertank",colour:"#8a97a3"});
       state.trees.push({x:17.4,y:10.4,r:0.3,kind:"tree",colour:"#5a7d3a",h:2.3});
       state.props.push({x:11.5,y:16.5,r:0.38,kind:"campfire",colour:"#ff7043"});
-      state.props.push({x:10.6,y:17.2,r:0.3,kind:"logseat",colour:"#6d4c41"});
-      state.props.push({x:12.4,y:17.2,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      state.props.push({x:10.7,y:15.7,r:0.3,kind:"logseat",colour:"#6d4c41"});
+      state.props.push({x:12.3,y:15.7,r:0.3,kind:"logseat",colour:"#6d4c41"});
       state.props.push({x:14.0,y:13.5,r:0.2,kind:"signpost",colour:"#8a6248"});
       state.props.push({x:17.5,y:16.5,r:0.34,kind:"barrel",colour:"#6d4c41"});
       state.props.push({x:16.6,y:17.3,r:0.32,kind:"crate",colour:"#8a6238"});
@@ -1970,14 +1971,14 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var stale = !t._path || !t._path.length || now - (t._pathT || 0) > 900 ||
         Math.sqrt((tx-(t._pathTx||0))*(tx-(t._pathTx||0)) + (ty-(t._pathTy||0))*(ty-(t._pathTy||0))) > 1.5;
       if (stale){ t._path = npcPath(t, tx, ty); t._pathT = now; t._pathTx = tx; t._pathTy = ty; }
-      while (t._path.length){
+      while (t._path && t._path.length){
         var wp = t._path[0];
         var wdx = wp.x - t.x, wdy = wp.y - t.y, wd = Math.sqrt(wdx*wdx + wdy*wdy);
         if (wd < 0.28) { t._path.shift(); continue; }
         moved = npcStep(t, (wdx/wd) * sp, (wdy/wd) * sp);
         break;
       }
-      if (!t._path.length) moved = npcStep(t, (dx/d) * sp, (dy/d) * sp);
+      if (!t._path || !t._path.length) moved = npcStep(t, (dx/d) * sp, (dy/d) * sp);
     }
     // No-progress detector: three blocked ticks in a row triggers the
     // sidestep above, so no NPC can jitter-lock against a wall.
@@ -4702,7 +4703,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // nothing flickers as you turn; off-screen banks are skipped and lobe
     // counts are capped for phone performance. Drawn over the sky, under
     // the walls, exactly where the old clouds were.
-    (function gameClouds(){
+    (function gameClouds(){ if (_inside) return; // no clouds inside
       function puff(cx, cy, rx, ry, col){
         ctx.fillStyle = col; ctx.beginPath();
         ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.fill();
@@ -4790,7 +4791,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       for (var ry=0; ry<7; ry++){ ctx.save(); ctx.rotate(-0.9 + ry*0.3); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*0.5, -W*0.03); ctx.lineTo(W*0.5, W*0.03); ctx.closePath(); ctx.fill(); ctx.restore(); }
       ctx.restore();
     }
-    // Cover-picture look: gum tree silhouettes + misty hills.
+    // Cover-picture look: gum tree silhouettes + misty hills (outside only).
+    if (!_inside) {
     ctx.fillStyle = "rgba(96,58,64,0.85)"; // dusk-hazed distant hills (was flat navy)
     for (var hl=0; hl<3; hl++){ ctx.beginPath(); ctx.ellipse(W*(0.2+hl*0.3), H/2, W*0.28, H*(0.032+hl*0.010), 0, Math.PI, 0); ctx.fill(); }
     for (var gt2=0; gt2<7; gt2++){
@@ -4842,6 +4844,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         ctx.beginPath(); ctx.moveTo(hsx,hsy);
         ctx.quadraticCurveTo(hsx+4,hsy+hlen*0.6,hsx+((hs%5)-2)*2,hsy+hlen); ctx.stroke(); }
     }
+    } // end outside backdrop
     // Render makeover: no translucent mist bands across the view — they
     // made solid walls/trees look transparent. Birds only.
     // Realistic dusk birds (ned-kelly-dusk-birds-20270101-1717): no longer
@@ -4852,7 +4855,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     // leading edges. Same five flight paths as before, sizes capped so it
     // stays smooth on a phone in portrait and landscape.
     var bt = Date.now()/90;
-    for (var bd=0; bd<5; bd++){
+    for (var bd=0; bd<(_inside?0:5); bd++){ // no birds inside
       var bx3 = ((bd*317 + bt*(1+bd*0.13)) % (W+120)) - 60;
       var by3 = H*(0.12+bd*0.035) + Math.sin(Date.now()/700+bd)*4;
       var bs = Math.min(20, (10+bd*2) * Math.max(0.8, Math.min(1.25, H/560))); // half wingspan
@@ -4968,34 +4971,49 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state._zBot[_ci2] = (H+wallH)/2;
       var wallX = side===0 ? (oy + ry*dist) : (ox + rx*dist);
       wallX = wallX - Math.floor(wallX);
-      wallX = Math.floor(wallX*48)/48; // stable texel grid, no swimming
+      // Continuous texture coordinate (ned-kelly-smooth-walls-3d-furniture-20270102-1442): the old 48-texel quantise
+      // made square pixels and hard up/down lines close to a wall. DDA hit
+      // position is exact, so texture now flows smoothly while moving.
       var _detail = Math.max(0, Math.min(1, 1.55 - perpDist/2.6)); // 1 near, 0 far
       var _texFade = Math.max(0, Math.min(1, (4.2 - perpDist) / 2.8)); // anti-flicker (ned-kelly-occlusion-flicker-20270102-1340): fine wall texture fades out smoothly with distance, never aliases into strobing stripes
       var _wallA = 0.30 + 0.70 * _texFade; // wall detail contrast factor, continuous
-      var stripe = ((wallX * 8) % 1 < 0.5) ? 1 : 1 - 0.028 * _texFade; // gentle, fades far (anti-flicker)
+      var stripe = 1 - 0.016 * _texFade * (0.5 + 0.5*Math.sin(wallX*50.265)); // smooth sinusoidal shading, no hard stripe edges, fades far
       var base = hitCell==="D" ? "#4e342e" : hitBld ? hitBld.colour : pal.wall[Math.abs(gx + gy) % 3];
-      if (_inside && hitBld) base = "#8a6a4a";
+      if (_inside && hitBld) base = "#9a7a54"; // warm interior timber/plaster
       var bright = Math.max(0.22, 1 - perpDist / 11) * stripe * (side===1?0.86:1); // continuous brightness, no quantised flicker steps
       // v1.8.1 realism: time-of-day light level, corrugated-iron ridges and a top shadow band on walls.
       bright = bright * _lightF;
       ctx.fillStyle = shade(base, bright);
       ctx.fillRect(x, (H-wallH)/2, rayStep, wallH);
-      if ((wallX * 16) % 1 < 0.5) { ctx.fillStyle = "rgba(0,0,0,"+(0.08*_detail*_texFade).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      { var _smA = 0.045*_detail*_texFade*(0.5+0.5*Math.sin(wallX*100.53+1.3));
+        if (_smA > 0.004) { ctx.fillStyle = "rgba(0,0,0,"+_smA.toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); } }
       var plank = (wallX * 6) % 1;
       var _timberWall = !_inside && _bKind!=="brick" && _bKind!=="board";
       if (!_timberWall) plank = 0.3;
-      if (plank < 0.07) { ctx.fillStyle = "rgba(24,14,8,"+(0.30*_wallA).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
-      else if (plank > 0.46 && plank < 0.52) { ctx.fillStyle = "rgba(255,214,170,"+(0.10*_wallA).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      if (_timberWall) {
+        var _seamD = Math.min(plank, 1-plank);
+        var _seamA = Math.max(0, 1 - _seamD/0.10);
+        if (_seamA > 0.02) { ctx.fillStyle = "rgba(24,14,8,"+(0.26*_wallA*_seamA*_seamA).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+        var _lipA = Math.max(0, 1 - Math.abs(plank-0.14)/0.10);
+        if (_lipA > 0.02) { ctx.fillStyle = "rgba(255,214,170,"+(0.09*_wallA*_lipA).toFixed(3)+")"; ctx.fillRect(x, (H-wallH)/2, rayStep, wallH); }
+      }
       // Weathered timber detail (31 Dec): per-plank tone, wood grain, knots,
       // rust streaks under the rails, nail heads and dirt splash at the base,
       // so close walls read like real weathered boards, not flat stripes.
       var _wt=(H-wallH)/2, _pi=Math.floor(wallX*6);
       var _ph=((Math.abs(gx*73+gy*149+_pi*37))%10)/10;
-      if (_ph<0.3){ ctx.fillStyle="rgba(255,190,130,"+(0.09*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      else if (_ph>0.75){ ctx.fillStyle="rgba(0,0,0,"+(0.15*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      var _gr=(_detail>0.35 && !(hitBld && !_inside)) ? (wallX*48+_ph*0.7)%1 : 0.3; // grain fades out far away
-      if (_gr<0.07){ ctx.fillStyle="rgba(40,24,12,"+(0.32*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
-      else if (_gr>0.5&&_gr<0.57){ ctx.fillStyle="rgba(255,220,175,"+(0.12*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      var _phN=((Math.abs(gx*73+gy*149+(_pi+1)*37))%10)/10;
+      var _pf=(wallX*6)%1, _blend=_pf<0.72?0:(_pf-0.72)/0.28;
+      var _tone=_ph+( _phN-_ph)*(_blend*_blend*(3-2*_blend)); // smoothstep blend at plank edge
+      var _toneA=(_tone-0.5)*0.20*_wallA;
+      if (_toneA>0.004){ ctx.fillStyle="rgba(255,190,130,"+_toneA.toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      else if (_toneA<-0.004){ ctx.fillStyle="rgba(0,0,0,"+(-_toneA*1.25).toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      if (_detail>0.2 && !(hitBld && !_inside)) {
+        var _grA=Math.pow(0.5+0.5*Math.sin(wallX*301.6+_ph*9.0+Math.sin(wallX*37.7)*1.6),3)*0.16*_wallA*_detail;
+        if (_grA>0.004){ ctx.fillStyle="rgba(40,24,12,"+_grA.toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
+        var _grB=Math.pow(0.5+0.5*Math.sin(wallX*301.6+3.14+_ph*9.0),3)*0.07*_wallA*_detail;
+        if (_grB>0.004){ ctx.fillStyle="rgba(255,220,175,"+_grB.toFixed(3)+")"; ctx.fillRect(x,_wt,rayStep,wallH); }
+      }
       if (_timberWall && _detail>0.35&&plank>0.42&&plank<0.58){
         var _ky=_wt+wallH*(0.16+((Math.abs(gx*31+gy*17+_pi*53))%52)/100);
         ctx.fillStyle="rgba(52,32,16,"+(0.55*_wallA).toFixed(3)+")"; ctx.fillRect(x,_ky,rayStep,Math.max(4,wallH*0.045));
@@ -5026,6 +5044,24 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       // Solid opaque building finish: corrugated-iron roof cap outside,
       // realistic lit windows in W cells (31 Dec detail pass).
       var _wt2 = (H-wallH)/2;
+      if (_inside && (hitCell==="B"||hitCell==="W")) {
+        // Interior finish: horizontal lining boards, picture rail, skirting,
+        // warm lamplight wash — rooms read as real interiors, not flat walls.
+        var _iRows=8, _iRowH=wallH/_iRows;
+        for (var _ir=0;_ir<_iRows;_ir++){
+          var _iy2=_wt2+_ir*_iRowH;
+          ctx.fillStyle="rgba(255,214,160,"+(0.07*_wallA).toFixed(3)+")";
+          ctx.fillRect(x,_iy2,rayStep,Math.max(1,_iRowH*0.18));
+          ctx.fillStyle="rgba(30,18,10,"+(0.20*_wallA).toFixed(3)+")";
+          ctx.fillRect(x,_iy2+_iRowH*0.86,rayStep,Math.max(1,_iRowH*0.14));
+        }
+        ctx.fillStyle="rgba(255,196,120,0.10)"; ctx.fillRect(x,_wt2+wallH*0.18,rayStep,wallH*0.5); // lamplight
+        ctx.fillStyle=shade("#5d4030",Math.max(0.3,bright));
+        ctx.fillRect(x,_wt2+wallH*0.16,rayStep,Math.max(2,wallH*0.02)); // picture rail
+        ctx.fillRect(x,_wt2+wallH*0.90,rayStep,wallH*0.10); // skirting board
+        ctx.fillStyle="rgba(255,220,175,"+(0.16*_wallA).toFixed(3)+")";
+        ctx.fillRect(x,_wt2+wallH*0.90,rayStep,1.6);
+      }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
       // its own architecture — hip/pitched corrugated roofs with ridge and
@@ -5052,8 +5088,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var _shopRoofH = wallH*0.30*_shopProf;
           ctx.fillStyle = shade(_corr < 0.5 ? "#8a6a4a" : "#66503a", Math.max(0.35, bright*1.18));
           ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, _shopRoofH + 2);
-          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,"+(0.36*_wallA).toFixed(3)+")";
-            ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, _shopRoofH + 2); }
+          { var _ca=Math.pow(0.5+0.5*Math.sin(_corr*6.283),2)*0.30*_wallA;
+      if (_ca>0.01) { ctx.fillStyle = "rgba(255,214,170,"+_ca.toFixed(3)+")";
+        ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, _shopRoofH + 2); } }
           if (_shopProf > 0.97) { ctx.fillStyle = "rgba(255,226,180,"+(0.55*_wallA).toFixed(3)+")";
             ctx.fillRect(x, _wt2 - _shopRoofH, rayStep, Math.max(2, wallH*0.018)); }
           ctx.fillStyle = shade(base, Math.max(0.25, bright*0.94));
@@ -5078,7 +5115,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           var _roofTop = _wt2 - _roofH;
           ctx.fillStyle = shade(_corr < 0.5 ? _roofBase : "#6a5138", Math.max(0.35, bright*1.22));
           ctx.fillRect(x, _roofTop, rayStep, _roofH + 2);
-          if (_corr > 0.42 && _corr < 0.58) { ctx.fillStyle = "rgba(255,214,170,"+(0.38*_wallA).toFixed(3)+")"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); }
+          { var _cb=Math.pow(0.5+0.5*Math.sin(_corr*6.283),2)*0.32*_wallA; if (_cb>0.01) { ctx.fillStyle = "rgba(255,214,170,"+_cb.toFixed(3)+")"; ctx.fillRect(x, _roofTop, rayStep, _roofH + 2); } }
           var _rust = (Math.abs(gx*59+gy*113+Math.floor(wallX*5)*29) % 10);
           if (_rust < 3 && _detail > 0.2) { ctx.fillStyle = "rgba(122,66,32,"+(0.4*_wallA).toFixed(3)+")"; ctx.fillRect(x, _roofTop + _roofH*0.35, rayStep, Math.max(2, _roofH*0.4)); }
           // Sunlit ridge cap where the roof reaches full height.
@@ -5320,13 +5357,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                 ctx.fillRect(x, _spTopY, rayStep, _spH);
                 // three cell rows with pale gaps between them
                 for (var _spR = 1; _spR < 3; _spR++) {
-                  ctx.fillStyle = "rgba(196,208,220,"+(0.55*_wallA).toFixed(3)+")";
+                  ctx.fillStyle = "rgba(196,208,220,0.55)";
                   ctx.fillRect(x, _spTopY + _spH*_spR/3 - 1, rayStep, 2);
                 }
                 // vertical busbar gaps between cell columns
                 var _spPh = ((_spU+1)*6) % 1;
                 if (_spPh < 0.10) {
-                  ctx.fillStyle = "rgba(196,208,220,"+(0.5*_wallA).toFixed(3)+")";
+                  ctx.fillStyle = "rgba(196,208,220,0.5)";
                   ctx.fillRect(x, _spTopY, rayStep, _spH);
                 }
                 // centre join where the two panels meet, wider and darker
@@ -5344,7 +5381,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                 ctx.fillStyle = shade("#b9c1c9", Math.max(0.32, bright));
                 ctx.fillRect(x, _spTopY, rayStep, Math.max(2, wallH*0.014));
                 ctx.fillRect(x, _spBotY - Math.max(2, wallH*0.014), rayStep, Math.max(2, wallH*0.014));
-                ctx.fillStyle = "rgba(255,228,192,"+(0.5*_wallA).toFixed(3)+")";
+                ctx.fillStyle = "rgba(255,228,192,0.5)";
                 ctx.fillRect(x, _spTopY, rayStep, 1.4);
                 // side frame uprights
                 if (Math.abs(_spU) > 0.955) {
@@ -5352,7 +5389,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
                   ctx.fillRect(x, _spTopY, rayStep, _spH);
                 }
                 // mounting feet + soft shadow cast on the roof below
-                ctx.fillStyle = "rgba(18,12,8,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillStyle = "rgba(18,12,8,0.35)";
                 ctx.fillRect(x, _spBotY, rayStep, Math.max(2, wallH*0.018));
                 if (Math.abs(Math.abs(_spU) - 0.68) < 0.045) {
                   ctx.fillStyle = shade("#565d64", Math.max(0.3, bright));
@@ -5361,7 +5398,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
               }
               // conduit cable from the lower right corner down to the eave
               if (_spU > 0.88 && _spU < 0.97) {
-                ctx.fillStyle = "rgba(22,24,28,"+(0.65*_wallA).toFixed(3)+")";
+                ctx.fillStyle = "rgba(22,24,28,0.65)";
                 ctx.fillRect(x, _spBotY, rayStep, _wt2 - _spBotY);
               }
             }
@@ -5403,8 +5440,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if ((hitCell==="B"||hitCell==="W") && !_inside && _bKind==="iron") {
         var _sheet = Math.floor(wallX*4), _sf = (wallX*4) % 1;
         var _sh = Math.abs(gx*67+gy*131+_sheet*47) % 10;
-        if (_sh < 3) { ctx.fillStyle = "rgba(255,186,124,"+(0.10*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_sh > 7) { ctx.fillStyle = "rgba(18,22,34,"+(0.16*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        var _shN = Math.abs(gx*67+gy*131+(_sheet+1)*47) % 10;
+        var _sb = _sf<0.8?0:(_sf-0.8)/0.2; _sb=_sb*_sb*(3-2*_sb);
+        var _shT = (_sh + (_shN-_sh)*_sb)/10; // sheet tone blends at seams, no hard lines
+        var _shA = (_shT-0.5)*0.22*_wallA;
+        if (_shA>0.004) { ctx.fillStyle = "rgba(255,186,124,"+_shA.toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_shA<-0.004) { ctx.fillStyle = "rgba(18,22,34,"+(-_shA*1.2).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         // Faded paint patch on some sheets (soft-edged block of old colour).
         if (_sh === 4 || _sh === 8) {
           var _py = _wt2 + wallH*(0.14 + (_sh===4?0:0.34));
@@ -5414,12 +5455,15 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillRect(x,_py,rayStep,3);
         }
         // Corrugation ridge highlight / valley shade over the base stripes.
-        var _cp = _detail>0.3 ? (wallX*22) % 1 : 0.7; // corrugation fades far away
-        if (_cp > 0.44 && _cp < 0.56) { ctx.fillStyle = "rgba(255,222,182,"+(0.16*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_cp > 0.90) { ctx.fillStyle = "rgba(10,10,16,"+(0.22*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        // Vertical sheet seam: dark gap with a bright lip on the sun side.
-        if (_sf < 0.035) { ctx.fillStyle = "rgba(16,12,10,"+(0.32*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
-        else if (_sf < 0.075) { ctx.fillStyle = "rgba(255,220,178,"+(0.20*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Smooth corrugation shading: rounded ridges/valleys, no binary stripes.
+        var _corrPh = Math.sin(wallX*138.23) * _detail;
+        if (_corrPh > 0.02) { ctx.fillStyle = "rgba(255,222,182,"+(0.13*_wallA*_corrPh).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        else if (_corrPh < -0.02) { ctx.fillStyle = "rgba(10,10,16,"+(0.16*_wallA*(-_corrPh)).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        // Vertical sheet seam: soft dark gap with a bright lip on the sun side.
+        var _seamI = Math.max(0, 1 - Math.min(_sf,1-_sf)/0.045);
+        if (_seamI > 0.02) { ctx.fillStyle = "rgba(16,12,10,"+(0.30*_wallA*_seamI*_seamI).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
+        var _lipI = Math.max(0, 1 - Math.abs(_sf-0.075)/0.045);
+        if (_lipI > 0.02) { ctx.fillStyle = "rgba(255,220,178,"+(0.16*_wallA*_lipI).toFixed(3)+")"; ctx.fillRect(x,_wt2,rayStep,wallH); }
         // Horizontal lap seam where the upper sheet overlaps the lower.
         ctx.fillStyle = "rgba(18,12,8,"+(0.42*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.465,rayStep,Math.max(2,wallH*0.012));
         ctx.fillStyle = "rgba(255,216,172,"+(0.16*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.477,rayStep,2);
@@ -5449,24 +5493,42 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
           ctx.fillStyle = "rgba(96,46,22,"+(0.34*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.955,rayStep,wallH*0.045);
         }
         ctx.fillStyle = "rgba(150,84,44,"+(0.16*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.86,rayStep,wallH*0.14);
-        if (_cp > 0.90) { ctx.fillStyle = "rgba(70,38,20,"+(0.28*_wallA).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
+        if (_corrPh < -0.4) { ctx.fillStyle = "rgba(70,38,20,"+(0.20*_wallA*(-_corrPh)).toFixed(3)+")"; ctx.fillRect(x,_wt2+wallH*0.82,rayStep,wallH*0.18); }
       }
       if ((hitCell==="B"||hitCell==="W") && !_inside && _bKind!=="iron") {
-        // Facade material: real brick courses, weatherboards or log rows.
-        var _rows = 5;
-        ctx.fillStyle = _bKind==="log" ? "rgba(24,14,8,"+(0.5*_wallA).toFixed(3)+")" : "rgba(30,18,10,"+(0.34*_wallA).toFixed(3)+")";
-        for (var _br2=1; _br2<_rows; _br2++)
-          ctx.fillRect(x, _wt2 + wallH*_br2/_rows, rayStep, Math.max(1.5, wallH*0.008));
-        if (_bKind==="brick" && _detail > 0.35) {
-          // Stretcher-bond vertical joints, offset every second course.
-          var _joint = (wallX*6 + (Math.floor(_facT*40)%2)*0.5) % 1;
-          if (_joint < 0.07) { ctx.fillStyle = "rgba(226,208,182,"+(0.28*_wallA).toFixed(3)+")"; ctx.fillRect(x, _wt2 + wallH*0.04, rayStep, wallH*0.9); }
-          if (_joint > 0.46 && _joint < 0.53) { ctx.fillStyle = "rgba(60,28,18,"+(0.3*_wallA).toFixed(3)+")"; ctx.fillRect(x, _wt2 + wallH*0.04, rayStep, wallH*0.9); }
-        } else if (_detail > 0.6) {
-          // Weatherboard/log highlight lip under each board edge.
-          ctx.fillStyle = "rgba(255,220,175,"+(0.10*_wallA).toFixed(3)+")";
-          for (var _br3=1; _br3<_rows; _br3++)
-            ctx.fillRect(x, _wt2 + wallH*_br3/_rows + Math.max(1.5, wallH*0.008), rayStep, 1.5);
+        // Facade material ("ned-kelly-smooth-walls-3d-furniture-20270102-1442"): real brick courses with
+        // per-course stretcher joints, weatherboards with rounded shading,
+        // log rows — all smooth/anti-aliased, no up/down stripe lines.
+        var _rows = wallH<64 ? 5 : _bKind==="brick" ? 10 : _bKind==="log" ? 7 : 8;
+        var _rowH = wallH/_rows;
+        for (var _br2=0; _br2<_rows; _br2++){
+          var _ry = _wt2 + _br2*_rowH;
+          if (_bKind==="brick") {
+            // per-brick tone variation within the course
+            var _bk = Math.floor(wallX*5 + (_br2%2)*0.5);
+            var _bh2 = ((Math.abs(gx*41+gy*67+_br2*29+_bk*53))%10)/10;
+            var _ba = (_bh2-0.5)*0.16*_wallA;
+            if (_ba>0.004){ ctx.fillStyle="rgba(255,196,150,"+_ba.toFixed(3)+")"; ctx.fillRect(x,_ry,rayStep,_rowH); }
+            else if (_ba<-0.004){ ctx.fillStyle="rgba(40,16,10,"+(-_ba*1.2).toFixed(3)+")"; ctx.fillRect(x,_ry,rayStep,_rowH); }
+            // soft vertical mortar joint, only inside this course
+            var _jf = (wallX*5 + (_br2%2)*0.5) % 1;
+            var _jd = Math.min(_jf,1-_jf);
+            var _ja = Math.max(0,1-_jd/0.055);
+            if (_ja>0.02 && _detail>0.15){ ctx.fillStyle="rgba(232,214,188,"+(0.34*_wallA*_ja*_ja*_detail).toFixed(3)+")"; ctx.fillRect(x,_ry+1,rayStep,_rowH-2); }
+          } else {
+            // weatherboard/log: lit top, shaded belly, dark shadow gap
+            ctx.fillStyle="rgba(255,220,175,"+(0.10*_wallA).toFixed(3)+")";
+            ctx.fillRect(x,_ry,rayStep,Math.max(1,_rowH*0.16));
+            ctx.fillStyle="rgba(0,0,0,"+(0.13*_wallA).toFixed(3)+")";
+            ctx.fillRect(x,_ry+_rowH*0.62,rayStep,_rowH*0.30);
+          }
+          // horizontal mortar/board shadow line with soft highlight under it
+          if (_br2>0){
+            ctx.fillStyle = _bKind==="brick" ? "rgba(238,220,192,"+(0.30*_wallA).toFixed(3)+")" : "rgba(24,14,8,"+(0.42*_wallA).toFixed(3)+")";
+            ctx.fillRect(x,_ry,rayStep,Math.max(1.2,wallH*0.006));
+            ctx.fillStyle="rgba(255,220,175,"+(0.08*_wallA).toFixed(3)+")";
+            ctx.fillRect(x,_ry+Math.max(1.2,wallH*0.006),rayStep,1.2);
+          }
         }
         // Painted fascia sign band under the eaves on commercial buildings
         // (the hanging timber sign carries the name).
@@ -5481,11 +5543,22 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         // with a shadowed underside — classic Aussie country building.
         var _verY = _wt2 + wallH*0.145, _verH = wallH*0.05;
         var _stripeAwning = (_bSign==="SHOP"||_bSign==="SURF SHOP"||_bSign==="BAKERY"||_bSign==="CAFE");
-        ctx.fillStyle = _stripeAwning
-          ? shade((Math.floor(wallX*6)%2) ? "#e8dfc8" : "#a83a32", Math.max(0.3, bright))
-          : shade(_corr < 0.5 ? "#9a8f7c" : "#6e6558", Math.max(0.3, bright));
-        ctx.fillRect(x, _verY, rayStep, _verH);
-        if (_corr > 0.44 && _corr < 0.56) { ctx.fillStyle = "rgba(255,222,182,"+(0.22*_wallA).toFixed(3)+")"; ctx.fillRect(x, _verY, rayStep, _verH); }
+        if (_stripeAwning) {
+          // Striped canvas awning with softened, anti-aliased stripe edges
+          ctx.fillStyle = shade("#e8dfc8", Math.max(0.3, bright));
+          ctx.fillRect(x, _verY, rayStep, _verH);
+          var _awPh = 0.5+0.5*Math.sin(wallX*37.7);
+          var _awA = Math.max(0, Math.min(1, (_awPh-0.32)/0.36))*0.82;
+          if (_awA>0.01){ ctx.fillStyle = "rgba(168,58,50,"+_awA.toFixed(3)+")"; ctx.fillRect(x, _verY, rayStep, _verH); }
+          ctx.fillStyle = "rgba(90,50,30,"+(0.18*_wallA).toFixed(3)+")";
+          ctx.fillRect(x, _verY+_verH*0.72, rayStep, _verH*0.28); // canvas shade at edge
+        } else {
+          var _awTone = 0.5+0.5*Math.sin(wallX*138.23);
+          ctx.fillStyle = shade("#8a7f6c", Math.max(0.3, bright)*(0.92+0.16*_awTone));
+          ctx.fillRect(x, _verY, rayStep, _verH);
+        }
+        { var _vc=Math.pow(0.5+0.5*Math.sin(_corr*6.283),2)*0.18*_wallA;
+          if (_vc>0.01) { ctx.fillStyle = "rgba(255,222,182,"+_vc.toFixed(3)+")"; ctx.fillRect(x, _verY, rayStep, _verH); } }
         ctx.fillStyle = shade("#4c3822", Math.max(0.25, bright));
         ctx.fillRect(x, _verY + _verH, rayStep, Math.max(2, wallH*0.018)); // fascia beam
         ctx.fillStyle = "rgba(12,8,5,"+(0.30*_wallA).toFixed(3)+")";
@@ -5737,6 +5810,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     list.sort(function(a,b){ return (b._pd - a._pd) || (a.x-b.x) || (a.y-b.y); });
     for (var i=0;i<list.length;i++){
       var t = list[i];
+      // Inside a building, outside world (trees, signs, cars, umbrellas)
+      // must never show through ceiling/walls; interior furniture stays.
+      if (_inside && !/^(shelf|counter|bottles|workbench|tyre|chair|table|barrel|crate|doorframe|pickup|bonus)$/.test(t.kind||"") && cellAt(t.x,t.y)!=="i") continue;
       var dist = t._pd;
       var diffAng = t._pa;
       var sx = W/2 + (diffAng/(0.5 - 0.22 * (state.aimBlend || 0)))*(W/2);
@@ -7622,35 +7698,88 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         var iBase=H/2+size*0.5, iSeed=Math.abs(Math.sin(t.x*23.7+t.y*37.1))*10;
         ctx.fillStyle="rgba(0,0,0,0.38)";ctx.beginPath();
         ctx.ellipse(sx,iBase,size*0.52,size*0.09,0,0,Math.PI*2);ctx.fill();
-        function iBox(x,y,w,h,c){ctx.fillStyle=shade(c,fogB);ctx.fillRect(x,y,w,h);
-          ctx.fillStyle="rgba(255,214,170,0.28)";ctx.fillRect(x,y,w,Math.max(1,size*0.012));}
+        // 3D furniture ("ned-kelly-smooth-walls-3d-furniture-20270102-1442"): every piece gets a lit top face,
+        // a shaded side face, front gradient, wood grain and edge light,
+        // so shelves/counters/benches read as solid three-dimensional
+        // furniture in perspective, not flat pixel boxes.
+        function iPoly(pts,c,f){ctx.fillStyle=shade(c,fogB*(f||1));ctx.beginPath();
+          ctx.moveTo(pts[0][0],pts[0][1]);for(var q=1;q<pts.length;q++)ctx.lineTo(pts[q][0],pts[q][1]);
+          ctx.closePath();ctx.fill();}
+        function iBox(x,y,w,h,c,dep){
+          dep=(dep==null?size*0.10:dep);
+          var dx=dep*0.72, dy=-dep*0.52; // depth offset up-right (into room)
+          // side face (right, darker)
+          iPoly([[x+w,y],[x+w+dx,y+dy],[x+w+dx,y+h+dy],[x+w,y+h]],c,0.62);
+          // top face (lighter, lamplit)
+          iPoly([[x,y],[x+dx,y+dy],[x+w+dx,y+dy],[x+w,y]],c,1.30);
+          // front face with vertical gradient
+          var fg=ctx.createLinearGradient(0,y,0,y+h);
+          fg.addColorStop(0,shade(c,fogB*1.08));fg.addColorStop(0.55,shade(c,fogB*0.94));fg.addColorStop(1,shade(c,fogB*0.72));
+          ctx.fillStyle=fg;ctx.fillRect(x,y,w,h);
+          // wood grain streaks on the front
+          ctx.strokeStyle="rgba(40,24,12,0.20)";ctx.lineWidth=Math.max(1,size*0.006);
+          for(var gg=1;gg<4;gg++){var gy2=y+h*gg/4;
+            ctx.beginPath();ctx.moveTo(x+w*0.04,gy2);ctx.quadraticCurveTo(x+w*0.5,gy2+h*0.02,x+w*0.96,gy2);ctx.stroke();}
+          // sun/lamp edge light + contact shade at base
+          ctx.fillStyle="rgba(255,224,180,0.42)";ctx.fillRect(x,y,w,Math.max(1,size*0.012));
+          ctx.fillStyle="rgba(255,224,180,0.20)";ctx.fillRect(x,y,Math.max(1,size*0.010),h);
+          ctx.fillStyle="rgba(0,0,0,0.26)";ctx.fillRect(x,y+h-Math.max(2,size*0.02),w,Math.max(2,size*0.02));
+        }
+        function iBottle(bx,by,bw,bh,c){
+          // Glass bottle: cylindrical gradient, shoulder, neck, cork, label, highlight
+          var bg2=ctx.createLinearGradient(bx,0,bx+bw,0);
+          bg2.addColorStop(0,shade(c,fogB*0.55));bg2.addColorStop(0.32,shade(c,fogB*1.25));
+          bg2.addColorStop(0.58,shade(c,fogB*0.95));bg2.addColorStop(1,shade(c,fogB*0.45));
+          ctx.fillStyle=bg2;ctx.beginPath();
+          ctx.moveTo(bx,by);ctx.lineTo(bx,by-bh*0.68);
+          ctx.quadraticCurveTo(bx,by-bh*0.86,bx+bw*0.34,by-bh*0.90);
+          ctx.lineTo(bx+bw*0.34,by-bh);ctx.lineTo(bx+bw*0.66,by-bh);
+          ctx.lineTo(bx+bw*0.66,by-bh*0.90);
+          ctx.quadraticCurveTo(bx+bw,by-bh*0.86,bx+bw,by-bh*0.68);
+          ctx.lineTo(bx+bw,by);ctx.closePath();ctx.fill();
+          ctx.fillStyle=shade("#c9a86a",fogB);ctx.fillRect(bx+bw*0.36,by-bh-size*0.018,bw*0.28,size*0.022); // cork
+          ctx.fillStyle="rgba(246,238,218,0.92)";ctx.fillRect(bx+bw*0.14,by-bh*0.46,bw*0.72,bh*0.30); // label
+          ctx.fillStyle="rgba(120,70,40,0.55)";ctx.fillRect(bx+bw*0.14,by-bh*0.46,bw*0.72,Math.max(1,size*0.008));
+          ctx.fillStyle="rgba(255,250,235,0.65)";ctx.fillRect(bx+bw*0.20,by-bh*0.82,Math.max(1.2,bw*0.13),bh*0.72); // glass highlight
+        }
         if(t.kind==="shelf"){
           iBox(sx-size*0.5,H/2-size*0.42,size*0.07,size*0.92,"#5d4030");
           iBox(sx+size*0.43,H/2-size*0.42,size*0.07,size*0.92,"#5d4030");
           var goods=["#a8542f","#4a7a6a","#c9a227","#7a5a8a","#b2542c","#546e8a"];
+          // back panel in warm shadow so goods stand out in depth
+          ctx.fillStyle="rgba(36,22,14,0.55)";ctx.fillRect(sx-size*0.46,H/2-size*0.40,size*0.92,size*0.88);
           for(var sh=0;sh<3;sh++){var sy=H/2-size*0.36+sh*size*0.3;
-            iBox(sx-size*0.5,sy+size*0.16,size*1.0,size*0.05,"#7a5636");
+            iBox(sx-size*0.5,sy+size*0.16,size*1.0,size*0.05,"#7a5636",size*0.16);
             for(var gd=0;gd<5;gd++){var gw=size*(0.1+((Math.floor(iSeed+sh*7+gd*3)%3)*0.025));
-              iBox(sx-size*0.42+gd*size*0.18,sy+size*0.16-gw*1.5,gw,gw*1.5,goods[(gd+sh*2)%6]);}}
+              var gx3=sx-size*0.42+gd*size*0.18, gy3=sy+size*0.16-gw*1.5;
+              if((gd+sh)%3===2){ iBottle(gx3,gy3+gw*1.5,gw*0.82,gw*1.62,goods[(gd+sh*2)%6]); }
+              else { iBox(gx3,gy3,gw,gw*1.5,goods[(gd+sh*2)%6],size*0.07);
+                ctx.fillStyle="rgba(246,238,218,0.85)";ctx.fillRect(gx3+gw*0.14,gy3+gw*0.42,gw*0.72,gw*0.55);
+                ctx.fillStyle=shade("#8a8f96",fogB);ctx.fillRect(gx3-gw*0.04,gy3-size*0.016,gw*1.08,size*0.02); }}}
         }else if(t.kind==="counter"){
-          iBox(sx-size*0.58,H/2-size*0.08,size*1.16,size*0.1,"#8a6248");
-          iBox(sx-size*0.52,H/2+size*0.02,size*1.04,size*0.48,"#5d3a26");
-          for(var pn=0;pn<4;pn++)iBox(sx-size*0.44+pn*size*0.24,H/2+size*0.1,size*0.17,size*0.32,"#6d4630");
-          iBox(sx-size*0.34,H/2-size*0.2,size*0.16,size*0.12,"#c9a227");
-          iBox(sx+size*0.22,H/2-size*0.17,size*0.1,size*0.09,"#e8e0d0");
+          iBox(sx-size*0.52,H/2+size*0.02,size*1.04,size*0.48,"#5d3a26",size*0.14);
+          for(var pn=0;pn<4;pn++){iBox(sx-size*0.44+pn*size*0.24,H/2+size*0.1,size*0.17,size*0.32,"#6d4630",size*0.03);
+            ctx.strokeStyle="rgba(255,214,170,0.22)";ctx.lineWidth=Math.max(1,size*0.007);
+            ctx.strokeRect(sx-size*0.44+pn*size*0.24+size*0.02,H/2+size*0.13,size*0.13,size*0.26);}
+          iBox(sx-size*0.60,H/2-size*0.10,size*1.20,size*0.11,"#9a7355",size*0.22); // deep polished counter top
+          iBox(sx-size*0.34,H/2-size*0.24,size*0.16,size*0.14,"#c9a227",size*0.08); // till
+          ctx.fillStyle=shade("#3a2c1c",fogB);ctx.fillRect(sx-size*0.31,H/2-size*0.215,size*0.10,size*0.045);
+          iBottle(sx+size*0.20,H/2-size*0.10,size*0.09,size*0.24,"#3f6b4f");
+          iBottle(sx+size*0.33,H/2-size*0.10,size*0.08,size*0.20,"#7a4a2f");
         }else if(t.kind==="bottles"){
-          iBox(sx-size*0.5,H/2+size*0.18,size*1.0,size*0.06,"#5d4030");
+          ctx.fillStyle="rgba(36,22,14,0.5)";ctx.fillRect(sx-size*0.48,H/2-size*0.34,size*0.96,size*0.54);
+          iBox(sx-size*0.5,H/2+size*0.18,size*1.0,size*0.06,"#5d4030",size*0.18);
           var bcols=["#3f6b4f","#7a4a2f","#4a6a8a","#8a3a3a","#6b7a3a","#5a4a7a"];
-          for(var bt=0;bt<6;bt++){var bx3=sx-size*0.42+bt*size*0.16,bh3=size*(0.34+(bt%3)*0.07);
-            iBox(bx3,H/2+size*0.18-bh3,size*0.1,bh3,bcols[bt]);
-            iBox(bx3+size*0.03,H/2+size*0.18-bh3-size*0.09,size*0.04,size*0.09,bcols[bt]);
-            ctx.fillStyle="rgba(255,240,210,0.75)";ctx.fillRect(bx3+size*0.015,H/2+size*0.02,size*0.07,size*0.09);}
+          for(var bt=0;bt<6;bt++){var bx3=sx-size*0.42+bt*size*0.16,bh3=size*(0.40+(bt%3)*0.07);
+            iBottle(bx3,H/2+size*0.18,size*0.105,bh3,bcols[bt]);}
         }else if(t.kind==="workbench"){
-          iBox(sx-size*0.58,H/2-size*0.02,size*1.16,size*0.09,"#7a6248");
+          iBox(sx-size*0.58,H/2-size*0.02,size*1.16,size*0.09,"#7a6248",size*0.24);
           iBox(sx-size*0.5,H/2+size*0.07,size*0.09,size*0.43,"#4a3a2c");
           iBox(sx+size*0.41,H/2+size*0.07,size*0.09,size*0.43,"#4a3a2c");
           iBox(sx-size*0.5,H/2+size*0.34,size*1.0,size*0.06,"#5a4632");
-          iBox(sx-size*0.36,H/2-size*0.16,size*0.3,size*0.14,"#8a3a32"); // toolbox
+          iBox(sx-size*0.36,H/2-size*0.16,size*0.3,size*0.14,"#8a3a32",size*0.12); // toolbox
+          ctx.strokeStyle=shade("#2e2e34",fogB);ctx.lineWidth=Math.max(2,size*0.022);
+          ctx.beginPath();ctx.moveTo(sx-size*0.28,H/2-size*0.16);ctx.quadraticCurveTo(sx-size*0.21,H/2-size*0.25,sx-size*0.14,H/2-size*0.16);ctx.stroke();
           ctx.strokeStyle=shade("#2e2e34",fogB);ctx.lineWidth=Math.max(2,size*0.03);
           ctx.beginPath();ctx.moveTo(sx+size*0.08,H/2-size*0.04);ctx.lineTo(sx+size*0.34,H/2-size*0.2);ctx.stroke();
           ctx.beginPath();ctx.arc(sx+size*0.4,H/2-size*0.23,size*0.07,0,Math.PI*2);ctx.stroke();
@@ -7662,13 +7791,19 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             ctx.fillStyle=shade("#9aa0a8",fogB);ctx.beginPath();
             ctx.ellipse(sx,tyy,size*0.2,size*0.07,0,0,Math.PI*2);ctx.fill();
             ctx.fillStyle=shade("#3a3f46",fogB);ctx.beginPath();
-            ctx.ellipse(sx,tyy,size*0.09,size*0.035,0,0,Math.PI*2);ctx.fill();}
+            ctx.ellipse(sx,tyy,size*0.09,size*0.035,0,0,Math.PI*2);ctx.fill();
+            ctx.strokeStyle="rgba(200,210,220,0.28)";ctx.lineWidth=Math.max(1,size*0.012);
+            ctx.beginPath();ctx.ellipse(sx,tyy-size*0.012,size*0.40,size*0.135,0,Math.PI*1.08,Math.PI*1.72);ctx.stroke();
+            ctx.strokeStyle="rgba(0,0,0,0.5)";ctx.lineWidth=Math.max(1,size*0.010);
+            for(var tr=0;tr<9;tr++){var ta=Math.PI*(0.08+tr*0.105);
+              ctx.beginPath();ctx.moveTo(sx+Math.cos(ta)*size*0.36,tyy+Math.sin(ta)*size*0.125);
+              ctx.lineTo(sx+Math.cos(ta)*size*0.42,tyy+Math.sin(ta)*size*0.15);ctx.stroke();}}
         }else{ // chair
           iBox(sx-size*0.26,H/2-size*0.34,size*0.08,size*0.62,"#6d4c41");
           iBox(sx+size*0.18,H/2-size*0.34,size*0.08,size*0.62,"#6d4c41");
           iBox(sx-size*0.26,H/2-size*0.3,size*0.52,size*0.09,"#8a6248");
           iBox(sx-size*0.26,H/2-size*0.12,size*0.52,size*0.08,"#7a5636");
-          iBox(sx-size*0.32,H/2+size*0.08,size*0.64,size*0.08,"#8a6248");
+          iBox(sx-size*0.32,H/2+size*0.08,size*0.64,size*0.08,"#8a6248",size*0.30); // deep seat
           iBox(sx-size*0.28,H/2+size*0.16,size*0.08,size*0.34,"#5d4030");
           iBox(sx+size*0.2,H/2+size*0.16,size*0.08,size*0.34,"#5d4030");
         }
