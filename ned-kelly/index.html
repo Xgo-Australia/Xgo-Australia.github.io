@@ -1736,11 +1736,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var _insideB = buildingAt(Math.floor(state.px),Math.floor(state.py))===bs[i];
       if(d<bd && (d<0.95 || _insideB || hasLOS(state.px,state.py,bs[i].door.x+0.5,bs[i].door.y+0.5))){bd=d;best=bs[i];} }
     return (best&&bd<2.1)?{b:best,d:bd}:null; }
-  function toggleDoor(){ if ((state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
+  function toggleDoor(){ if (!state.playing || state.paused || state.downed || state.inVehicle || (state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
     if(ds.target>0.5){ // closing — never shut it on the player in the doorway
       if(Math.hypot(state.px-(nd.b.door.x+0.5),state.py-(nd.b.door.y+0.5))<0.9){ // body overlap guard: closing here trapped Ned in the doorway cell
         showGameMsg("Step clear of the doorway first, then close the "+nd.b.sign+" door."); return true; }
+      var _npcDoor=(state.enemies||[]).concat(state.civilians||[]).some(function(n){return Math.hypot(n.x-(nd.b.door.x+0.5),n.y-(nd.b.door.y+0.5))<0.9;});
+      if(_npcDoor){ showGameMsg("Someone is in the "+nd.b.sign+" doorway — wait for them to step clear."); return true; }
       ds.target=0; showGameMsg("Closing the "+nd.b.sign+" door…");
     } else { ds.target=1; showGameMsg("Opening the "+nd.b.sign+" door — walk on in!"); }
     sfx("door"); updateHud(); return true; }
@@ -2694,7 +2696,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var scores = { flee: gunNear ? 85 : 0, yield: pd < 2.5 ? 72 : 0, route: 30 };
       var goal = scores.flee > scores.yield && scores.flee > scores.route ? "flee" : scores.yield > scores.route ? "yield" : "route";
       v.brain.goal = goal;
-      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="~"&&!(state.mapId!=="bush"&&cellAt(_fx,_fy)==="P")&&!solidPropHit(_fx,_fy,0.30)){v.x=_fx;v.y=_fy;} continue; }
+      if (goal === "flee") { var _fx=v.x-(pdx/pd)*v.speed*0.12,_fy=v.y-(pdy/pd)*v.speed*0.12; if(!isWall(_fx,_fy)&&cellAt(_fx,_fy)!=="i"&&cellAt(_fx,_fy)!=="D"&&cellAt(_fx,_fy)!=="~"&&!(state.mapId!=="bush"&&cellAt(_fx,_fy)==="P")&&!solidPropHit(_fx,_fy,0.30)){v.x=_fx;v.y=_fy;} continue; }
       if (goal === "yield" && !(v._yieldCreep>0)) {
         v._yieldN=(v._yieldN||0)+1;
         if (v._yieldN>240) { v._yieldN=0; v._yieldCreep=140; } // timeout: creep past, no indefinite jam
@@ -2989,7 +2991,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
   }
   function checkCryptoCoins(){
-    if (!state.playing) return;
+    if (!state.playing || (state.pz||0)>=0.5 || state.climbing) return;
     var reach = state.magnetUntil && Date.now() < state.magnetUntil ? 2.5 : 0.9;
     for (var i=state.cryptoCoins.length-1;i>=0;i--){
       var c = state.cryptoCoins[i];
@@ -3075,7 +3077,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
   }
   function checkPickups(){
-    if (!state.playing) return;
+    if (!state.playing || (state.pz||0)>=0.5 || state.climbing) return;
     for (var i=state.pickups.length-1;i>=0;i--){
       var pk = state.pickups[i];
       var dx = pk.x - state.px, dy = pk.y - state.py;
@@ -3241,7 +3243,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     ul.innerHTML = html;
   }
   function checkMission(){
-    if (state.mode !== "story" || !state.playing) return;
+    if (state.mode !== "story" || !state.playing || (state.pz||0)>=0.5 || state.climbing) return; // roof/air does not trigger ground missions
     if (state.mission === 0) {
       var dx = HIDEOUT.x - state.px, dy = HIDEOUT.y - state.py;
       if (Math.sqrt(dx*dx+dy*dy) < 1.2) {
@@ -3534,6 +3536,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.squads = [];
     spawnTrees();
     state.mode = $("modeSelect") ? $("modeSelect").value : "story";
+    state.vehicle={x:mdef.vehicle.x,y:mdef.vehicle.y}; state.vehicle2={x:mdef.vehicle2.x,y:mdef.vehicle2.y}; state.lastEvent=Date.now();
     state.playing = true; state.paused = false; state.graceUntil = Date.now()+4000; state.lastActiveAt = Date.now(); state.lastHurtAt = 0; state.idleWarned = false; maybeTutorial(); state.won = false; state.over = false; state.gameNo++;
     state.sound = $("soundToggle").checked;
     state.aiOn = $("aiToggle") ? $("aiToggle").checked : true;
@@ -3929,7 +3932,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (!state.playing || state.paused || state.inVehicle || state.jumping || state.climbing || state.falling) return;
     state.crouched = !state.crouched; sfx(state.crouched ? "crouch" : "stand");
     var tb = $("kneelTouch"); if (tb) tb.classList.toggle("kneeling", state.crouched);
-    var st = $("stanceNow"); if (st) st.textContent = state.crouched ? "Kneeling" : "Standing";
+    var st = $("stanceNow"); if (st) st.textContent = state.downed ? "Downed" : state.inVehicle ? "Driving" : state.climbing ? "Climbing" : (state.pz||0)>=0.95 ? "On roof" : state.crouched ? "Kneeling" : "Standing";
     showGameMsg(state.crouched ? "Kneeling — slower, steadier aim, ranger bolts do half damage." : "Standing.");
     updateHud();
   }
@@ -4032,7 +4035,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       var ang = Math.atan2(dy, dx);
       var diffAng = Math.abs(((ang - state.angle + Math.PI*3) % (Math.PI*2)) - Math.PI);
       var aimTol = Math.max((state.aiming ? 0.24 : 0.38) + w.spread * 0.3, Math.atan2(0.62, Math.max(dist,0.5))); // iron sights: steadier, narrower, better aim; shotgun spread is wider
-      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD && hasLOS(state.px, state.py, t.x, t.y)) { best = t; bestD = diffAng/dist; }
+      if (diffAng < aimTol && dist < w.range && diffAng/dist < bestD && !((state.pz||0)>=0.95 && cellAt(t.x,t.y)==="i") && hasLOS(state.px, state.py, t.x, t.y)) { best = t; bestD = diffAng/dist; }
     }
     // Shotgun pellets: the other pellets spread across the cone and can
     // tag other Rangers in it (1 damage each), not just the centre target.
@@ -4142,7 +4145,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     $("wantedNow").textContent = "★".repeat(state.wanted) + "☆".repeat(5 - state.wanted) + " " + state.wanted + "/5";
     var aiEl = $("aiNow"); if (aiEl) aiEl.textContent = state.aiOn ? state.aiMode : "Off";
     $("vehicleNow").textContent = state.inVehicle ? "Driving" : "On foot";
-    var st2 = $("stanceNow"); if (st2) st2.textContent = state.crouched ? "Kneeling" : "Standing";
+    var st2 = $("stanceNow"); if (st2) st2.textContent = state.downed ? "Downed" : state.inVehicle ? "Driving" : state.climbing ? "Climbing" : (state.pz||0)>=0.95 ? "On roof" : state.crouched ? "Kneeling" : "Standing";
     var amb = $("ambienceNow"); if (amb) amb.textContent = state.ambience === "outback" ? "Outback" : state.ambience === "sunset" ? "Sunset" : state.ambience === "dawn" ? "Dawn" : "Night Neon";
     var tm = $("timeNow"); if (tm) tm.textContent = timeLabel() + (state.dustStorm ? " + Dust" : "");
     var pl = $("playersNow"); if (pl) pl.textContent = 1 + (state.mp && state.mp.peers ? state.mp.peers.length : 0) + (state.mp && state.mp.connected ? " (co-op)" : "");
@@ -4163,7 +4166,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var lo = $("loadoutNow"); if (lo) lo.textContent = curWeapon().name;
     updateObjective();
     var ch = $("crosshair"); if (ch) ch.textContent = state.aiming ? "⊙" : "+";
-    $("healthNow").textContent = Math.max(0, state.health);
+    $("healthNow").textContent = Math.max(0, Math.round(state.health));
     $("ammoNow").textContent = state.ammo;
     var wn = $("weaponNow"); if (wn) wn.textContent = curWeapon().name;
     var wb = $("weaponBtn"); if (wb) wb.textContent = "Weapon: " + curWeapon().name + " (1–7)"; var wt = $("weaponTouchLabel"); if (wt) wt.textContent = curWeapon().name.toUpperCase();
@@ -17417,12 +17420,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         return;
       }
       if (key === " " && state.page === "play") { e.preventDefault(); jump(); }
-      if (key === "f" && state.page === "play") { toggleAim(); }
-      if (key === "c" && state.page === "play") { toggleCrouch(); }
+      if (key === "f" && state.page === "play" && !e.repeat) { toggleAim(); }
+      if (key === "c" && state.page === "play" && !e.repeat) { toggleCrouch(); }
       if (key === "r" && state.page === "play") { reload(); }
       if (state.page === "play" && ["1","2","3","4","5","6","7"].indexOf(key) >= 0) { switchWeapon(parseInt(key, 10) - 1); }
-      if (key === "e" && state.page === "play") { if (!toggleLadder() && !toggleDoor()) toggleVehicle(); }
-      if (key === "p" && state.page === "play") { $("pauseBtn").click(); }
+      if (key === "e" && state.page === "play" && !e.repeat) { if (state.inVehicle) toggleVehicle(); else if (!toggleLadder() && !toggleDoor()) toggleVehicle(); }
+      if (key === "p" && state.page === "play" && !e.repeat) { $("pauseBtn").click(); }
       if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
     document.addEventListener("keyup", function(e){ state.keys[(e.key || "").toLowerCase()] = false; });
