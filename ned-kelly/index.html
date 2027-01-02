@@ -1434,6 +1434,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
 <rect x="38" y="2" width="24" height="15" rx="7.5" fill="#0b3d2e" stroke="#00e5a0" stroke-width="1.8"/>
 <text x="50" y="13.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="bold" fill="#a7f3d0">E</text>
 </svg></div><div class="how-txt"><b>Drive a ute</b><span>Walk to a gold or red ute and tap the small <b>E ENTER</b> (or press <b>E</b>). <b>E</b> opens doors too.</span></div></div>
+        <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of a ladder leaning up to a house roof" focusable="false"><path d="M6 30 L32 12 L58 30 L52 30 L52 56 L12 56 L12 30 Z" fill="#8a6248"/><path d="M4 31 L32 11 L60 31 L56 34 L32 17 L8 34 Z" fill="#96543a"/><rect x="40" y="18" width="4" height="38" rx="2" fill="#c9ccce" transform="rotate(9 42 37)"/><rect x="50" y="18" width="4" height="38" rx="2" fill="#aeb2b5" transform="rotate(9 52 37)"/><path d="M41 27 L52 25 M43 36 L54 34 M45 45 L56 43" stroke="#d7dadc" stroke-width="3" stroke-linecap="round"/></svg></div><div class="how-txt"><b>Climb ladders to roofs</b><span>Some homes have a ladder leaning to the roof. Walk to it and tap <b>Climb ladder</b> (or press <b>E</b>). Push the stick <b>forward</b> to climb up, <b>back</b> to come down. Walk the roof, climb down at a ladder, or drop off the edge — a roof drop hurts!</span></div></div>
         <div class="how-row"><div class="how-pic"><svg viewBox="0 0 64 64" role="img" aria-label="Picture of wanted stars over the green hideout" focusable="false">
 <path d="M10 34 L32 14 L54 34 L49 34 L49 54 L15 54 L15 34 Z" fill="#2e7d4f" stroke="#17452c" stroke-width="1.8"/>
 <rect x="27" y="40" width="10" height="14" fill="#5d3a1c"/>
@@ -1605,7 +1606,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     vehicle:{ x:VEHICLE_SPOT.x, y:VEHICLE_SPOT.y }, vehicle2:{ x:VEHICLE2_SPOT.x, y:VEHICLE2_SPOT.y }, vehicleActive:null, lastSpawn:0,
     traffic:[], civilians:[], aiOn:true, aiMode:"Patrol", lastShotAt:0,
     aiDirector:{ last:0, intensity:0 },
-    dayTime:0.35, timeMode:"cycle", dustStorm:false, aiming:false, downed:false, downedUntil:0, jumping:false, jumpT:0, crouched:false,
+    dayTime:0.35, timeMode:"cycle", dustStorm:false, aiming:false, downed:false, downedUntil:0, jumping:false, jumpT:0, crouched:false, pz:0, climbing:null, onRoof:null, falling:false, fallVel:0, fallFrom:0, climbPhase:0, // ned-kelly-ladder-climb-20270102-1957
     rocks:[], buildings:[], noiseX:0, noiseY:0, hiddenTime:0, shopsClosedUntil:0,
     worldEvent:"", lastEvent:0, missionDefend:0, missionDefendTotal:0, rescued:false,
     mp:{ room:"", isHost:false, connected:false, players:[], peers:[], pc:null, dc:null, offer:"", sharedScore:0 },
@@ -1710,6 +1711,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     return null;
   }
   function playerInside(){
+    if ((state.pz||0) > 0.5) return false; // on the roof, not in the room below
     var c=cellAt(state.px,state.py); return c==="i"||c==="D";
   }
   // Interactive doors (31 Dec, moelzy): every building door starts CLOSED —
@@ -1725,7 +1727,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     for(var i=0;i<bs.length;i++){ var dx=bs[i].door.x+0.5-state.px, dy=bs[i].door.y+0.5-state.py;
       var d=Math.sqrt(dx*dx+dy*dy); if(d<bd){bd=d;best=bs[i];} }
     return (best&&bd<2.1)?{b:best,d:bd}:null; }
-  function toggleDoor(){ var nd=nearestDoor(); if(!nd) return false;
+  function toggleDoor(){ if ((state.pz||0)>0.1 || state.climbing) return false; var nd=nearestDoor(); if(!nd) return false;
     var ds=doorState(nd.b);
     if(ds.target>0.5){ // closing — never shut it on the player in the doorway
       if(Math.hypot(state.px-(nd.b.door.x+0.5),state.py-(nd.b.door.y+0.5))<0.9){ // body overlap guard: closing here trapped Ned in the doorway cell
@@ -1737,6 +1739,145 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     for(var k in state.doors){ var ds=state.doors[k];
       if(ds.amt<ds.target) ds.amt=Math.min(ds.target,ds.amt+0.09);
       else if(ds.amt>ds.target) ds.amt=Math.max(ds.target,ds.amt-0.09); } }
+
+  // ===== Climbable ladders + roof walking (ned-kelly-ladder-climb-20270102-1957, moelzy) =====
+  // Original Xgo mechanic, western-game feel: the aluminium extension
+  // ladders already leaning on seeded brick/board/log homes are real.
+  // Walk to one, tap Climb (or E), Ned turns to face it and climbs hand
+  // over hand; push forward/back (stick or W/S) to go up/down faster or
+  // reverse, E or Jump lets go. At the top he steps onto the roof and
+  // can walk the whole roof, climb back down at a ladder, or walk off
+  // the edge and drop (a roof drop hurts). No copied code or art.
+  function ladderKind(sign){
+    return (sign==="PUB"||sign==="BAKERY"||sign==="CAFE") ? "brick"
+      : (sign==="SHOP"||sign==="SURF SHOP"||sign==="HOUSE"||sign==="BEACH HUT") ? "board"
+      : (sign==="LOG CABIN"||sign==="BUSH HUT"||sign==="HIDEOUT") ? "log" : "iron";
+  }
+  function ladderSpots(){
+    // Same seed/kind/sign rules as the drawn ladder, same facade spot
+    // (0.918 along each face), so every visible ladder is climbable
+    // and no invisible ladder exists.
+    var out=[], bs=mapDef().buildings;
+    for (var i=0;i<bs.length;i++){ var b=bs[i], kind=ladderKind(b.sign);
+      if (kind!=="brick"&&kind!=="board"&&kind!=="log") continue;
+      if (b.sign==="SHOP"||b.sign==="SURF SHOP"||b.sign==="GARAGE"||b.sign==="SHED"||b.sign==="TRACK SHED") continue;
+      if (Math.abs(b.x1*43 + b.y1*59) % 10 >= 7) continue;
+      var w=b.x2-b.x1+1, h=b.y2-b.y1+1, t=0.918;
+      var lx=b.x1+t*w, ly=b.y1+t*h;
+      out.push({b:b,side:"south",base:{x:lx,y:b.y2+1.38},top:{x:lx,y:b.y2+0.52},face:-Math.PI/2,out:{x:0,y:1}});
+      out.push({b:b,side:"north",base:{x:lx,y:b.y1-0.38},top:{x:lx,y:b.y1+0.48},face:Math.PI/2,out:{x:0,y:-1}});
+      out.push({b:b,side:"east",base:{x:b.x2+1.38,y:ly},top:{x:b.x2+0.52,y:ly},face:Math.PI,out:{x:1,y:0}});
+      out.push({b:b,side:"west",base:{x:b.x1-0.38,y:ly},top:{x:b.x1+0.48,y:ly},face:0,out:{x:-1,y:0}});
+    }
+    // A facade hard against the boundary/water has no ground to stand
+    // on (town HIDEOUT east face) — that ladder is not climbable.
+    return out.filter(function(s){ var c=cellAt(s.base.x,s.base.y);
+      return c==="."||c===","||c===":"||c==="P"||c==="s"; });
+  }
+  function roofBuildingAt(x,y){
+    var bs=mapDef().buildings;
+    for (var i=0;i<bs.length;i++){ var b=bs[i];
+      if (x>=b.x1+0.05&&x<=b.x2+0.95&&y>=b.y1+0.05&&y<=b.y2+0.95) return b; }
+    return null;
+  }
+  function nearestLadder(){
+    if (!state.playing || state.inVehicle || state.downed) return null;
+    var spots=ladderSpots(), best=null, bd=1e9, onTop=(state.pz||0)>=0.95;
+    for (var i=0;i<spots.length;i++){ var s=spots[i];
+      var pt=onTop?s.top:s.base;
+      if (onTop && state.onRoof && s.b!==state.onRoof) continue;
+      var dx=pt.x-state.px, dy=pt.y-state.py, d=Math.sqrt(dx*dx+dy*dy);
+      if (d<bd){ bd=d; best=s; } }
+    return (best && bd < (onTop?1.45:1.30)) ? {s:best,d:bd,onTop:onTop} : null;
+  }
+  function ladderPos(s,pz){
+    // Stay out on the ladder until near the top, then step in over the
+    // eave onto the roof (and reverse coming down).
+    var u=Math.max(0,Math.min(1,(pz-0.55)/0.45)); u=u*u*(3-2*u);
+    return { x:s.base.x+(s.top.x-s.base.x)*u, y:s.base.y+(s.top.y-s.base.y)*u };
+  }
+  function toggleLadder(){
+    if (!state.playing || state.paused || state.downed || state.inVehicle) return false;
+    if (state.climbing){ // E on the ladder = let go and drop
+      var cs=state.climbing.s; state.climbing=null;
+      state.falling=true; state.fallFrom=state.pz; state.fallVel=0;
+      state.moveVel={x:cs.out.x*0.16,y:cs.out.y*0.16};
+      showGameMsg("Let go of the ladder!");
+      updateHud(); return true;
+    }
+    if (state.falling) return false;
+    var nl=nearestLadder(); if (!nl) return false;
+    var s=nl.s;
+    state.climbing={ s:s, dir:nl.onTop?-1:1 };
+    state.onRoof=null; state.falling=false; state.fallVel=0;
+    state.crouched=false; state.aiming=false; state.jumping=false; state.jumpH=0;
+    state.moveVel={x:0,y:0}; state.angle=s.face; markActive();
+    var pos=ladderPos(s,state.pz||0); state.px=pos.x; state.py=pos.y;
+    sfx("rung");
+    showGameMsg(nl.onTop ? "Climbing down the "+s.b.sign+" ladder — push back to go faster, forward to climb back up."
+                         : "Climbing the "+s.b.sign+" ladder — push forward to climb faster, back to come down. E lets go.");
+    updateHud(); return true;
+  }
+  function updateClimb(){
+    var cl=state.climbing; if (!cl) return;
+    var k=state.keys, inp=0;
+    if (k["w"]||k["arrowup"]) inp+=1;
+    if (k["s"]||k["arrowdown"]) inp-=1;
+    if (state.stickActive && Math.abs(state.stickY||0)>0.12) inp=-state.stickY;
+    if (inp) { cl.dir=inp>0?1:-1; markActive(); }
+    var speed=0.052*(inp?1.45:1)*((state.dashHeld||k["shift"])?1.5:1);
+    var old=state.pz||0;
+    state.pz=Math.max(0,Math.min(1,old+cl.dir*speed));
+    state.climbPhase=(state.climbPhase||0)+Math.abs(state.pz-old)*22;
+    if (Math.floor(state.climbPhase)!==Math.floor(state.climbPhase-Math.abs(state.pz-old)*22)) sfx("rung");
+    var pos=ladderPos(cl.s,state.pz); state.px=pos.x; state.py=pos.y;
+    state.moveSpeedNow=Math.abs(state.pz-old)*10;
+    if (state.pz>=1){
+      state.climbing=null; state.onRoof=cl.s.b; state.pz=1;
+      state.px=cl.s.top.x; state.py=cl.s.top.y; state.moveVel={x:0,y:0};
+      sfx("roofstep");
+      showGameMsg("On the "+cl.s.b.sign+" roof! Walk the roof, climb down at a ladder (E), or drop off the edge — a roof drop hurts.");
+      updateHud();
+    } else if (state.pz<=0){
+      state.climbing=null; state.onRoof=null; state.pz=0;
+      state.px=cl.s.base.x; state.py=cl.s.base.y; state.moveVel={x:0,y:0};
+      sfx("land");
+      showGameMsg("Back on the ground.");
+      updateHud();
+    }
+  }
+  function landSafeSpot(){
+    if (!isWall(state.px,state.py) && !solidPropHit(state.px,state.py,0.2)) return;
+    for (var r=0.3;r<2.4;r+=0.3) for (var a=0;a<16;a++){
+      var nx=state.px+Math.cos(a*Math.PI/8)*r, ny=state.py+Math.sin(a*Math.PI/8)*r;
+      if (canStand(nx,ny,0.2) && cellAt(nx,ny)!=="~"){ state.px=nx; state.py=ny; return; }
+    }
+    var sp=mapDef().spawn; state.px=sp.x; state.py=sp.y;
+  }
+  function updateRoofFall(){
+    if (state.climbing) return;
+    if ((state.pz||0)>=0.95 && !state.falling){
+      var rb=roofBuildingAt(state.px,state.py);
+      if (rb){ state.onRoof=rb; return; }
+      state.onRoof=null; state.falling=true; state.fallFrom=state.pz; state.fallVel=0;
+      showGameMsg("Off the roof edge — dropping!");
+    }
+    if (!state.falling) return;
+    state.fallVel=(state.fallVel||0)+0.085;
+    state.pz=(state.pz||0)-state.fallVel;
+    if (state.pz>0) return;
+    state.pz=0; state.falling=false; state.onRoof=null;
+    var from=state.fallFrom||0; state.fallVel=0; state.landBlend=1;
+    landSafeSpot(); sfx("land");
+    var dmg=from>=0.9?12:from>=0.5?6:0;
+    if (dmg>0 && state.playing && !state.downed){
+      state.health-=dmg; state.lastHurtAt=Date.now(); state.shake=5; sfx("hurt");
+      if (state.health<=0){ state.health=0; updateHud(); loseLife(); return; }
+      showGameMsg("Hard landing! -"+dmg+" health. Use the ladder next time, Ned.");
+    } else showGameMsg("Landed safe.");
+    updateHud();
+  }
+  function resetHeight(){ state.pz=0; state.climbing=null; state.onRoof=null; state.falling=false; state.fallVel=0; state.fallFrom=0; }
   function setMap(id){
     if (!MAP_DEFS[id]) id="town";
     state.mapId=id; MAP=MAP_DEFS[id].grid;
@@ -1838,6 +1979,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       else if (name === "stand") { noise(0.12, 0.07, 1200, "bandpass"); tone(480, 0.08, "triangle", 0.04, 700); }
       else if (name === "dryfire") { tone(1400, 0.03, "square", 0.06, 900); noise(0.03, 0.08, 3000, "highpass"); }
       else if (name === "door") { noise(0.35, 0.12, 500, "bandpass"); tone(140, 0.35, "sawtooth", 0.035, 90); setTimeout(function(){ noise(0.08, 0.1, 900); }, 320); }
+      else if (name === "rung") { noise(0.05, 0.06, 2600, "bandpass"); tone(1250, 0.05, "triangle", 0.03, 900); }
+      else if (name === "roofstep") { noise(0.09, 0.10, 900, "bandpass"); tone(220, 0.08, "triangle", 0.05, 150); }
       else if (name === "aim") { noise(0.08, 0.05, 2000, "bandpass"); tone(900, 0.05, "triangle", 0.03, 1200); }
     } catch (e) { /* sound is optional */ }
   }
@@ -1906,6 +2049,11 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   function canStand(x,y,r){
     r = r || 0.22;
+    if ((state.pz||0) > 0.5 && !state.inVehicle) {
+      // On a roof / in the air: walls and props are below Ned. Only the
+      // map boundary stops him; stepping past the eave starts a fall.
+      return x>0.4 && y>0.4 && x<MAP[0].length-0.4 && y<MAP.length-0.4;
+    }
     if (state.inVehicle && "iD".indexOf(cellAt(state.px,state.py)) < 0 && "iD".indexOf(cellAt(x,y)) >= 0) return false; // ned-kelly-car-no-interior
     if (isWall(x-r,y-r)||isWall(x+r,y-r)||isWall(x-r,y+r)||isWall(x+r,y+r)) return false;
     if (solidPropHit(x,y,r)) return false;
@@ -3150,6 +3298,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   function toggleVehicle(){
     if (!state.playing || state.paused || state.downed) return;
+    if (!state.inVehicle && ((state.pz||0)>0.1 || state.climbing)) return;
     if (state.inVehicle) {
       state.inVehicle = false;
       // Exit onto ground Ned can actually stand on: try 16 directions at
@@ -3240,7 +3389,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // so movement/camera look continuous instead of 10fps steps.
   function snapshotPrev(){
     state._lookSinceSnap = 0;
-    state._prev = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0,
+    state._prev = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0, pz: state.pz || 0,
       list: [] };
     var groups = [state.enemies, state.traffic, state.civilians];
     for (var gi=0; gi<groups.length; gi++){ var g = groups[gi] || [];
@@ -3276,11 +3425,12 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.aimBlend = (state.aimBlend || 0) + (at - (state.aimBlend || 0)) * (1 - Math.exp(-_fdt / 46.7));
     var pv = state._prev;
     if (!pv || alpha >= 1) { draw(); return; }
-    var cur = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0 };
+    var cur = { px: state.px, py: state.py, angle: state.angle, jumpT: state.jumpT || 0, pz: state.pz || 0 };
     var dAng = ((cur.angle - pv.angle + Math.PI*3) % (Math.PI*2)) - Math.PI;
     state.px = pv.px + (cur.px - pv.px) * alpha;
     state.py = pv.py + (cur.py - pv.py) * alpha;
-    if (isWall(state.px, state.py) || cellAt(state.px, state.py) === "i") { state.px = cur.px; state.py = cur.py; } // no corner-cut through walls (ned-kelly-occlusion-flicker-20270102-1340)
+    state.pz = pv.pz + (cur.pz - pv.pz) * alpha;
+    if ((cur.pz||0) < 0.5 && (isWall(state.px, state.py) || cellAt(state.px, state.py) === "i")) { state.px = cur.px; state.py = cur.py; } // no corner-cut through walls (ned-kelly-occlusion-flicker-20270102-1340)
     // Swipe look in full now; only tick-driven turn interpolates, so
     // the camera never lags the finger or rubber-bands per logic step.
     state.angle = cur.angle - (1 - alpha) * (dAng - (state._lookSinceSnap || 0));
@@ -3292,7 +3442,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       e.o.y = e.y + (e.o.y - e.y) * alpha;
       if (isWall(e.o.x, e.o.y) || cellAt(e.o.x, e.o.y) === "i") { e.o.x = saved[saved.length-1].x; e.o.y = saved[saved.length-1].y; } } // NPC interpolation never cuts through a wall corner
     try { draw(); } finally {
-      state.px = cur.px; state.py = cur.py; state.angle = cur.angle; state.jumpT = cur.jumpT;
+      state.px = cur.px; state.py = cur.py; state.angle = cur.angle; state.jumpT = cur.jumpT; state.pz = cur.pz;
       for (var j=0;j<saved.length;j++){ saved[j].o.x = saved[j].x; saved[j].o.y = saved[j].y; }
     }
   }
@@ -3334,7 +3484,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     state.thirdPerson = (state.cameraView === "third");
     applyDisplaySettings();
     var d = diff();
-    state.score = 0; state.hits = 0; state.shots = 0; state.downed = false; state.jumping = false; state.jumpT = 0; state.crouched = false;
+    state.score = 0; state.hits = 0; state.shots = 0; state.downed = false; state.jumping = false; state.jumpT = 0; state.crouched = false; resetHeight();
     state.combo = 0; state.comboUntil = 0; state.pickups = []; state.pickupRespawns = []; state.unlocked = [true,true,true,true,true,false,false]; state.vehicleActive = null; state.hitmark = 0; state.shake = 0; state.moveVel = {x:0, y:0}; state.lookVel = 0; state.doors = {}; state.cryptoCoins = []; state.cryptoTotal = 0; state.cryptoCollected = 0; state.level = 1; state.streak = 0; state.dailyProgress = { tags:0, crypto:0, wave:0 };
     state.wave = 1; state.health = 100; state.lives = d.lives; state.weapon = 0; state.weaponAmmo = WEAPONS.map(function(w, wi){ return state.unlocked[wi] ? w.mag : 0; }); state.ammo = WEAPONS[0].mag; state.lastFireAt = 0; state.holdingFire = false; state.reloading = false;
     var chosenMap = ($("mapSelect") && $("mapSelect").value) || state.mapId || "town";
@@ -3391,7 +3541,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   function playerIdleMs(){ return Date.now() - (state.lastActiveAt || Date.now()); }
   function respawnSafe(){
     var sp = mapDef().spawn;
-    state.px = sp.x; state.py = sp.y; state.angle = sp.angle;
+    state.px = sp.x; state.py = sp.y; state.angle = sp.angle; resetHeight();
     state.moveVel = {x:0,y:0}; state.lookVel = 0; state.vehVel = 0;
     state.inVehicle = false; state.vehicleActive = null;
     state.alert = Math.min(state.alert || 0, 15); state.wanted = 0; state.hiddenTime = 0;
@@ -3458,6 +3608,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (state.jumping) { state.jumpVel = (state.jumpVel == null ? 3.1 : state.jumpVel) - 0.95; state.jumpH = Math.max(0, (state.jumpH || 0) + state.jumpVel * 0.1); state.jumpT = Math.min(0.6, (state.jumpT || 0) + 0.1);
       if (state.jumpH <= 0 && state.jumpVel < 0) { state.jumping = false; state.jumpT = 0; state.jumpH = 0; state.landBlend = 1; sfx("land"); } }
     if (state.landBlend) state.landBlend = Math.max(0, state.landBlend - 0.18);
+    updateRoofFall(); if (!state.playing) return;
     ambientEventTick();
     // Modern fairness: health slowly returns if you avoid damage for 8s.
     if (!state.downed && state.health > 0 && state.health < 100 &&
@@ -3535,6 +3686,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   }
   function movePlayer(){
     if (state.downed) return; // down means down: no walking it off
+    if (state.climbing) { updateClimb(); return; }
     if (state.inVehicle) {
       var vk = state.keys;
       if (!state.vehVel) state.vehVel = 0;
@@ -3616,9 +3768,10 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     if (Math.abs(state.moveVel.y) > 0.001 && Math.abs(moved.y) < Math.abs(state.moveVel.y) * 0.25) state.moveVel.y *= 0.35;
     state.moveSpeedNow = Math.sqrt(moved.x*moved.x + moved.y*moved.y) * 10;
     state.stepDist = (state.stepDist || 0) + Math.sqrt((state.px-ox)*(state.px-ox)+(state.py-oy)*(state.py-oy));
-    if (state.stepDist > 0.85 && !state.jumping) { state.stepDist = 0; sfx("step"); }
+    if (state.stepDist > 0.85 && !state.jumping) { state.stepDist = 0; sfx((state.pz||0)>=0.95 ? "roofstep" : "step"); }
   }
   function separateNPCs(){
+    if ((state.pz||0) > 0.5) return; // Rangers are on the ground below
     var groups=[state.enemies||[], state.civilians||[]];
     for (var gi=0; gi<groups.length; gi++) for (var i=0;i<groups[gi].length;i++){
       var t=groups[gi][i]; if (t.kind!=="robot" && t.kind!=="civilian") continue;
@@ -3687,6 +3840,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         if (state.crouched) hitChance -= 0.14;
         if (state.jumping) hitChance -= 0.14;
         if (state.inVehicle) hitChance -= 0.20;
+        if ((state.pz||0) >= 0.95) hitChance -= 0.16; // roof cover / high ground
+        if (state.climbing) hitChance -= 0.10;
         if (diffAng > 1.2) hitChance -= 0.15; // shot from behind: warning chance
         hitChance = Math.max(0.12, Math.min(0.72, hitChance));
         if (Math.random() > hitChance) {
@@ -3722,6 +3877,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // Kneel/Crouch (toggle): slower movement, steadier aim, ranger bolts do half damage.
   function jump(){
     if (!state.playing || state.paused || state.inVehicle || state.jumping || state.downed) return;
+    if (state.climbing) { toggleLadder(); return; } // jump on a ladder = let go
+    if (state.falling) return;
     if (state.crouched) toggleCrouch();
     state.jumping = true; state.jumpT = 0; state.jumpH = 0.001; state.jumpVel = 3.1; state.landBlend = 0; sfx("jump");
     tone(300, 0.15, "sine", 0.06, 520);
@@ -3729,7 +3886,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     updateHud();
   }
   function toggleCrouch(){
-    if (!state.playing || state.paused || state.inVehicle || state.jumping) return;
+    if (!state.playing || state.paused || state.inVehicle || state.jumping || state.climbing || state.falling) return;
     state.crouched = !state.crouched; sfx(state.crouched ? "crouch" : "stand");
     var tb = $("kneelTouch"); if (tb) tb.classList.toggle("kneeling", state.crouched);
     var st = $("stanceNow"); if (st) st.textContent = state.crouched ? "Kneeling" : "Standing";
@@ -3788,7 +3945,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     showGameMsg(state.aimAssist ? "Aim assist ON — your aim gently follows the nearest ranger." : "Aim assist OFF.");
   }
   function fire(){
-    if (!state.playing || state.paused || state.downed) return;
+    if (!state.playing || state.paused || state.downed || state.climbing) return; // hands on the rungs
     markActive();
     applyAimAssist(Math.max(0.85, (state.aimAssistStrength == null ? 0.6 : state.aimAssistStrength)));
     if (state.inVehicle) { showGameMsg("You cannot fire while driving — press E to get out first."); return; }
@@ -3977,7 +4134,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (state.playing && !state.paused && state.inVehicle) { evb.style.display = "block"; evb.innerHTML = "E<span class=\"ev-action\">EXIT</span>"; evb.setAttribute("aria-label","Get out of vehicle — tap or press E"); }
       else if (state.playing && !state.paused) {
         var nv2 = nearestVehicle();
-        if (nv2.car && nv2.d < 2.5) {
+        if ((state.pz||0) < 0.1 && nv2.car && nv2.d < 2.5) {
           evb.style.display = "block"; evb.innerHTML = "E<span class=\"ev-action\">ENTER</span>"; evb.setAttribute("aria-label","Enter vehicle — tap or press E");
           if (!state.vehicleHintShown) { state.vehicleHintShown = true; showGameMsg("Near a ute — tap the small E button (or press E) to get in!"); }
         } else { evb.style.display = "none"; state.vehicleHintShown = false; }
@@ -3985,8 +4142,13 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     }
     var db = $("doorBtn");
     if (db) {
-      var nd2 = (state.playing && !state.paused && !state.inVehicle) ? nearestDoor() : null;
-      if (nd2) { var ds2 = doorState(nd2.b);
+      var nl2 = (state.playing && !state.paused && !state.inVehicle && !state.falling) ? (state.climbing ? "climbing" : nearestLadder()) : null;
+      var nd2 = (!nl2 && state.playing && !state.paused && !state.inVehicle) ? nearestDoor() : null;
+      if (nl2) {
+        db.style.display = "block";
+        db.textContent = nl2==="climbing" ? "Let go of ladder \u00b7 E" : (nl2.onTop ? "Climb down ladder \u00b7 E" : "Climb ladder to roof \u00b7 E");
+        db.setAttribute("aria-label", db.textContent + " \u2014 tap or press E");
+      } else if (nd2) { var ds2 = doorState(nd2.b);
         db.style.display = "block";
         db.textContent = (ds2.target > 0.5 ? "Close " : "Open ") + nd2.b.sign + " \u00b7 E";
         db.setAttribute("aria-label", (ds2.target > 0.5 ? "Close " : "Open ") + nd2.b.sign + " door \u2014 tap or press E");
@@ -5234,6 +5396,9 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (c.width !== W || c.height !== H) { W = c.width; H = c.height; } }
     // v1.8.5 screen shake on hits (decays fast).
     var shook = false;
+    var _liftPx = (state.pz||0) * H * 0.24 + (state.climbing ? Math.sin(state.climbPhase||0) * H * 0.004 : 0);
+    var _liftSaved = false;
+    if (_liftPx > 0.5) { ctx.save(); ctx.translate(state.climbing ? Math.sin((state.climbPhase||0)*0.5)*W*0.004 : 0, _liftPx); _liftSaved = true; }
     if (state.shake > 0.5) { ctx.save(); shook = true;
       var _shDt = Math.max(4, Math.min(50, state._frameDt || 16.7));
       state._shakePhase = (state._shakePhase || 0) + _shDt * 0.036;
@@ -5254,7 +5419,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       state._gradCache = { k:gk, sky:_sky, fl:_fl, vg:_vg };
     }
     var sky = state._gradCache.sky;
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H/2);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H); // full-height sky so the climbing lift never shows a gap
     // Render makeover: backdrop is anchored to world headings. _projX maps
     // a world direction to screen x with the same FOV as the raycaster, so
     // sun, mesas, horizon trees and clouds move smoothly and continuously
@@ -6599,7 +6764,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
         else { dist=sdy; sdy+=ddy; gy+=stepY; side=1; }
         if (dist > 14) break;
         var _cc = cellAt(gx+0.5, gy+0.5);
-        if (_cc==="D" ? doorOpenAmt(gx,gy) < 0.7 : (_cc==="#"||_cc==="B"||_cc==="W")) { hit=true; break; }
+        var _ownRoof = (state.pz||0) > 0.55 && ((state.onRoof && buildingAt(gx,gy)===state.onRoof) || (state.climbing && buildingAt(gx,gy)===state.climbing.s.b));
+        if (!_ownRoof && (_cc==="D" ? doorOpenAmt(gx,gy) < 0.7 : (_cc==="#"||_cc==="B"||_cc==="W"))) { hit=true; break; }
       }
       if (dist > 14) hit = false;
       // Perpendicular distance removes fisheye pulsing at screen edges.
@@ -13429,6 +13595,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       ctx.globalAlpha = 1;
       ctx.restore();
     }
+    if (_liftSaved) { try { ctx.restore(); } catch (e) {} _liftSaved = false; }
     if (!state.dustStorm) {
       // v1.8.1 realism: faint dust motes drifting in the air, even on a clear day.
       ctx.fillStyle = "rgba(255,200,120,0.35)";
@@ -13485,6 +13652,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     drawAmbientParticles(ctx, W, H, ox, oy); // ned-kelly-modern3d-particles-20270102
     drawMini();
     drawAtmosphere(ctx, W, H);
+    drawRoofClimbOverlay(ctx, W, H);
     if (!state.inVehicle) { if (state.thirdPerson) drawNedThirdPerson(ctx, W, H); else drawViewmodel(ctx, W, H); }
     // Realistic film grade: warm dusk wash + vignette (original Xgo art).
     var vg = state._gradCache ? state._gradCache.vg : null;
@@ -13506,13 +13674,72 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
   // Third-person Ned: the player seen from behind — iron helmet, dark armour
   // breastplate, long coat, revolver in the right hand. Original Xgo code-art
   // inspired by Joel's photo (the photo itself is NOT in the game).
+
+  // Roof surface + first-person ladder overlay (ned-kelly-ladder-climb-20270102-1957).
+  // Original code art: corrugated iron under Ned's boots when he is up
+  // top, aluminium rails/rungs and gloved hands while he climbs.
+  function drawRoofClimbOverlay(ctx, W, H){
+    var pz=state.pz||0;
+    if (pz>0.55 && !state.inVehicle){
+      var a=Math.min(1,(pz-0.55)/0.45);
+      var topY=H*(0.86-0.13*a), botY=H+2;
+      var g=ctx.createLinearGradient(0,topY,0,botY);
+      g.addColorStop(0,"rgba(150,96,64,"+(0.92*a)+")");
+      g.addColorStop(0.35,"rgba(122,74,50,"+(0.96*a)+")");
+      g.addColorStop(1,"rgba(74,44,30,"+a+")");
+      ctx.fillStyle=g;
+      ctx.beginPath(); ctx.moveTo(-W*0.08,botY); ctx.lineTo(W*0.16,topY);
+      ctx.lineTo(W*0.84,topY); ctx.lineTo(W*1.08,botY); ctx.closePath(); ctx.fill();
+      // corrugation seams converging to the ridge + sheet laps + screws
+      for (var i=0;i<=28;i++){ var t=i/28;
+        var bx=-W*0.08+(W*1.16)*t, tx=W*0.16+(W*0.68)*t;
+        ctx.strokeStyle=i%2?"rgba(40,22,14,"+(0.34*a)+")":"rgba(255,214,170,"+(0.20*a)+")";
+        ctx.lineWidth=Math.max(1,W*0.0022);
+        ctx.beginPath(); ctx.moveTo(bx,botY); ctx.lineTo(tx,topY); ctx.stroke(); }
+      for (var r2=1;r2<=3;r2++){ var yy=topY+(botY-topY)*(r2/3.4);
+        ctx.strokeStyle="rgba(40,22,14,"+(0.28*a)+")"; ctx.lineWidth=Math.max(1,H*0.002);
+        ctx.beginPath(); ctx.moveTo(W*0.16-(yy-topY)*0.55,yy); ctx.lineTo(W*0.84+(yy-topY)*0.55,yy); ctx.stroke(); }
+      ctx.fillStyle="rgba(255,226,180,"+(0.55*a)+")"; ctx.fillRect(W*0.16,topY-1.5,W*0.68,3);
+      ctx.fillStyle="rgba(30,18,10,"+(0.5*a)+")";
+      for (var sc=0;sc<10;sc++){ var sx2=W*(0.2+sc*0.066);
+        ctx.beginPath(); ctx.arc(sx2,topY+(botY-topY)*0.3,Math.max(1.2,W*0.0024),0,Math.PI*2); ctx.fill(); }
+    }
+    if (state.climbing && !state.thirdPerson){
+      var sway=Math.sin(state.climbPhase||0)*W*0.006;
+      var lx=W*0.36+sway, rx=W*0.64+sway, rw=Math.max(16,W*0.04);
+      var railG=ctx.createLinearGradient(lx,0,rx,0);
+      railG.addColorStop(0,"#8f9396"); railG.addColorStop(0.5,"#c9ccce"); railG.addColorStop(1,"#7e8285");
+      ctx.fillStyle=railG;
+      ctx.fillRect(lx-rw/2,-H*0.04,rw,H*1.08);
+      ctx.fillRect(rx-rw/2,-H*0.04,rw,H*1.08);
+      ctx.fillStyle="rgba(255,244,216,0.35)";
+      ctx.fillRect(lx-rw/2,-H*0.04,2,H*1.08); ctx.fillRect(rx-rw/2,-H*0.04,2,H*1.08);
+      var spacing=H*0.17, off=((state.climbPhase||0)*H*0.055)%spacing;
+      for (var ry=-spacing+off;ry<H+spacing;ry+=spacing){
+        ctx.fillStyle="#b7babd"; ctx.fillRect(lx,ry,rx-lx,Math.max(6,H*0.016));
+        ctx.fillStyle="rgba(255,244,216,0.4)"; ctx.fillRect(lx,ry,rx-lx,2);
+        ctx.fillStyle="rgba(24,22,20,0.35)"; ctx.fillRect(lx,ry+Math.max(6,H*0.016)-2,rx-lx,2);
+      }
+      // gloved hands gripping alternate rungs, hand over hand
+      var ph=(state.climbPhase||0)%2;
+      [[lx,ph],[rx,(ph+1)%2]].forEach(function(hand){
+        var hy=H*0.42+Math.sin(hand[1]*Math.PI)*H*0.10;
+        ctx.fillStyle="#4a3220";
+        ctx.beginPath(); ctx.ellipse(hand[0],hy,W*0.045,H*0.042,0.2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#3a2818"; for(var fg=0;fg<4;fg++){ ctx.beginPath(); ctx.ellipse(hand[0]+(fg-1.5)*W*0.016,hy-H*0.038,W*0.009,H*0.02,0.15,0,Math.PI*2); ctx.fill(); }
+        ctx.fillStyle="rgba(255,214,170,0.12)";
+        ctx.beginPath(); ctx.ellipse(hand[0]-W*0.008,hy-H*0.012,W*0.014,H*0.016,0.2,0,Math.PI*2); ctx.fill();
+      });
+    }
+  }
   function drawNedThirdPerson(ctx, W, H){
     var s = Math.sqrt(W*H/(1024*576)) * 0.45, bob = 0; // aspect-safe, Ned no longer fills the centre frame
     var mv = state.moveVel ? Math.sqrt(state.moveVel.x*state.moveVel.x + state.moveVel.y*state.moveVel.y) : 0;
     if (mv > 0.01) bob = Math.sin(Date.now()/180) * 6 * s * Math.min(1, mv * 8);
     var kick = (state.recoil || 0) * H * 0.02;
     var jumpHop = (state.jumpH ? Math.min(1, state.jumpH / 0.48) : (state.jumping ? Math.sin(Math.PI * Math.min(1, (state.jumpT || 0) / 0.6)) : 0)) * H * 0.14 - (state.landBlend || 0) * H * 0.018;
-    var cx = W/2, base = H * 0.98 + bob;
+    if (state.climbing) bob = Math.sin(state.climbPhase||0) * 10 * s;
+    var cx = W/2 + (state.climbing ? Math.sin((state.climbPhase||0)*0.5) * W * 0.008 : 0), base = H * 0.98 + bob - (state.pz||0) * H * 0.17;
     ctx.save();
     ctx.translate(cx, base - kick - jumpHop);
     ctx.scale(s, s * (1 - 0.24 * (state.crouchBlend != null ? state.crouchBlend : (state.crouched ? 1 : 0))));
@@ -16044,6 +16271,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     else if (cmd === "aim") toggleAim();
     else if (cmd === "pause") { var pb = $("pauseBtn"); if (pb) pb.click(); }
     else if (cmd === "vehicle") toggleVehicle();
+    else if (cmd === "climb" || cmd === "ladder") toggleLadder();
     else if (cmd === "stop") { state.keys["w"]=state.keys["s"]=state.keys["a"]=state.keys["d"]=false; state.moveVel={x:0,y:0}; }
     else if (cmd === "forward" || cmd === "back" || cmd === "left" || cmd === "right") {
       var k = { forward:"w", back:"s", left:"a", right:"d" }[cmd];
@@ -16084,7 +16312,8 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       rec.continuous = true; rec.interimResults = false; rec.lang = "en-AU";
       rec.onresult = function(e){
         var txt = (e.results[e.results.length - 1][0].transcript || "").toLowerCase();
-        if (txt.indexOf("fire") >= 0 || txt.indexOf("shoot") >= 0) bciCommand("fire");
+        if (txt.indexOf("climb") >= 0 || txt.indexOf("ladder") >= 0) bciCommand("climb");
+        else if (txt.indexOf("fire") >= 0 || txt.indexOf("shoot") >= 0) bciCommand("fire");
         else if (txt.indexOf("jump") >= 0) bciCommand("jump");
         else if (txt.indexOf("kneel") >= 0 || txt.indexOf("crouch") >= 0) bciCommand("crouch");
         else if (txt.indexOf("reload") >= 0) bciCommand("reload");
@@ -16397,7 +16626,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     var qb2 = $("quitBtn"); if (qb2) qb2.addEventListener("click", function(){ closeWheel(); stopMusic(); });
     var vb5 = $("vehicleBtn"); if (vb5) vb5.addEventListener("click", closeWheel);
     var evb2 = $("enterVehicleBtn"); if (evb2) evb2.addEventListener("click", toggleVehicle);
-    var db2 = $("doorBtn"); if (db2) db2.addEventListener("click", function(){ toggleDoor(); });
+    var db2 = $("doorBtn"); if (db2) db2.addEventListener("click", function(){ if (!toggleLadder()) toggleDoor(); });
     applyMenuBackground();
     var fb2 = $("fireBtn"); if (fb2) fb2.addEventListener("click", fire);
     var aimB = $("aimBtn"); if (aimB) aimB.addEventListener("click", toggleAim);
@@ -16504,7 +16733,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
       if (key === "c" && state.page === "play") { toggleCrouch(); }
       if (key === "r" && state.page === "play") { reload(); }
       if (state.page === "play" && ["1","2","3","4","5","6","7"].indexOf(key) >= 0) { switchWeapon(parseInt(key, 10) - 1); }
-      if (key === "e" && state.page === "play") { if (!toggleDoor()) toggleVehicle(); }
+      if (key === "e" && state.page === "play") { if (!toggleLadder() && !toggleDoor()) toggleVehicle(); }
       if (key === "p" && state.page === "play") { $("pauseBtn").click(); }
       if (key === "v" && state.page === "play" && window.__nedToggleCamera) { window.__nedToggleCamera(); }
     });
@@ -16530,7 +16759,7 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
     mpCreateLobby: mpCreateLobby, mpJoinLobby: mpJoinLobby, mpConnectHost: mpConnectHost, mpLeave: mpLeave, mpSend: mpSend, mpHandle: mpHandle,
     toggleAim: toggleAim, toggleCameraView: function(){ if(window.__nedToggleCamera) window.__nedToggleCamera(); }, jump: jump, toggleCrouch: toggleCrouch, renderMissions: renderMissions, toggleMissions: toggleMissions, closeMissions: closeMissions, toggleStats: toggleStats, closeStats: closeStats, showGameMsg: showGameMsg, spawnRobotAt: spawnRobotAt, timeLabel: timeLabel, ambientEventTick: ambientEventTick, checkMission: checkMission,
     newBrain: newBrain, brainThink: brainThink, scoreGoals: scoreGoals, squadOf: squadOf, squadMorale: squadMorale, civilianThink: civilianThink,
-    hasLOS: hasLOS, aiScale: aiScale, nearestRealCover: nearestRealCover, respawnPickups: respawnPickups, toggleVehicle: toggleVehicle, nearestVehicle: nearestVehicle, drawNedThirdPerson: drawNedThirdPerson, drawOutbackBg: drawOutbackBg, spawnPickups: spawnPickups, checkPickups: checkPickups, toggleDoor: toggleDoor, updateHud: updateHud, nearestDoor: nearestDoor, doorOpenAmt: doorOpenAmt, updateDoors: updateDoors, spawnCryptoCoins: spawnCryptoCoins, checkCryptoCoins: checkCryptoCoins, toggleWheel: toggleWheel, closeWheel: closeWheel, toggleAimAssist: toggleAimAssist, applyAimAssist: applyAimAssist, nearestAimTarget: nearestAimTarget, syncSettingsUI: syncSettingsUI, applyDisplaySettings: applyDisplaySettings, applyCanvasQuality: applyCanvasQuality, startMusic: startMusic, stopMusic: stopMusic, isTouchDevice: isTouchDevice,
+    hasLOS: hasLOS, aiScale: aiScale, nearestRealCover: nearestRealCover, respawnPickups: respawnPickups, toggleVehicle: toggleVehicle, nearestVehicle: nearestVehicle, drawNedThirdPerson: drawNedThirdPerson, drawOutbackBg: drawOutbackBg, spawnPickups: spawnPickups, checkPickups: checkPickups, toggleDoor: toggleDoor, toggleLadder: toggleLadder, nearestLadder: nearestLadder, ladderSpots: ladderSpots, roofBuildingAt: roofBuildingAt, updateClimb: updateClimb, updateRoofFall: updateRoofFall, drawRoofClimbOverlay: drawRoofClimbOverlay, updateHud: updateHud, nearestDoor: nearestDoor, doorOpenAmt: doorOpenAmt, updateDoors: updateDoors, spawnCryptoCoins: spawnCryptoCoins, checkCryptoCoins: checkCryptoCoins, toggleWheel: toggleWheel, closeWheel: closeWheel, toggleAimAssist: toggleAimAssist, applyAimAssist: applyAimAssist, nearestAimTarget: nearestAimTarget, syncSettingsUI: syncSettingsUI, applyDisplaySettings: applyDisplaySettings, applyCanvasQuality: applyCanvasQuality, startMusic: startMusic, stopMusic: stopMusic, isTouchDevice: isTouchDevice,
     setBciMode: setBciMode, bciCommand: bciCommand, dwellCheck: dwellCheck, bciConnectBluetooth: bciConnectBluetooth, bciConnectSerial: bciConnectSerial,
     updateObjective: updateObjective, loadSavedScores: loadSavedScores, saveScores: saveScores, drawNedLogo: drawNedLogo, psFocus: psFocus,
     switchWeapon: switchWeapon, cycleWeapon: cycleWeapon, curWeapon: curWeapon, WEAPONS: WEAPONS, reload: reload, drawBuilding: drawBuilding, drawCar: drawCar,
