@@ -8236,6 +8236,184 @@ body:has(#page-how.active) #frontBackBtn{left:8px;bottom:calc(8px + env(safe-are
             }
           }
         }
+        // Realistic timber kitchen dresser with enamel plates
+        // (ned-kelly-dresser-20270102-2124): seeded solid interior
+        // walls now stand a homestead dresser against the wainscot -
+        // a corniced hutch top with two open shelves of standing
+        // enamel plates with blue rims, cups hanging from hooks and
+        // preserving jars, over a bench top with two drawers and
+        // panelled cupboard doors with brass knobs, varnished timber
+        // grain throughout and a soft drop shadow on the panelling.
+        // Seeded per wall cell on the washstand/fireplace hash's
+        // unused range (4-5 of 10) so a dresser never shares a wall
+        // with either, column-based at true distance, interiors
+        // only; no gameplay, HUD, menu, map or collision changes.
+        if (wallH > 40 && hitCell === "B") {
+          var _drHash = Math.abs(gx*29 + gy*83) % 10;
+          if (_drHash === 4 || _drHash === 5) {
+            var _drB = Math.max(0.3, Math.min(1.05, bright));
+            var _drU = wallX;                    // 0..1 across the wall cell
+            var _drGrain = 0.90 + 0.10*Math.sin(_drU*90.0 + gy*3.0)
+                               + 0.05*Math.sin(_drU*23.0 + gx);
+            // soft drop shadow behind the dresser on the panelling
+            if (_drU > 0.155 && _drU < 0.865) {
+              ctx.fillStyle = "rgba(30,18,8,"+(0.24*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.170, rayStep, wallH*0.800);
+            }
+            // hutch carcass: side uprights and back boards
+            if (_drU > 0.190 && _drU < 0.810) {
+              ctx.fillStyle = shade("#6b4a2e", _drB * _drGrain * 0.82);
+              ctx.fillRect(x, _wt2 + wallH*0.205, rayStep, wallH*0.395);
+              if (_detail > 0.15 && Math.abs(Math.sin(_drU*64.0)) > 0.96) {
+                ctx.fillStyle = "rgba(24,14,6,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.205, rayStep, wallH*0.395);
+              }
+            }
+            if ((_drU > 0.175 && _drU < 0.205) || (_drU > 0.795 && _drU < 0.825)) {
+              ctx.fillStyle = shade("#7d5836", _drB * _drGrain);
+              ctx.fillRect(x, _wt2 + wallH*0.185, rayStep, wallH*0.440);
+              ctx.fillStyle = "rgba(255,220,170,"+(0.18*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.185, rayStep, Math.max(1.2, wallH*0.005));
+            }
+            // corniced top rail with a bead under it
+            if (_drU > 0.160 && _drU < 0.840) {
+              ctx.fillStyle = shade("#8a6238", _drB * _drGrain * 1.04);
+              ctx.fillRect(x, _wt2 + wallH*0.172, rayStep, wallH*0.026);
+              ctx.fillStyle = shade("#5d3f24", _drB * _drGrain);
+              ctx.fillRect(x, _wt2 + wallH*0.198, rayStep, Math.max(1.4, wallH*0.008));
+            }
+            // two open shelves with a plate groove rail
+            for (var _drS = 0; _drS < 2; _drS++) {
+              var _drSY = 0.392 + _drS*0.168;
+              if (_drU > 0.190 && _drU < 0.810) {
+                ctx.fillStyle = shade("#7d5836", _drB * _drGrain);
+                ctx.fillRect(x, _wt2 + wallH*_drSY, rayStep, wallH*0.016);
+                ctx.fillStyle = "rgba(20,11,5,"+(0.40*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(_drSY+0.016), rayStep, Math.max(1.2, wallH*0.007));
+              }
+              // standing enamel plates with blue rims on each shelf
+              for (var _drP = 0; _drP < 4; _drP++) {
+                var _drPX = (_drU - (0.270 + _drP*0.152 + _drS*0.038)) / 0.066;
+                if (Math.abs(_drPX) < 1) {
+                  var _drPH = 0.104 * Math.sqrt(Math.max(0, 1-_drPX*_drPX));
+                  ctx.fillStyle = shade("#31527e", _drB * 0.95);
+                  ctx.fillRect(x, _wt2 + wallH*(_drSY-_drPH-0.006), rayStep, wallH*(_drPH+0.006));
+                  ctx.fillStyle = shade("#f2ecdc", _drB * (0.90 + 0.14*(1-Math.abs(_drPX))));
+                  ctx.fillRect(x, _wt2 + wallH*(_drSY-_drPH), rayStep, wallH*_drPH);
+                  if (_detail > 0.2 && Math.abs(_drPX) < 0.55) {
+                    ctx.fillStyle = shade("#d9d0b8", _drB * 0.94);
+                    var _drIH = 0.062 * Math.sqrt(Math.max(0, 1-(_drPX/0.55)*(_drPX/0.55)));
+                    ctx.fillRect(x, _wt2 + wallH*(_drSY-0.030-_drIH), rayStep, wallH*(_drIH*2));
+                  }
+                }
+              }
+            }
+            // cups hanging from hooks under the top shelf
+            for (var _drC = 0; _drC < 3; _drC++) {
+              var _drCX = (_drU - (0.345 + _drC*0.152)) / 0.034;
+              if (Math.abs(_drCX) < 1) {
+                ctx.fillStyle = shade("#3a3a3c", _drB);
+                ctx.fillRect(x, _wt2 + wallH*0.408, rayStep, wallH*0.020);
+                var _drCH = 0.052 * (1 - 0.35*_drCX*_drCX);
+                ctx.fillStyle = shade(_drC===1 ? "#9c4a38" : "#e8e0cc",
+                                      _drB * (0.88 + 0.18*(1-Math.abs(_drCX))));
+                ctx.fillRect(x, _wt2 + wallH*0.428, rayStep, wallH*_drCH);
+                ctx.fillStyle = "rgba(30,18,10,"+(0.30*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*(0.428+_drCH), rayStep, Math.max(1.2, wallH*0.006));
+              }
+            }
+            // bench top slab overhanging the cupboard
+            if (_drU > 0.165 && _drU < 0.835) {
+              ctx.fillStyle = shade("#8a6238", _drB * _drGrain * 1.06);
+              ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, wallH*0.024);
+              ctx.fillStyle = "rgba(255,226,180,"+(0.20*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.600, rayStep, Math.max(1.2, wallH*0.005));
+              ctx.fillStyle = "rgba(20,11,5,"+(0.38*_wallA).toFixed(3)+")";
+              ctx.fillRect(x, _wt2 + wallH*0.624, rayStep, Math.max(1.2, wallH*0.008));
+            }
+            // enamel teapot and preserving jars standing on the bench
+            var _drTX = (_drU - 0.300) / 0.058;
+            if (Math.abs(_drTX) < 1) {
+              var _drTH = 0.072 * Math.sqrt(Math.max(0, 1-_drTX*_drTX));
+              ctx.fillStyle = shade("#2e4a6e", _drB * (0.85 + 0.30*(1-Math.abs(_drTX))));
+              ctx.fillRect(x, _wt2 + wallH*(0.600-_drTH), rayStep, wallH*_drTH);
+              ctx.fillStyle = shade("#1d3049", _drB);
+              ctx.fillRect(x, _wt2 + wallH*0.532, rayStep, wallH*0.012);
+              if (_detail > 0.2 && Math.abs(_drTX) < 0.25) {
+                ctx.fillStyle = "rgba(220,235,255,"+(0.35*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.552, rayStep, wallH*0.030);
+              }
+            }
+            for (var _drJ = 0; _drJ < 2; _drJ++) {
+              var _drJX = (_drU - (0.640 + _drJ*0.110)) / 0.036;
+              if (Math.abs(_drJX) < 1) {
+                ctx.fillStyle = shade(_drJ ? "#a8642e" : "#7a8a3a",
+                                      _drB * (0.85 + 0.25*(1-Math.abs(_drJX))));
+                ctx.fillRect(x, _wt2 + wallH*0.540, rayStep, wallH*0.060);
+                ctx.fillStyle = shade("#c9c2b2", _drB);
+                ctx.fillRect(x, _wt2 + wallH*0.532, rayStep, wallH*0.010);
+                if (_detail > 0.2 && Math.abs(_drJX+0.4) < 0.22) {
+                  ctx.fillStyle = "rgba(255,246,220,"+(0.40*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.548, rayStep, wallH*0.042);
+                }
+              }
+            }
+            // cupboard carcass below the bench
+            if (_drU > 0.185 && _drU < 0.815) {
+              ctx.fillStyle = shade("#75522f", _drB * _drGrain * 0.92);
+              ctx.fillRect(x, _wt2 + wallH*0.632, rayStep, wallH*0.338);
+            }
+            // two drawers with brass drop handles
+            for (var _drD = 0; _drD < 2; _drD++) {
+              var _drDX0 = 0.215 + _drD*0.300, _drDX1 = _drDX0 + 0.270;
+              if (_drU > _drDX0 && _drU < _drDX1) {
+                ctx.fillStyle = shade("#815c34", _drB * _drGrain);
+                ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.078);
+                if (_drU < _drDX0+0.014 || _drU > _drDX1-0.014) {
+                  ctx.fillStyle = "rgba(24,14,6,"+(0.42*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, wallH*0.078);
+                }
+                ctx.fillStyle = "rgba(255,224,175,"+(0.16*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.648, rayStep, Math.max(1.2, wallH*0.005));
+                var _drHX = (_drU - (_drDX0+0.135)) / 0.030;
+                if (Math.abs(_drHX) < 1) {
+                  ctx.fillStyle = shade("#c9a24d", _drB * (0.85 + 0.35*(1-Math.abs(_drHX))));
+                  ctx.fillRect(x, _wt2 + wallH*0.678, rayStep, wallH*0.012);
+                  ctx.fillRect(x, _wt2 + wallH*0.690, rayStep, wallH*0.016);
+                }
+              }
+            }
+            // panelled cupboard doors with raised panels and knobs
+            for (var _drK = 0; _drK < 2; _drK++) {
+              var _drKX0 = 0.215 + _drK*0.300, _drKX1 = _drKX0 + 0.270;
+              if (_drU > _drKX0 && _drU < _drKX1) {
+                ctx.fillStyle = shade("#7d5836", _drB * _drGrain * 0.96);
+                ctx.fillRect(x, _wt2 + wallH*0.742, rayStep, wallH*0.200);
+                if (_drU > _drKX0+0.035 && _drU < _drKX1-0.035) {
+                  ctx.fillStyle = shade("#8a6238", _drB * _drGrain);
+                  ctx.fillRect(x, _wt2 + wallH*0.768, rayStep, wallH*0.148);
+                  ctx.fillStyle = "rgba(24,14,6,"+(0.30*_wallA).toFixed(3)+")";
+                  ctx.fillRect(x, _wt2 + wallH*0.768, rayStep, Math.max(1.2, wallH*0.006));
+                  ctx.fillRect(x, _wt2 + wallH*0.910, rayStep, Math.max(1.2, wallH*0.006));
+                }
+                var _drKnX = (_drU - (_drK ? _drKX0+0.028 : _drKX1-0.028)) / 0.013;
+                if (Math.abs(_drKnX) < 1) {
+                  ctx.fillStyle = shade("#c9a24d", _drB * (0.85 + 0.40*(1-Math.abs(_drKnX))));
+                  ctx.fillRect(x, _wt2 + wallH*0.826, rayStep, wallH*0.022);
+                }
+              }
+            }
+            // plinth and boot scuffs at the floor line
+            if (_drU > 0.185 && _drU < 0.815) {
+              ctx.fillStyle = shade("#54391e", _drB * _drGrain);
+              ctx.fillRect(x, _wt2 + wallH*0.942, rayStep, wallH*0.028);
+              if (_detail > 0.2 && Math.sin(_drU*140.0 + gx*5.0) > 0.82) {
+                ctx.fillStyle = "rgba(18,10,5,"+(0.45*_wallA).toFixed(3)+")";
+                ctx.fillRect(x, _wt2 + wallH*0.952, rayStep, wallH*0.012);
+              }
+            }
+          }
+        }
       }
       // Real buildings (ned-kelly-real-buildings-20270101-1938, moelzy:
       // "buildings need to look like actual buildings"): each building gets
